@@ -21,8 +21,3 @@ type UserInfo struct {
 	ExternalSub  *string
 	IsActive     bool
 }
-
-type LoginRequest struct {
-	Login    string `json:"login" example:"picker_04"`
-	Password string `json:"password,omitempty" example:"secret123"`
-}

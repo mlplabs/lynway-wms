@@ -17,7 +17,7 @@ type (
 		AuthClient authClient.Config `envPrefix:"AUTH_CLIENT_"`
 	}
 	HTTP struct {
-		Host string `env:"HOST" envDefault:"localhost"`
+		Host string `env:"HOST" envDefault:"127.0.0.1"`
 		Port string `env:"PORT" envDefault:"8080"`
 	}
 	PgDb struct {

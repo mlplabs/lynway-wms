@@ -1,1 +1,0 @@
-## User management subsystem repository

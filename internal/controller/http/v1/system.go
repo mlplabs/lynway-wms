@@ -12,7 +12,7 @@ import (
 //	@Description	Возвращает версию API, текущий режим авторизации (none, local, external) и необходимость ввода пароля при входе.
 //	@Tags			system
 //	@Produce		json
-//	@Success		200	{object}	object{data=SystemInfoResponse}
+//	@Success		200	{object}	object{data=dto.SystemInfoResponse}
 //	@Router			/api/v1/system/info [get]
 func (h *ServiceHandler) getSystemInfo(w http.ResponseWriter, r *http.Request) (any, error) {
 

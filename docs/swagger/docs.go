@@ -15,79 +15,122 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
-        "/auth/login": {
+        "/api/v1/auth/login": {
             "post": {
-                "tags": [
-                    "Authorization"
+                "description": "Выполняет вход по логину/табельному номеру (и паролю, если require_password=true) в режиме auth.mode=local и возвращает JWT-токен.",
+                "consumes": [
+                    "application/json"
                 ],
-                "summary": "вход в систему",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Локальная авторизация пользователя",
                 "parameters": [
                     {
-                        "description": "логин/пароль пользователя",
+                        "description": "Учетные данные пользователя",
                         "name": "request",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dto.LoginRequest"
+                            "$ref": "#/definitions/github_com_mlplabs_lynway-wms_pkg_dto.LoginRequest"
                         }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "JWT токены",
+                        "description": "OK",
                         "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/wrapper.Data"
-                                },
-                                {
+                            "type": "object",
+                            "properties": {
+                                "data": {
+                                    "$ref": "#/definitions/github_com_mlplabs_lynway-wms_pkg_dto.LoginResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Некорректный запрос или локальный вход отключен",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
                                     "type": "object",
                                     "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.LoginResponse"
+                                        "code": {
+                                            "type": "string"
+                                        },
+                                        "message": {
+                                            "type": "string"
                                         }
                                     }
                                 }
-                            ]
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Неверный логин или пароль",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string"
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Учетная запись заблокирована",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string"
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
         },
-        "/auth/refresh": {
-            "post": {
+        "/api/v1/system/info": {
+            "get": {
+                "description": "Возвращает версию API, текущий режим авторизации (none, local, external) и необходимость ввода пароля при входе.",
+                "produces": [
+                    "application/json"
+                ],
                 "tags": [
-                    "Authorization"
+                    "system"
                 ],
-                "summary": "обновление токенов",
-                "parameters": [
-                    {
-                        "description": "refresh токен",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.RefreshRequest"
-                        }
-                    }
-                ],
+                "summary": "Получить системную информацию и настройки авторизации",
                 "responses": {
                     "200": {
-                        "description": "JWT токены",
+                        "description": "OK",
                         "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/wrapper.Data"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.RefreshResponse"
-                                        }
-                                    }
+                            "type": "object",
+                            "properties": {
+                                "data": {
+                                    "$ref": "#/definitions/dto.SystemInfoResponse"
                                 }
-                            ]
+                            }
                         }
                     }
                 }
@@ -1154,31 +1197,16 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.LoginRequest": {
+        "dto.LoginUserDTO": {
             "type": "object",
             "properties": {
-                "api_key": {
-                    "description": "ApiKey, если авторизация не по паролю",
-                    "type": "string"
+                "id": {
+                    "type": "integer",
+                    "example": 4
                 },
-                "email": {
-                    "description": "Логин",
-                    "type": "string"
-                },
-                "password": {
-                    "description": "Пароль",
-                    "type": "string"
-                }
-            }
-        },
-        "dto.LoginResponse": {
-            "type": "object",
-            "properties": {
-                "access_token": {
-                    "type": "string"
-                },
-                "refresh_token": {
-                    "type": "string"
+                "name": {
+                    "type": "string",
+                    "example": "Иван Сборщик"
                 }
             }
         },
@@ -1295,25 +1323,6 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.RefreshRequest": {
-            "type": "object",
-            "properties": {
-                "refresh_token": {
-                    "type": "string"
-                }
-            }
-        },
-        "dto.RefreshResponse": {
-            "type": "object",
-            "properties": {
-                "access_token": {
-                    "type": "string"
-                },
-                "refresh_token": {
-                    "type": "string"
-                }
-            }
-        },
         "dto.ResolveAction": {
             "type": "string",
             "enum": [
@@ -1396,6 +1405,20 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "row_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.SystemInfoResponse": {
+            "type": "object",
+            "properties": {
+                "auth_mode": {
+                    "type": "string"
+                },
+                "require_password": {
+                    "type": "boolean"
+                },
+                "version": {
                     "type": "string"
                 }
             }
@@ -1483,6 +1506,31 @@ const docTemplate = `{
                 },
                 "status": {
                     "$ref": "#/definitions/dto.TaskStatus"
+                }
+            }
+        },
+        "github_com_mlplabs_lynway-wms_pkg_dto.LoginRequest": {
+            "type": "object",
+            "properties": {
+                "login": {
+                    "type": "string",
+                    "example": "picker_04"
+                },
+                "password": {
+                    "type": "string",
+                    "example": "secret123"
+                }
+            }
+        },
+        "github_com_mlplabs_lynway-wms_pkg_dto.LoginResponse": {
+            "type": "object",
+            "properties": {
+                "token": {
+                    "type": "string",
+                    "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                },
+                "user": {
+                    "$ref": "#/definitions/dto.LoginUserDTO"
                 }
             }
         },

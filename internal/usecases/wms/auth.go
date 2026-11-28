@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	domainErr "github.com/mlplabs/common-go-pkg/pkg/http/errors/custom"
 	"github.com/mlplabs/lynway-wms/internal/model"
 	"gitlab.com/mlplabs/auth-service/pkg/client/dto"
 	"golang.org/x/crypto/bcrypt"
@@ -16,6 +17,13 @@ import (
 
 // Login проверяет логин (и пароль, если requirePassword == true) и выпускает JWT.
 func (s *Service) Login(ctx context.Context, login, password string) (string, *model.UserInfo, error) {
+	if s.cfg.Auth.Mode != "local" {
+		return "", nil, domainErr.NewBadRequest(fmt.Errorf("local login is disabled in %q auth mode", s.cfg.Auth.Mode))
+	}
+
+	if s.cfg.Auth.RequirePassword && password == "" {
+		return "", nil, domainErr.NewBadRequest(fmt.Errorf("password is required"))
+	}
 
 	user, err := s.whs.GetUserByLogin(ctx, login)
 	if err != nil {

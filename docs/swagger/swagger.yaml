@@ -158,23 +158,13 @@ definitions:
       zone_id:
         type: integer
     type: object
-  dto.LoginRequest:
+  dto.LoginUserDTO:
     properties:
-      api_key:
-        description: ApiKey, если авторизация не по паролю
-        type: string
-      email:
-        description: Логин
-        type: string
-      password:
-        description: Пароль
-        type: string
-    type: object
-  dto.LoginResponse:
-    properties:
-      access_token:
-        type: string
-      refresh_token:
+      id:
+        example: 4
+        type: integer
+      name:
+        example: Иван Сборщик
         type: string
     type: object
   dto.ManufacturerResponse:
@@ -250,18 +240,6 @@ definitions:
       to:
         $ref: '#/definitions/dto.LocationDTO'
     type: object
-  dto.RefreshRequest:
-    properties:
-      refresh_token:
-        type: string
-    type: object
-  dto.RefreshResponse:
-    properties:
-      access_token:
-        type: string
-      refresh_token:
-        type: string
-    type: object
   dto.ResolveAction:
     enum:
     - FOUND
@@ -317,6 +295,15 @@ definitions:
   dto.StorageOperationResponse:
     properties:
       row_id:
+        type: string
+    type: object
+  dto.SystemInfoResponse:
+    properties:
+      auth_mode:
+        type: string
+      require_password:
+        type: boolean
+      version:
         type: string
     type: object
   dto.TaskStatus:
@@ -379,6 +366,23 @@ definitions:
       status:
         $ref: '#/definitions/dto.TaskStatus'
     type: object
+  github_com_mlplabs_lynway-wms_pkg_dto.LoginRequest:
+    properties:
+      login:
+        example: picker_04
+        type: string
+      password:
+        example: secret123
+        type: string
+    type: object
+  github_com_mlplabs_lynway-wms_pkg_dto.LoginResponse:
+    properties:
+      token:
+        example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        type: string
+      user:
+        $ref: '#/definitions/dto.LoginUserDTO'
+    type: object
   wrapper.Data:
     properties:
       data: {}
@@ -388,50 +392,85 @@ info:
   title: Lynway WMS API
   version: "1.0"
 paths:
-  /auth/login:
+  /api/v1/auth/login:
     post:
+      consumes:
+      - application/json
+      description: Выполняет вход по логину/табельному номеру (и паролю, если require_password=true)
+        в режиме auth.mode=local и возвращает JWT-токен.
       parameters:
-      - description: логин/пароль пользователя
+      - description: Учетные данные пользователя
         in: body
         name: request
         required: true
         schema:
-          $ref: '#/definitions/dto.LoginRequest'
+          $ref: '#/definitions/github_com_mlplabs_lynway-wms_pkg_dto.LoginRequest'
+      produces:
+      - application/json
       responses:
         "200":
-          description: JWT токены
+          description: OK
           schema:
-            allOf:
-            - $ref: '#/definitions/wrapper.Data'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.LoginResponse'
-              type: object
-      summary: вход в систему
+            properties:
+              data:
+                $ref: '#/definitions/github_com_mlplabs_lynway-wms_pkg_dto.LoginResponse'
+            type: object
+        "400":
+          description: Некорректный запрос или локальный вход отключен
+          schema:
+            properties:
+              error:
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                type: object
+            type: object
+        "401":
+          description: Неверный логин или пароль
+          schema:
+            properties:
+              error:
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                type: object
+            type: object
+        "403":
+          description: Учетная запись заблокирована
+          schema:
+            properties:
+              error:
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                type: object
+            type: object
+      summary: Локальная авторизация пользователя
       tags:
-      - Authorization
-  /auth/refresh:
-    post:
-      parameters:
-      - description: refresh токен
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.RefreshRequest'
+      - auth
+  /api/v1/system/info:
+    get:
+      description: Возвращает версию API, текущий режим авторизации (none, local,
+        external) и необходимость ввода пароля при входе.
+      produces:
+      - application/json
       responses:
         "200":
-          description: JWT токены
+          description: OK
           schema:
-            allOf:
-            - $ref: '#/definitions/wrapper.Data'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.RefreshResponse'
-              type: object
-      summary: обновление токенов
+            properties:
+              data:
+                $ref: '#/definitions/dto.SystemInfoResponse'
+            type: object
+      summary: Получить системную информацию и настройки авторизации
       tags:
-      - Authorization
+      - system
   /decode:
     post:
       parameters:
