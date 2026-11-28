@@ -1,6 +1,6 @@
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
--- 1. Склады
+-- 1. Физические склады
 CREATE TABLE public.warehouses (
                                    id   serial CONSTRAINT warehouses_pk PRIMARY KEY,
                                    name varchar(100) NOT NULL,
