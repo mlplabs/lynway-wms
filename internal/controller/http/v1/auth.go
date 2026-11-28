@@ -20,19 +20,13 @@ import (
 //	@Tags			auth
 //	@Accept			json
 //	@Produce		json
-//	@Param			request	body		LoginRequest	true	"Учетные данные пользователя"
-//	@Success		200		{object}	object{data=LoginResponse}
+//	@Param			request	body		dto.LoginRequest	true	"Учетные данные пользователя"
+//	@Success		200		{object}	object{data=dto.LoginResponse}
 //	@Failure		400		{object}	object{error=object{code=string,message=string}}	"Некорректный запрос или локальный вход отключен"
 //	@Failure		401		{object}	object{error=object{code=string,message=string}}	"Неверный логин или пароль"
 //	@Failure		403		{object}	object{error=object{code=string,message=string}}	"Учетная запись заблокирована"
 //	@Router			/api/v1/auth/login [post]
 func (h *ServiceHandler) login(w http.ResponseWriter, r *http.Request) (any, error) {
-	authMode := "local"
-	requiredPassword := false
-	if authMode != "local" {
-		return nil, domainErr.NewBadRequest(fmt.Errorf("local login is disabled in %q auth mode", authMode))
-	}
-
 	var req dto.LoginRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		return nil, domainErr.NewBadRequest(fmt.Errorf("invalid request body: %w", err))
@@ -41,9 +35,6 @@ func (h *ServiceHandler) login(w http.ResponseWriter, r *http.Request) (any, err
 	req.Login = strings.TrimSpace(req.Login)
 	if req.Login == "" {
 		return nil, domainErr.NewBadRequest(fmt.Errorf("login is required"))
-	}
-	if requiredPassword && req.Password == "" {
-		return nil, domainErr.NewBadRequest(fmt.Errorf("password is required"))
 	}
 
 	token, user, err := h.service.Login(r.Context(), req.Login, req.Password)
@@ -69,50 +60,6 @@ func mapAuthError(err error) error {
 	default:
 		return err
 	}
-}
-
-// login_deprecated
-// @Tags Authorization
-// @Summary вход в систему
-// @Router /auth/login_deprecated [post]
-// @Param request body dto.LoginRequest true "логин/пароль пользователя"
-// @Success	200	{object} wrapper.Data{data=dto.LoginResponse} "JWT токены"
-func (h *ServiceHandler) login_deprecated(w http.ResponseWriter, r *http.Request) (any, error) {
-	req, err := getLoginUserRequest(r)
-	if err != nil {
-		return nil, err //nolint:wrapcheck
-	}
-
-	resp, err := h.service.UserLogin(r.Context(), req.Email, req.Password)
-	if err != nil {
-		return nil, err //nolint:wrapcheck
-	}
-	return dto.LoginUserResponse{
-		AccessToken:  resp.AccessToken,
-		RefreshToken: resp.RefreshToken,
-	}, nil
-}
-
-// refresh_deprecated
-// @Tags Authorization
-// @Summary обновление токенов
-// @Router /auth/refresh_deprecated [post]
-// @Param request body dto.RefreshRequest true "refresh_deprecated токен"
-// @Success	200	{object} wrapper.Data{data=dto.RefreshResponse} "JWT токены"
-func (h *ServiceHandler) refresh_deprecated(w http.ResponseWriter, r *http.Request) (any, error) {
-	req, err := getRefreshUserRequest(r)
-	if err != nil {
-		return nil, err //nolint:wrapcheck
-	}
-
-	resp, err := h.service.UserRefresh(r.Context(), req.RefreshToken)
-	if err != nil {
-		return nil, err //nolint:wrapcheck
-	}
-	return dto.RefreshUserResponse{
-		AccessToken:  resp.AccessToken,
-		RefreshToken: resp.RefreshToken,
-	}, nil
 }
 
 func (h *ServiceHandler) me(w http.ResponseWriter, r *http.Request) (any, error) {
