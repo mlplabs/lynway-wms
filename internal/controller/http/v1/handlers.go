@@ -62,6 +62,11 @@ func NewServiceHandler(router *chi.Mux,
 				r.Get("/{id}", wrap.Data(h.getManufacturerById))
 				r.Patch("/{id}", wrap.Data(h.updateManufacturer))
 			})
+			r.Route("/users", func(r chi.Router) {
+				r.Get("/", wrap.Data(h.getUsers))
+				r.Post("/", wrap.Data(h.createUser))
+				r.Patch("/{id}", wrap.Data(h.updateUser))
+			})
 			r.Group(func(r chi.Router) {
 				r.Use(httpInternal.RequireIdempotencyKey())
 				r.Route("/storage", func(r chi.Router) {
@@ -86,10 +91,6 @@ func NewServiceHandler(router *chi.Mux,
 			r.Use(jwtutils.TokenValidate("12345")) // TODO: перевести на общий токен
 			r.With().Group(func(r chi.Router) {
 				r.Get("/users/me", wrap.Data(h.me))
-				//r.Get("/users", wrap.Data(h.getUsers))
-				//r.Get("/users/{id}", wrap.Data(h.getUser))
-				//r.Post("/users", wrap.Data(h.updateUser))
-
 				r.Post("/decode", wrap.Data(h.decode))
 			})
 		})
