@@ -13,6 +13,22 @@ definitions:
         description: Версия агента (в разработке)
         type: string
     type: object
+  dto.CreateUserRequest:
+    properties:
+      is_active:
+        type: boolean
+      login:
+        type: string
+      name:
+        type: string
+      password:
+        type: string
+    type: object
+  dto.CreateUserResponse:
+    properties:
+      id:
+        type: integer
+    type: object
   dto.DecodeRequest:
     properties:
       code:
@@ -365,6 +381,28 @@ definitions:
         type: integer
       status:
         $ref: '#/definitions/dto.TaskStatus'
+    type: object
+  dto.UpdateUserRequest:
+    properties:
+      is_active:
+        type: boolean
+      login:
+        type: string
+      name:
+        type: string
+      password:
+        type: string
+    type: object
+  dto.User:
+    properties:
+      id:
+        type: integer
+      is_active:
+        type: boolean
+      login:
+        type: string
+      name:
+        type: string
     type: object
   github_com_mlplabs_lynway-wms_pkg_dto.LoginRequest:
     properties:
@@ -961,4 +999,69 @@ paths:
       summary: приемка товара в зону, ячейку или контейнер
       tags:
       - Storage
+  /users:
+    get:
+      responses:
+        "200":
+          description: список пользователей
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.User'
+                  type: array
+              type: object
+      summary: список пользователей
+      tags:
+      - Users
+    post:
+      parameters:
+      - description: данные пользователя
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateUserRequest'
+      responses:
+        "200":
+          description: идентификатор созданного пользователя
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.CreateUserResponse'
+              type: object
+      summary: создание пользователя
+      tags:
+      - Users
+  /users/{id}:
+    patch:
+      parameters:
+      - description: идентификатор пользователя
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: данные пользователя
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateUserRequest'
+      responses:
+        "200":
+          description: обновленные данные пользователя
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.User'
+              type: object
+      summary: обновление пользователя
+      tags:
+      - Users
 swagger: "2.0"
