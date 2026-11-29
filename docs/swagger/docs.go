@@ -136,6 +136,80 @@ const docTemplate = `{
                 }
             }
         },
+        "/cells/{id}": {
+            "get": {
+                "tags": [
+                    "Topology"
+                ],
+                "summary": "детальный просмотр содержимого ячейки (1 уровень вложенности)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "идентификатор ячейки",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "содержимое ячейки",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.CellDetailsResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/containers/{id}": {
+            "get": {
+                "tags": [
+                    "Storage"
+                ],
+                "summary": "детальный просмотр / рентген содержимого контейнера (1 уровень вложенности)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "идентификатор контейнера",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "содержимое контейнера",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.ContainerDetailsResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/decode": {
             "post": {
                 "tags": [
@@ -334,6 +408,43 @@ const docTemplate = `{
                                     "properties": {
                                         "data": {
                                             "$ref": "#/definitions/dto.ItemResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/items/{id}/details": {
+            "get": {
+                "tags": [
+                    "Catalog"
+                ],
+                "summary": "возвращает карточку товара с остатками по локациям",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "идентификатор номенклатуры",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "карточчка товара с остатками",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.ItemDetailsResponse"
                                         }
                                     }
                                 }
@@ -586,6 +697,44 @@ const docTemplate = `{
                 "responses": {
                     "200": {
                         "description": "OK"
+                    }
+                }
+            }
+        },
+        "/scan": {
+            "get": {
+                "description": "Поддерживает ` + "`" + `wms://cel/{id}` + "`" + `, ` + "`" + `wms://cnt/{id}` + "`" + `, ` + "`" + `wms://itm/{id}` + "`" + ` и поиск по ` + "`" + `barcode` + "`" + ` / ` + "`" + `sku` + "`" + ` с выводом 1 уровня вложенности.",
+                "tags": [
+                    "Scan"
+                ],
+                "summary": "универсальный резолв скана (QR ячейки, QR контейнера, ШК/SKU товара)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "отсканированный код или QR",
+                        "name": "code",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "результат сканирования",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.ScanResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
                     }
                 }
             }
@@ -1094,6 +1243,123 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.CellDetailsResponse": {
+            "type": "object",
+            "properties": {
+                "containers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.NestedContainerEntry"
+                    }
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "is_service": {
+                    "type": "boolean"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.StockItemEntry"
+                    }
+                },
+                "name": {
+                    "type": "string"
+                },
+                "not_allowed_in": {
+                    "type": "boolean"
+                },
+                "not_allowed_out": {
+                    "type": "boolean"
+                },
+                "whs_id": {
+                    "type": "integer"
+                },
+                "whs_name": {
+                    "type": "string"
+                },
+                "zone_id": {
+                    "type": "integer"
+                },
+                "zone_name": {
+                    "type": "string"
+                },
+                "zone_type": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.ContainerDetailsResponse": {
+            "type": "object",
+            "properties": {
+                "containers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.NestedContainerEntry"
+                    }
+                },
+                "depth": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.StockItemEntry"
+                    }
+                },
+                "location": {
+                    "$ref": "#/definitions/dto.ContainerLocationInfo"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "parent_id": {
+                    "type": "integer"
+                },
+                "root_id": {
+                    "type": "integer"
+                },
+                "type": {
+                    "type": "integer"
+                }
+            }
+        },
+        "dto.ContainerLocationInfo": {
+            "type": "object",
+            "properties": {
+                "cell_id": {
+                    "type": "integer"
+                },
+                "cell_name": {
+                    "type": "string"
+                },
+                "parent_id": {
+                    "type": "integer"
+                },
+                "parent_name": {
+                    "type": "string"
+                },
+                "whs_id": {
+                    "type": "integer"
+                },
+                "whs_name": {
+                    "type": "string"
+                },
+                "zone_id": {
+                    "type": "integer"
+                },
+                "zone_name": {
+                    "type": "string"
+                },
+                "zone_type": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.CreateUserRequest": {
             "type": "object",
             "properties": {
@@ -1237,6 +1503,56 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.ItemDetailsResponse": {
+            "type": "object",
+            "properties": {
+                "attributes": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "barcode": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "locations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ItemStockLocation"
+                    }
+                },
+                "manufacturer_id": {
+                    "type": "integer"
+                },
+                "manufacturer_name": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "sku": {
+                    "type": "string"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "total_available": {
+                    "type": "integer"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.ItemResponse": {
             "type": "object",
             "properties": {
@@ -1274,6 +1590,35 @@ const docTemplate = `{
                     }
                 },
                 "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.ItemStockLocation": {
+            "type": "object",
+            "properties": {
+                "cell_id": {
+                    "type": "integer"
+                },
+                "cell_name": {
+                    "type": "string"
+                },
+                "container_id": {
+                    "type": "integer"
+                },
+                "container_name": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "integer"
+                },
+                "zone_id": {
+                    "type": "integer"
+                },
+                "zone_name": {
+                    "type": "string"
+                },
+                "zone_type": {
                     "type": "string"
                 }
             }
@@ -1413,6 +1758,29 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.NestedContainerEntry": {
+            "type": "object",
+            "properties": {
+                "child_containers_count": {
+                    "type": "integer"
+                },
+                "depth": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "items_count": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "integer"
+                }
+            }
+        },
         "dto.PlaceContainerRequest": {
             "type": "object",
             "properties": {
@@ -1537,6 +1905,65 @@ const docTemplate = `{
                 },
                 "manufacturer": {
                     "$ref": "#/definitions/dto.ManufacturerResponse"
+                }
+            }
+        },
+        "dto.ScanEntityType": {
+            "type": "string",
+            "enum": [
+                "ITEM",
+                "CELL",
+                "CONTAINER"
+            ],
+            "x-enum-varnames": [
+                "ScanEntityItem",
+                "ScanEntityCell",
+                "ScanEntityContainer"
+            ]
+        },
+        "dto.ScanResponse": {
+            "type": "object",
+            "properties": {
+                "cell": {
+                    "$ref": "#/definitions/dto.CellDetailsResponse"
+                },
+                "container": {
+                    "$ref": "#/definitions/dto.ContainerDetailsResponse"
+                },
+                "item": {
+                    "$ref": "#/definitions/dto.ItemDetailsResponse"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ItemDetailsResponse"
+                    }
+                },
+                "type": {
+                    "$ref": "#/definitions/dto.ScanEntityType"
+                }
+            }
+        },
+        "dto.StockItemEntry": {
+            "type": "object",
+            "properties": {
+                "barcode": {
+                    "type": "string"
+                },
+                "item_id": {
+                    "type": "integer"
+                },
+                "manufacturer_name": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "integer"
+                },
+                "sku": {
+                    "type": "string"
                 }
             }
         },

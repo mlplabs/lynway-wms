@@ -50,11 +50,19 @@ func NewServiceHandler(router *chi.Mux,
 
 		r.Group(func(r chi.Router) {
 			r.Use(httpInternal.Auth(cfg, tokenVerifier, extUserResolver))
+			r.Get("/scan", wrap.Data(h.scan))
+			r.Route("/containers", func(r chi.Router) {
+				r.Get("/{id}", wrap.Data(h.getContainerById))
+			})
+			r.Route("/cells", func(r chi.Router) {
+				r.Get("/{id}", wrap.Data(h.getCellById))
+			})
 			r.Route("/items", func(r chi.Router) {
 				r.Get("/suggest", wrap.Data(h.itemsSuggest))
 				r.Post("/resolve", wrap.Data(h.itemsResolve))
 				r.Get("/{id}", wrap.Data(h.getItemById))
 				r.Patch("/{id}", wrap.Data(h.updateItem))
+				r.Get("/{id}/details", wrap.Data(h.getItemDetails))
 			})
 			r.Route("/manufacturers", func(r chi.Router) {
 				r.Get("/suggest", wrap.Data(h.manufacturersSuggest))
