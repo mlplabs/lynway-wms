@@ -56,6 +56,10 @@ type PgRepository interface {
 	GetUsers(ctx context.Context) ([]dbo.User, error)
 	CreateUser(ctx context.Context, p *dbo.CreateUserParams) (int, error)
 	UpdateUser(ctx context.Context, p *dbo.UpdateUserParams) error
+
+	FindItemsByExactCode(ctx context.Context, code string) ([]model.Item, error)
+	GetContainerDetails(ctx context.Context, id int) (*model.ContainerDetails, error)
+	GetCellDetails(ctx context.Context, id int) (*model.CellDetails, error)
 }
 
 type pgRepository struct {
