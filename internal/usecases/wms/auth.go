@@ -54,12 +54,18 @@ func (s *Service) Login(ctx context.Context, login, password string) (string, *m
 }
 
 func (s *Service) Verify(_ context.Context, rawToken string) (*model.TokenClaims, error) {
+	var opts []jwt.ParserOption
+	if s.cfg.Auth.JwtAudience != "" {
+		opts = append(opts, jwt.WithAudience(s.cfg.Auth.JwtAudience))
+	}
+
 	token, err := jwt.ParseWithClaims(rawToken, &jwt.RegisteredClaims{}, func(t *jwt.Token) (any, error) {
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, fmt.Errorf("unexpected signing method: %v", t.Header["alg"])
 		}
 		return s.cfg.Auth.JwtSecret, nil
-	})
+	}, opts...)
+
 	if err != nil || !token.Valid {
 		return nil, model.ErrInvalidCredentials
 	}

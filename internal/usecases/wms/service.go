@@ -94,14 +94,11 @@ func (s *Service) ExecuteIdempotent(
 }
 
 func (s *Service) GetSystemInfo() *model.SystemInfoResponse {
-	// TODO: перевести на конфиг
-	authMode := "none"
-	requiredPassword := true
-
 	return &model.SystemInfoResponse{
 		Version:         "1.0-alpha",
-		AuthMode:        authMode,
-		RequirePassword: authMode == "local" && requiredPassword,
+		AuthMode:        s.cfg.Auth.Mode,
+		RequirePassword: s.cfg.Auth.Mode == "local" && s.cfg.RequirePassword,
+		Audience:        s.cfg.Auth.JwtAudience,
 	}
 }
 
