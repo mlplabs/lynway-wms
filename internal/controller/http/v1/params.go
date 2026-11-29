@@ -9,7 +9,7 @@ import (
 	"strconv"
 
 	"github.com/go-chi/chi/v5"
-	domainErr "github.com/mlplabs/common-go-pkg/pkg/http/errors/custom"
+	pkgErr "github.com/mlplabs/common-go-pkg/pkg/http/errors/custom"
 	httpInternal "github.com/mlplabs/lynway-wms/internal/controller/http"
 	"github.com/mlplabs/lynway-wms/internal/model"
 	"github.com/mlplabs/lynway-wms/pkg/dto"
@@ -34,7 +34,7 @@ func getLimitSuggestParam(r *http.Request) (int, error) {
 
 	limit, err := strconv.Atoi(limitParam)
 	if err != nil {
-		return 0, domainErr.NewBadRequest(fmt.Errorf("%s parameter is invalid: %w", suggestLimitParam, err))
+		return 0, pkgErr.NewBadRequest(fmt.Errorf("%s parameter is invalid: %w", suggestLimitParam, err))
 	}
 
 	return limit, nil
@@ -45,7 +45,7 @@ func getLoginUserRequest(r *http.Request) (*model.LoginUserRequest, error) {
 
 	err := json.NewDecoder(r.Body).Decode(&req)
 	if err != nil && err != io.EOF {
-		return nil, domainErr.NewBadRequest(fmt.Errorf("invalid request body, %w", err))
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body, %w", err))
 	}
 
 	return &model.LoginUserRequest{
@@ -59,7 +59,7 @@ func getRefreshUserRequest(r *http.Request) (*model.RefreshUserRequest, error) {
 
 	err := json.NewDecoder(r.Body).Decode(&req)
 	if err != nil && err != io.EOF {
-		return nil, domainErr.NewBadRequest(fmt.Errorf("invalid request body, %w", err))
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body, %w", err))
 	}
 
 	return &model.RefreshUserRequest{
@@ -72,7 +72,7 @@ func getDecodeRequest(r *http.Request) (*dto.DecodeRequest, error) {
 
 	err := json.NewDecoder(r.Body).Decode(&data)
 	if err != nil {
-		return nil, domainErr.NewBadRequest(fmt.Errorf("failed to decode request body: %w", err))
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("failed to decode request body: %w", err))
 	}
 
 	return &data, nil
@@ -81,12 +81,12 @@ func getDecodeRequest(r *http.Request) (*dto.DecodeRequest, error) {
 func getIdParam(r *http.Request) (int, error) {
 	param := chi.URLParam(r, idParam)
 	if param == "" {
-		return 0, domainErr.NewBadRequest(fmt.Errorf("%s parameter is required", idParam))
+		return 0, pkgErr.NewBadRequest(fmt.Errorf("%s parameter is required", idParam))
 	}
 
 	id, err := strconv.Atoi(param)
 	if err != nil {
-		return 0, domainErr.NewBadRequest(fmt.Errorf("%s parameter is invalid: %w", idParam, err))
+		return 0, pkgErr.NewBadRequest(fmt.Errorf("%s parameter is invalid: %w", idParam, err))
 	}
 
 	return id, nil
@@ -97,7 +97,7 @@ func getAgentInfoRequest(r *http.Request) (*model.AgentInfo, error) {
 
 	err := json.NewDecoder(r.Body).Decode(&req)
 	if err != nil && err != io.EOF {
-		return nil, domainErr.NewBadRequest(fmt.Errorf("invalid request body, %w", err))
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body, %w", err))
 	}
 
 	res := model.AgentInfo{}
@@ -109,7 +109,7 @@ func getUpdateTaskStatusRequest(r *http.Request) (*model.PrintTaskStatus, error)
 
 	err := json.NewDecoder(r.Body).Decode(&req)
 	if err != nil && err != io.EOF {
-		return nil, domainErr.NewBadRequest(fmt.Errorf("invalid request body, %w", err))
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body, %w", err))
 	}
 
 	res := model.PrintTaskStatus{}
@@ -121,7 +121,35 @@ func getAccessToken(r *http.Request) (string, error) {
 
 	tokenStr, ok := val.(string)
 	if !ok {
-		return "", domainErr.NewUnauthorized(errors.New("missing access token"))
+		return "", pkgErr.NewUnauthorized(errors.New("missing access token"))
 	}
 	return tokenStr, nil
+}
+
+func getCreateUserRequest(r *http.Request) (*dto.CreateUserRequest, error) {
+	req := dto.CreateUserRequest{}
+
+	err := json.NewDecoder(r.Body).Decode(&req)
+	if err != nil && err != io.EOF {
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body, %w", err))
+	}
+	if req.Login == "" {
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("login is required"))
+	}
+
+	return &req, nil
+}
+
+func getUpdateUserRequest(r *http.Request) (*dto.UpdateUserRequest, error) {
+	req := dto.UpdateUserRequest{}
+
+	err := json.NewDecoder(r.Body).Decode(&req)
+	if err != nil && err != io.EOF {
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body, %w", err))
+	}
+	if req.Login == "" {
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("login is required"))
+	}
+
+	return &req, nil
 }

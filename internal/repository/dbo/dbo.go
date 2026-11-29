@@ -65,16 +65,18 @@ type User struct {
 }
 
 type CreateUserParams struct {
-	Login     string
-	Name      string
-	IsActive  bool
-	CreatedBy *int
+	Login        string
+	Name         string
+	PasswordHash *string
+	IsActive     bool
+	CreatedBy    *int
 }
 
 type UpdateUserParams struct {
-	ID        int
-	Login     string
-	Name      string
-	IsActive  bool
-	UpdatedBy *int
+	ID           int
+	Login        string
+	Name         string
+	PasswordHash *string
+	IsActive     bool
+	UpdatedBy    *int
 }

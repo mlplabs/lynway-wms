@@ -37,9 +37,9 @@ func (r *pgRepository) GetUsers(ctx context.Context) ([]dbo.User, error) {
 
 func (r *pgRepository) CreateUser(ctx context.Context, p *dbo.CreateUserParams) (int, error) {
 	var res int
-	query := `INSERT INTO users (login, name, is_active, created_by) VALUES ($1, $2, $3, $4) RETURNING id`
+	query := `INSERT INTO users (login, name, password_hash, is_active, created_by) VALUES ($1, $2, $3, $4, $5) RETURNING id`
 
-	err := r.conn.QueryRowContext(ctx, query, p.Login, p.Name, p.IsActive, p.CreatedBy).Scan(&res)
+	err := r.conn.QueryRowContext(ctx, query, p.Login, p.Name, p.PasswordHash, p.IsActive, p.CreatedBy).Scan(&res)
 	if err != nil {
 		return 0, fmt.Errorf("failed to create user: %w", err)
 	}
@@ -48,9 +48,17 @@ func (r *pgRepository) CreateUser(ctx context.Context, p *dbo.CreateUserParams) 
 }
 
 func (r *pgRepository) UpdateUser(ctx context.Context, p *dbo.UpdateUserParams) error {
-	query := `UPDATE users SET login = $1, name = $2, is_active = $3, updated_by = $4 WHERE id = $5`
+	query := `
+		UPDATE users
+		SET login = $1,
+		    name = $2,
+		    password_hash = COALESCE($3, password_hash),
+		    is_active = $4,
+		    updated_by = $5,
+		    updated_at = NOW()
+		WHERE id = $6`
 
-	_, err := r.conn.ExecContext(ctx, query, p.Login, p.Name, p.IsActive, p.UpdatedBy, p.ID)
+	_, err := r.conn.ExecContext(ctx, query, p.Login, p.Name, p.PasswordHash, p.IsActive, p.UpdatedBy, p.ID)
 	if err != nil {
 		return fmt.Errorf("failed to update user: %w", err)
 	}
