@@ -40,12 +40,6 @@ func NewServiceHandler(router *chi.Mux,
 			))
 		})
 		r.Group(func(r chi.Router) {
-			r.Route("/auth_deprecated", func(r chi.Router) {
-				r.Post("/login_deprecated", wrap.Data(h.login_deprecated))
-				r.Post("/refresh_deprecated", wrap.Data(h.refresh_deprecated))
-			})
-		})
-		r.Group(func(r chi.Router) {
 			r.Route("/system", func(r chi.Router) {
 				r.Get("/info", wrap.Data(h.getSystemInfo))
 			})

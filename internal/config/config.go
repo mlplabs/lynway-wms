@@ -10,7 +10,8 @@ import (
 
 type (
 	Config struct {
-		HTTP `envPrefix:"HTTP_"`
+		InstanceName string `env:"INSTANCE_NAME" envDefault:""`
+		HTTP         `envPrefix:"HTTP_"`
 		Log
 		PgDb       `envPrefix:"DB_"`
 		Auth       `envPrefix:"AUTH_"`
@@ -34,6 +35,7 @@ type (
 		JwrKeysBaseUrl  string        `env:"JWT_KEYS_BASE_URL" envDefault:""`      // для внешнего сервиса с публичными ключами (RS256/ES256), если JwtSecret пустой
 		RequirePassword bool          `env:"REQUIRE_PASSWORD"  envDefault:"false"` // использование пароля (только код сотрудника = логин)
 		TokenTTL        time.Duration `env:"TOKEN_TTL"         envDefault:"96h"`   // время жизни токена
+		JwtAudience     string        `env:"JWT_AUDIENCE"      envDefault:""`      // slug тенанта / префикс поддомена (опционально для saas или self hosed)
 	}
 
 	Log struct {
