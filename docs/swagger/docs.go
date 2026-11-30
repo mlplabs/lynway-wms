@@ -111,32 +111,48 @@ const docTemplate = `{
                 }
             }
         },
-        "/api/v1/system/info": {
+        "/api/v1/cells": {
             "get": {
-                "description": "Возвращает версию API, текущий режим авторизации (none, local, external) и необходимость ввода пароля при входе.",
-                "produces": [
-                    "application/json"
-                ],
+                "description": "возвращает рабочие ячейки зоны в порядке маршрута обхода (` + "`" + `passage_id, rack_id, section_id, floor, number, name, id` + "`" + `)",
                 "tags": [
-                    "system"
+                    "Topology"
                 ],
-                "summary": "Получить системную информацию и настройки авторизации",
+                "summary": "список ячеек зоны",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "идентификатор зоны",
+                        "name": "zone_id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "список ячеек",
                         "schema": {
-                            "type": "object",
-                            "properties": {
-                                "data": {
-                                    "$ref": "#/definitions/dto.SystemInfoResponse"
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.CellResponse"
+                                            }
+                                        }
+                                    }
                                 }
-                            }
+                            ]
                         }
                     }
                 }
             }
         },
-        "/cells/{id}": {
+        "/api/v1/cells/{id}": {
             "get": {
                 "tags": [
                     "Topology"
@@ -173,7 +189,46 @@ const docTemplate = `{
                 }
             }
         },
-        "/containers/{id}": {
+        "/api/v1/containers": {
+            "post": {
+                "description": "Создает корневой контейнер (` + "`" + `parent_id = 0` + "`" + `) «в воздухе» (без привязки к ячейке). Если ` + "`" + `name` + "`" + ` не передан, генерируется имя ` + "`" + `Контейнер #{id}` + "`" + `.",
+                "tags": [
+                    "Storage"
+                ],
+                "summary": "создание нового контейнера (виртуального или под печать этикетки)",
+                "parameters": [
+                    {
+                        "description": "параметры контейнера",
+                        "name": "request",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreateContainerRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "созданный контейнер",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.CreateContainerResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/containers/{id}": {
             "get": {
                 "tags": [
                     "Storage"
@@ -210,46 +265,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/decode": {
-            "post": {
-                "tags": [
-                    "Wms"
-                ],
-                "summary": "\"декодирует\" данные от сканера, определяет штрих-код какой сущности был отсканированы",
-                "parameters": [
-                    {
-                        "description": "данные от сканера",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.DecodeRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/wrapper.Data"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.DecodeResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    }
-                }
-            }
-        },
-        "/items/resolve": {
+        "/api/v1/items/resolve": {
             "post": {
                 "description": "**«FCC»**:\n- Передан ` + "`" + `base_id` + "`" + ` + ключевые поля (` + "`" + `name` + "`" + `, ` + "`" + `sku` + "`" + `, ` + "`" + `barcode` + "`" + `) **изменены** -\u003e создает новый ` + "`" + `Item` + "`" + `, наследуя ` + "`" + `image_path` + "`" + `, ` + "`" + `tags` + "`" + `, ` + "`" + `attributes` + "`" + ` из оригинала.\n- Передан ` + "`" + `base_id` + "`" + ` + ключевые поля **не изменены** -\u003e возвращает оригинал.",
                 "tags": [
@@ -289,7 +305,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/items/suggest": {
+        "/api/v1/items/suggest": {
             "get": {
                 "description": "точное совпадение по ` + "`" + `barcode` + "`" + `/` + "`" + `sku` + "`" + ` или нечеткое по ` + "`" + `name` + "`" + ` и ` + "`" + `tags` + "`" + ` через ` + "`" + `pg_trgm` + "`" + `)",
                 "tags": [
@@ -336,7 +352,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/items/{id}": {
+        "/api/v1/items/{id}": {
             "get": {
                 "tags": [
                     "Catalog"
@@ -417,7 +433,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/items/{id}/details": {
+        "/api/v1/items/{id}/details": {
             "get": {
                 "tags": [
                     "Catalog"
@@ -454,7 +470,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/manufacturers/resolve": {
+        "/api/v1/manufacturers/resolve": {
             "post": {
                 "description": "**«FCC»**:\n- Передан ` + "`" + `base_id` + "`" + ` + ключевые поля (` + "`" + `name` + "`" + `) **изменены** -\u003e создает новый ` + "`" + `Manufacturer` + "`" + `.\n- Передан ` + "`" + `base_id` + "`" + ` + ключевые поля **не изменены** -\u003e возвращает оригинал.",
                 "tags": [
@@ -494,7 +510,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/manufacturers/suggest": {
+        "/api/v1/manufacturers/suggest": {
             "get": {
                 "description": "совпадение по ` + "`" + `name` + "`" + `)",
                 "tags": [
@@ -541,7 +557,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/manufacturers/{id}": {
+        "/api/v1/manufacturers/{id}": {
             "get": {
                 "tags": [
                     "Catalog"
@@ -622,7 +638,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/print/agents/sync": {
+        "/api/v1/print/agents/sync": {
             "post": {
                 "description": "агент обновляет данные о себе на сервере и обновляет список принтеров",
                 "tags": [
@@ -647,7 +663,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/print/tasks": {
+        "/api/v1/print/tasks": {
             "get": {
                 "description": "агент получает задание из очереди.",
                 "tags": [
@@ -676,7 +692,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/print/tasks/status": {
+        "/api/v1/print/tasks/status": {
             "post": {
                 "description": "после выполнения печати, агент обновляет статус задания",
                 "tags": [
@@ -701,7 +717,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/scan": {
+        "/api/v1/scan": {
             "get": {
                 "description": "Поддерживает ` + "`" + `wms://cel/{id}` + "`" + `, ` + "`" + `wms://cnt/{id}` + "`" + `, ` + "`" + `wms://itm/{id}` + "`" + ` и поиск по ` + "`" + `barcode` + "`" + ` / ` + "`" + `sku` + "`" + ` с выводом 1 уровня вложенности.",
                 "tags": [
@@ -739,7 +755,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/storage/containers/dispatch": {
+        "/api/v1/storage/containers/dispatch": {
             "post": {
                 "tags": [
                     "Storage"
@@ -785,7 +801,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/storage/containers/move": {
+        "/api/v1/storage/containers/move": {
             "post": {
                 "tags": [
                     "Storage"
@@ -831,7 +847,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/storage/containers/nest": {
+        "/api/v1/storage/containers/nest": {
             "post": {
                 "tags": [
                     "Storage"
@@ -877,7 +893,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/storage/containers/place": {
+        "/api/v1/storage/containers/place": {
             "post": {
                 "tags": [
                     "Storage"
@@ -923,7 +939,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/storage/containers/unnest": {
+        "/api/v1/storage/containers/unnest": {
             "post": {
                 "tags": [
                     "Storage"
@@ -969,7 +985,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/storage/items/dispatch": {
+        "/api/v1/storage/items/dispatch": {
             "post": {
                 "tags": [
                     "Storage"
@@ -1015,7 +1031,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/storage/items/move": {
+        "/api/v1/storage/items/move": {
             "post": {
                 "tags": [
                     "Storage"
@@ -1061,7 +1077,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/storage/items/receive": {
+        "/api/v1/storage/items/receive": {
             "post": {
                 "tags": [
                     "Storage"
@@ -1107,7 +1123,60 @@ const docTemplate = `{
                 }
             }
         },
-        "/users": {
+        "/api/v1/system/connect-qr": {
+            "get": {
+                "description": "Генерирует PNG-изображение QR-кода со строкой подключения ` + "`" + `wms://connect?url=...\u0026name=...\u0026aud=...` + "`" + `.",
+                "produces": [
+                    "image/png"
+                ],
+                "tags": [
+                    "system"
+                ],
+                "summary": "Получить PNG QR-код для быстрого подключения",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Масштаб (пикселей на модуль QR, 2..20, по умолчанию 8)",
+                        "name": "scale",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "PNG изображение QR-кода",
+                        "schema": {
+                            "type": "file"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/system/info": {
+            "get": {
+                "description": "Возвращает версию API, текущий режим авторизации (none, local, external) и необходимость ввода пароля при входе.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "system"
+                ],
+                "summary": "Получить системную информацию и настройки авторизации",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "data": {
+                                    "$ref": "#/definitions/dto.SystemInfoResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/users": {
             "get": {
                 "tags": [
                     "Users"
@@ -1175,7 +1244,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/users/{id}": {
+        "/api/v1/users/{id}": {
             "patch": {
                 "tags": [
                     "Users"
@@ -1212,6 +1281,78 @@ const docTemplate = `{
                                     "properties": {
                                         "data": {
                                             "$ref": "#/definitions/dto.User"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/warehouses": {
+            "get": {
+                "tags": [
+                    "Topology"
+                ],
+                "summary": "список складов",
+                "responses": {
+                    "200": {
+                        "description": "список складов",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.WarehouseResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/zones": {
+            "get": {
+                "description": "возвращает зоны выбранного склада с флагом адресности (` + "`" + `has_cells` + "`" + `) и доступности корзин (` + "`" + `allow_carry` + "`" + `)",
+                "tags": [
+                    "Topology"
+                ],
+                "summary": "список зон склада",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "идентификатор склада",
+                        "name": "warehouse_id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "список зон",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.ZoneResponse"
+                                            }
                                         }
                                     }
                                 }
@@ -1290,6 +1431,44 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.CellResponse": {
+            "type": "object",
+            "properties": {
+                "floor": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "not_allowed_in": {
+                    "type": "boolean"
+                },
+                "not_allowed_out": {
+                    "type": "boolean"
+                },
+                "number": {
+                    "type": "integer"
+                },
+                "passage_id": {
+                    "type": "integer"
+                },
+                "rack_id": {
+                    "type": "integer"
+                },
+                "section_id": {
+                    "type": "integer"
+                },
+                "whs_id": {
+                    "type": "integer"
+                },
+                "zone_id": {
+                    "type": "integer"
+                }
+            }
+        },
         "dto.ContainerDetailsResponse": {
             "type": "object",
             "properties": {
@@ -1360,6 +1539,48 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.CreateContainerRequest": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "example": "Коробка #1"
+                }
+            }
+        },
+        "dto.CreateContainerResponse": {
+            "type": "object",
+            "properties": {
+                "depth": {
+                    "type": "integer",
+                    "example": 0
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 42
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Коробка #1"
+                },
+                "parent_id": {
+                    "type": "integer",
+                    "example": 0
+                },
+                "qr_code": {
+                    "type": "string",
+                    "example": "wms://cnt/42"
+                },
+                "root_id": {
+                    "type": "integer",
+                    "example": 42
+                },
+                "type": {
+                    "type": "integer",
+                    "example": 0
+                }
+            }
+        },
         "dto.CreateUserRequest": {
             "type": "object",
             "properties": {
@@ -1381,28 +1602,6 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "id": {
-                    "type": "integer"
-                }
-            }
-        },
-        "dto.DecodeRequest": {
-            "type": "object",
-            "properties": {
-                "code": {
-                    "description": "Данные от сканера",
-                    "type": "string"
-                }
-            }
-        },
-        "dto.DecodeResponse": {
-            "type": "object",
-            "properties": {
-                "id": {
-                    "description": "ID данных, если имеются",
-                    "type": "integer"
-                },
-                "type": {
-                    "description": "Тип данных",
                     "type": "integer"
                 }
             }
@@ -1978,7 +2177,19 @@ const docTemplate = `{
         "dto.SystemInfoResponse": {
             "type": "object",
             "properties": {
+                "audience": {
+                    "type": "string"
+                },
                 "auth_mode": {
+                    "type": "string"
+                },
+                "carry_enabled": {
+                    "type": "boolean"
+                },
+                "connect_uri": {
+                    "type": "string"
+                },
+                "instance_name": {
                     "type": "string"
                 },
                 "require_password": {
@@ -2106,6 +2317,43 @@ const docTemplate = `{
                 },
                 "name": {
                     "type": "string"
+                }
+            }
+        },
+        "dto.WarehouseResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.ZoneResponse": {
+            "type": "object",
+            "properties": {
+                "allow_carry": {
+                    "type": "boolean"
+                },
+                "has_cells": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "is_system": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                },
+                "warehouse_id": {
+                    "type": "integer"
                 }
             }
         },

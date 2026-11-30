@@ -8,7 +8,7 @@ import (
 	"io"
 	"net/http"
 
-	domainErr "github.com/mlplabs/common-go-pkg/pkg/http/errors/custom"
+	pkgErr "github.com/mlplabs/common-go-pkg/pkg/http/errors/custom"
 	"github.com/mlplabs/lynway-wms/internal/model"
 	"github.com/mlplabs/lynway-wms/pkg/dto"
 )
@@ -39,14 +39,14 @@ func locationToModel(in dto.LocationDTO) model.Location {
 // receiveItem
 // @Tags Storage
 // @Summary приемка товара в зону, ячейку или контейнер
-// @Router /storage/items/receive [post]
+// @Router /api/v1/storage/items/receive [post]
 // @Param Idempotency-Key header string true "ключ идемпотентности"
 // @Param request body dto.ReceiveItemRequest true "параметры приемки"
 // @Success 200 {object} wrapper.Data{data=dto.StorageOperationResponse} "результат операции"
 func (h *ServiceHandler) receiveItem(w http.ResponseWriter, r *http.Request) (any, error) {
 	var req dto.ReceiveItemRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && err != io.EOF {
-		return nil, domainErr.NewBadRequest(fmt.Errorf("invalid request body: %w", err))
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body: %w", err))
 	}
 
 	rowID, err := h.service.ReceiveItem(r.Context(), locationToModel(req.To), req.ItemID, req.Quantity)
@@ -60,14 +60,14 @@ func (h *ServiceHandler) receiveItem(w http.ResponseWriter, r *http.Request) (an
 // moveItem
 // @Tags Storage
 // @Summary перемещение товара между зонами, ячейками или контейнерами
-// @Router /storage/items/move [post]
+// @Router /api/v1/storage/items/move [post]
 // @Param Idempotency-Key header string true "ключ идемпотентности"
 // @Param request body dto.MoveItemRequest true "параметры перемещения"
 // @Success 200 {object} wrapper.Data{data=dto.StorageOperationResponse} "результат операции"
 func (h *ServiceHandler) moveItem(w http.ResponseWriter, r *http.Request) (any, error) {
 	var req dto.MoveItemRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && err != io.EOF {
-		return nil, domainErr.NewBadRequest(fmt.Errorf("invalid request body: %w", err))
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body: %w", err))
 	}
 
 	rowID, err := h.service.MoveItem(r.Context(), locationToModel(req.From), locationToModel(req.To), req.ItemID, req.Quantity)
@@ -81,14 +81,14 @@ func (h *ServiceHandler) moveItem(w http.ResponseWriter, r *http.Request) (any, 
 // dispatchItem
 // @Tags Storage
 // @Summary выбытие (списание) товара в системную зону DISPATCH
-// @Router /storage/items/dispatch [post]
+// @Router /api/v1/storage/items/dispatch [post]
 // @Param Idempotency-Key header string true "ключ идемпотентности"
 // @Param request body dto.DispatchItemRequest true "параметры выбытия"
 // @Success 200 {object} wrapper.Data{data=dto.StorageOperationResponse} "результат операции"
 func (h *ServiceHandler) dispatchItem(w http.ResponseWriter, r *http.Request) (any, error) {
 	var req dto.DispatchItemRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && err != io.EOF {
-		return nil, domainErr.NewBadRequest(fmt.Errorf("invalid request body: %w", err))
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body: %w", err))
 	}
 
 	rowID, err := h.service.DispatchItem(r.Context(), locationToModel(req.From), req.ItemID, req.Quantity)
@@ -102,54 +102,56 @@ func (h *ServiceHandler) dispatchItem(w http.ResponseWriter, r *http.Request) (a
 // placeContainer
 // @Tags Storage
 // @Summary первичное размещение внешнего контейнера в зону или ячейку
-// @Router /storage/containers/place [post]
+// @Router /api/v1/storage/containers/place [post]
 // @Param Idempotency-Key header string true "ключ идемпотентности"
 // @Param request body dto.PlaceContainerRequest true "параметры размещения"
 // @Success 200 {object} wrapper.Data{data=dto.StorageOperationResponse} "результат операции"
 func (h *ServiceHandler) placeContainer(w http.ResponseWriter, r *http.Request) (any, error) {
 	var req dto.PlaceContainerRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && err != io.EOF {
-		return nil, domainErr.NewBadRequest(fmt.Errorf("invalid request body: %w", err))
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body: %w", err))
 	}
 
 	rowID, err := h.service.PlaceContainer(r.Context(), locationToModel(req.To), req.ContainerID)
 	if err != nil {
 		return nil, mapStorageError(err)
 	}
+
 	return &dto.StorageOperationResponse{RowID: rowID.String()}, nil
 }
 
 // moveContainer
 // @Tags Storage
 // @Summary перемещение внешнего контейнера вместе с содержимым
-// @Router /storage/containers/move [post]
+// @Router /api/v1/storage/containers/move [post]
 // @Param Idempotency-Key header string true "ключ идемпотентности"
 // @Param request body dto.MoveContainerRequest true "параметры перемещения"
 // @Success 200 {object} wrapper.Data{data=dto.StorageOperationResponse} "результат операции"
 func (h *ServiceHandler) moveContainer(w http.ResponseWriter, r *http.Request) (any, error) {
 	var req dto.MoveContainerRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && err != io.EOF {
-		return nil, domainErr.NewBadRequest(fmt.Errorf("invalid request body: %w", err))
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body: %w", err))
 	}
 
 	rowID, err := h.service.MoveContainer(r.Context(), locationToModel(req.From), locationToModel(req.To), req.ContainerID)
 	if err != nil {
 		return nil, mapStorageError(err)
 	}
+
 	return &dto.StorageOperationResponse{RowID: rowID.String()}, nil
 }
 
 // dispatchContainer
 // @Tags Storage
 // @Summary выбытие (отгрузка) внешнего контейнера в системную зону DISPATCH
-// @Router /storage/containers/dispatch [post]
+// @Router /api/v1/storage/containers/dispatch [post]
 // @Param Idempotency-Key header string true "ключ идемпотентности"
 // @Param request body dto.DispatchContainerRequest true "параметры выбытия"
 // @Success 200 {object} wrapper.Data{data=dto.StorageOperationResponse} "результат операции"
 func (h *ServiceHandler) dispatchContainer(w http.ResponseWriter, r *http.Request) (any, error) {
 	var req dto.DispatchContainerRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && err != io.EOF {
-		return nil, domainErr.NewBadRequest(fmt.Errorf("invalid request body: %w", err))
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body: %w", err))
 	}
 
 	rowID, err := h.service.DispatchContainer(r.Context(), locationToModel(req.From), req.ContainerID)
@@ -163,14 +165,14 @@ func (h *ServiceHandler) dispatchContainer(w http.ResponseWriter, r *http.Reques
 // nestContainer
 // @Tags Storage
 // @Summary вложение одного контейнера внутрь другого
-// @Router /storage/containers/nest [post]
+// @Router /api/v1/storage/containers/nest [post]
 // @Param Idempotency-Key header string true "ключ идемпотентности"
 // @Param request body dto.NestContainerRequest true "параметры вложения"
 // @Success 200 {object} wrapper.Data{data=dto.StorageOperationResponse} "результат операции"
 func (h *ServiceHandler) nestContainer(w http.ResponseWriter, r *http.Request) (any, error) {
 	var req dto.NestContainerRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && err != io.EOF {
-		return nil, domainErr.NewBadRequest(fmt.Errorf("invalid request body: %w", err))
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body: %w", err))
 	}
 
 	rowID, err := h.service.NestContainer(r.Context(), req.ChildID, req.TargetParentID)
@@ -184,14 +186,14 @@ func (h *ServiceHandler) nestContainer(w http.ResponseWriter, r *http.Request) (
 // unnestContainer
 // @Tags Storage
 // @Summary извлечение вложенного контейнера наружу
-// @Router /storage/containers/unnest [post]
+// @Router /api/v1/storage/containers/unnest [post]
 // @Param Idempotency-Key header string true "ключ идемпотентности"
 // @Param request body dto.UnnestContainerRequest true "параметры извлечения"
 // @Success 200 {object} wrapper.Data{data=dto.StorageOperationResponse} "результат операции"
 func (h *ServiceHandler) unnestContainer(w http.ResponseWriter, r *http.Request) (any, error) {
 	var req dto.UnnestContainerRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && err != io.EOF {
-		return nil, domainErr.NewBadRequest(fmt.Errorf("invalid request body: %w", err))
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body: %w", err))
 	}
 
 	rowID, err := h.service.UnnestContainer(r.Context(), req.ContainerID, locationToModel(req.To))
@@ -205,15 +207,16 @@ func (h *ServiceHandler) unnestContainer(w http.ResponseWriter, r *http.Request)
 func mapStorageError(err error) error {
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
-		return domainErr.NewErrorNoRows(err)
+		return pkgErr.NewErrorNoRows(err)
 	case errors.Is(err, model.ErrInvalidMovement),
 		errors.Is(err, model.ErrZoneWhsMismatch),
-		errors.Is(err, model.ErrCellZoneMismatch):
-		return domainErr.NewBadRequest(err)
+		errors.Is(err, model.ErrCellZoneMismatch),
+		errors.Is(err, model.ErrCellRequiredInAddressedZone):
+		return pkgErr.NewBadRequest(err)
 	case errors.Is(err, model.ErrCellNotAllowedIn),
 		errors.Is(err, model.ErrCellNotAllowedOut),
 		errors.Is(err, model.ErrZoneNotAllowedOut):
-		return domainErr.NewForbidden(err)
+		return pkgErr.NewForbidden(err)
 	case errors.Is(err, model.ErrInsufficientStock):
 		return newConflict("INSUFFICIENT_STOCK", err)
 	case errors.Is(err, model.ErrLocationReserved):

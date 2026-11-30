@@ -101,6 +101,7 @@ func getAgentInfoRequest(r *http.Request) (*model.AgentInfo, error) {
 	}
 
 	res := model.AgentInfo{}
+
 	return res.FromDTO(&req), nil
 }
 
@@ -113,6 +114,7 @@ func getUpdateTaskStatusRequest(r *http.Request) (*model.PrintTaskStatus, error)
 	}
 
 	res := model.PrintTaskStatus{}
+
 	return res.FromDTO(&req), nil
 }
 
@@ -133,6 +135,7 @@ func getCreateUserRequest(r *http.Request) (*dto.CreateUserRequest, error) {
 	if err != nil && err != io.EOF {
 		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body, %w", err))
 	}
+
 	if req.Login == "" {
 		return nil, pkgErr.NewBadRequest(fmt.Errorf("login is required"))
 	}
@@ -147,6 +150,7 @@ func getUpdateUserRequest(r *http.Request) (*dto.UpdateUserRequest, error) {
 	if err != nil && err != io.EOF {
 		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body, %w", err))
 	}
+
 	if req.Login == "" {
 		return nil, pkgErr.NewBadRequest(fmt.Errorf("login is required"))
 	}

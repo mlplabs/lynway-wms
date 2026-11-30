@@ -42,6 +42,7 @@ func (s *Service) ReceiveItemTx(ctx context.Context, txRepo repository.PgReposit
 	}
 
 	rowID := uuid.New()
+
 	row := model.StorageRow{
 		RowID:       rowID,
 		RowTime:     time.Now().UTC(),
@@ -78,10 +79,13 @@ func (s *Service) MoveItemTx(ctx context.Context, txRepo repository.PgRepository
 	if from.ContainerID != nil {
 		cntIDs = append(cntIDs, *from.ContainerID)
 	}
+
 	if to.ContainerID != nil && (from.ContainerID == nil || *to.ContainerID != *from.ContainerID) {
 		cntIDs = append(cntIDs, *to.ContainerID)
 	}
+
 	sort.Ints(cntIDs)
+
 	for _, id := range cntIDs {
 		if err := txRepo.AcquireSharedLock(ctx, fmt.Sprintf("cnt_tree:%d", id)); err != nil {
 			return uuid.Nil, err
@@ -117,6 +121,7 @@ func (s *Service) MoveItemTx(ctx context.Context, txRepo repository.PgRepository
 	if err != nil {
 		return uuid.Nil, err
 	}
+
 	if balance < qty {
 		return uuid.Nil, fmt.Errorf("%w: available %d, requested %d", model.ErrInsufficientStock, balance, qty)
 	}
@@ -125,6 +130,7 @@ func (s *Service) MoveItemTx(ctx context.Context, txRepo repository.PgRepository
 	if err != nil {
 		return uuid.Nil, err
 	}
+
 	if balance-reservedQty < qty {
 		return uuid.Nil, fmt.Errorf("%w: physical %d, reserved %d, requested %d", model.ErrLocationReserved, balance, reservedQty, qty)
 	}
@@ -132,6 +138,7 @@ func (s *Service) MoveItemTx(ctx context.Context, txRepo repository.PgRepository
 	rowID := uuid.New()
 	now := time.Now().UTC()
 	createdBy := model.UserIdPtrFromContext(ctx)
+
 	rows := []model.StorageRow{
 		{
 			RowID:       rowID,
@@ -179,6 +186,7 @@ func (s *Service) PlaceContainerTx(ctx context.Context, txRepo repository.PgRepo
 	if err != nil {
 		return uuid.Nil, err
 	}
+
 	if cMeta.ParentID != 0 {
 		return uuid.Nil, model.ErrContainerNotRoot
 	}
@@ -200,6 +208,7 @@ func (s *Service) PlaceContainerTx(ctx context.Context, txRepo repository.PgRepo
 	}
 
 	rowID := uuid.New()
+
 	row := model.StorageRow{
 		RowID:       rowID,
 		RowTime:     time.Now().UTC(),
@@ -234,6 +243,7 @@ func (s *Service) MoveContainerTx(ctx context.Context, txRepo repository.PgRepos
 	if err != nil {
 		return uuid.Nil, err
 	}
+
 	if cMeta.ParentID != 0 {
 		return uuid.Nil, model.ErrContainerNotRoot
 	}
@@ -241,6 +251,7 @@ func (s *Service) MoveContainerTx(ctx context.Context, txRepo repository.PgRepos
 	if err := s.validateLocationOut(ctx, txRepo, from); err != nil {
 		return uuid.Nil, err
 	}
+
 	if err := s.validateLocationIn(ctx, txRepo, to); err != nil {
 		return uuid.Nil, err
 	}
@@ -296,6 +307,7 @@ func (s *Service) NestContainerTx(ctx context.Context, txRepo repository.PgRepos
 	if err != nil {
 		return uuid.Nil, err
 	}
+
 	if fromLoc == nil {
 		return uuid.Nil, model.ErrContainerNoCell
 	}
@@ -304,6 +316,7 @@ func (s *Service) NestContainerTx(ctx context.Context, txRepo repository.PgRepos
 	if err != nil {
 		return uuid.Nil, err
 	}
+
 	if toLoc == nil {
 		return uuid.Nil, model.ErrContainerNoCell
 	}
@@ -313,9 +326,11 @@ func (s *Service) NestContainerTx(ctx context.Context, txRepo repository.PgRepos
 		if err := s.validateLocationOut(ctx, txRepo, *fromLoc); err != nil {
 			return uuid.Nil, err
 		}
+
 		if err := s.validateLocationIn(ctx, txRepo, *toLoc); err != nil {
 			return uuid.Nil, err
 		}
+
 		if err := s.relocateSubtree(ctx, txRepo, rowID, childSubtree, *fromLoc, *toLoc); err != nil {
 			return uuid.Nil, err
 		}
@@ -329,12 +344,14 @@ func (s *Service) NestContainerTx(ctx context.Context, txRepo repository.PgRepos
 		if err != nil {
 			return uuid.Nil, err
 		}
+
 		if hasRes {
 			return uuid.Nil, model.ErrLocationReserved
 		}
 	}
 
 	newDepth := parentMeta.Depth + 1
+
 	depthDelta := newDepth - childMeta.Depth
 	if err := txRepo.UpdateSubtreeHierarchy(ctx, childID, childSubtree, targetParentID, parentMeta.RootID, depthDelta); err != nil {
 		return uuid.Nil, err
@@ -367,6 +384,7 @@ func (s *Service) UnnestContainerTx(ctx context.Context, txRepo repository.PgRep
 	if err != nil {
 		return uuid.Nil, err
 	}
+
 	if fromLoc == nil {
 		return uuid.Nil, model.ErrContainerNoCell
 	}
@@ -381,9 +399,11 @@ func (s *Service) UnnestContainerTx(ctx context.Context, txRepo repository.PgRep
 		if err := s.validateLocationOut(ctx, txRepo, *fromLoc); err != nil {
 			return uuid.Nil, err
 		}
+
 		if err := s.validateLocationIn(ctx, txRepo, to); err != nil {
 			return uuid.Nil, err
 		}
+
 		if err := s.relocateSubtree(ctx, txRepo, rowID, subtreeIDs, *fromLoc, to); err != nil {
 			return uuid.Nil, err
 		}
@@ -393,10 +413,12 @@ func (s *Service) UnnestContainerTx(ctx context.Context, txRepo repository.PgRep
 				return uuid.Nil, err
 			}
 		}
+
 		hasRes, err := s.whs.HasActiveReservationsForSubtree(ctx, *fromLoc, subtreeIDs)
 		if err != nil {
 			return uuid.Nil, err
 		}
+
 		if hasRes {
 			return uuid.Nil, model.ErrLocationReserved
 		}
@@ -406,6 +428,7 @@ func (s *Service) UnnestContainerTx(ctx context.Context, txRepo repository.PgRep
 	if err := txRepo.UpdateSubtreeHierarchy(ctx, containerID, subtreeIDs, 0, containerID, depthDelta); err != nil {
 		return uuid.Nil, err
 	}
+
 	return rowID, nil
 }
 
@@ -457,12 +480,14 @@ func (s *Service) resolveContainerTargetLocation(ctx context.Context, txRepo rep
 	if err != nil {
 		return fallback, err
 	}
+
 	res := fallback
 	if rootLoc != nil {
 		res.WhsID = rootLoc.WhsID
 		res.ZoneID = rootLoc.ZoneID
 		res.CellID = rootLoc.CellID
 	}
+
 	return res, nil
 }
 
@@ -491,6 +516,7 @@ func (s *Service) relocateSubtree(
 	if err != nil {
 		return err
 	}
+
 	if len(balances) == 0 {
 		return model.ErrInsufficientStock
 	}
@@ -535,11 +561,16 @@ func (s *Service) validateLocationIn(ctx context.Context, txRepo repository.PgRe
 	if err != nil {
 		return err
 	}
+
 	if zMeta.WhsID != loc.WhsID {
 		return model.ErrZoneWhsMismatch
 	}
 
 	if loc.CellID == nil {
+		if zMeta.HasCells && model.ZoneType(zMeta.Type) != model.ZoneTypeDispatch {
+			return model.ErrCellRequiredInAddressedZone
+		}
+
 		return nil
 	}
 
@@ -547,12 +578,15 @@ func (s *Service) validateLocationIn(ctx context.Context, txRepo repository.PgRe
 	if err != nil {
 		return err
 	}
+
 	if cMeta.WhsID != loc.WhsID || cMeta.ZoneID != loc.ZoneID {
 		return model.ErrCellZoneMismatch
 	}
+
 	if cMeta.NotAllowedIn {
 		return model.ErrCellNotAllowedIn
 	}
+
 	return nil
 }
 
@@ -561,10 +595,12 @@ func (s *Service) validateLocationOut(ctx context.Context, txRepo repository.PgR
 	if err != nil {
 		return err
 	}
+
 	if zMeta.WhsID != loc.WhsID {
 		return model.ErrZoneWhsMismatch
 	}
-	if zMeta.Type == "DISPATCH" {
+
+	if model.ZoneType(zMeta.Type) == model.ZoneTypeDispatch {
 		return model.ErrZoneNotAllowedOut
 	}
 
@@ -591,9 +627,11 @@ func buildLockKey(loc model.Location, itemID *int) string {
 	if loc.CellID != nil {
 		cID = *loc.CellID
 	}
+
 	if loc.ContainerID != nil {
 		cntID = *loc.ContainerID
 	}
+
 	if itemID != nil {
 		iID = *itemID
 	}
@@ -603,6 +641,7 @@ func buildLockKey(loc model.Location, itemID *int) string {
 
 func sortedUniqueKeys(keys ...string) []string {
 	sort.Strings(keys)
+
 	res := make([]string, 0, len(keys))
 	for i, k := range keys {
 		if i == 0 || k != keys[i-1] {
@@ -620,6 +659,7 @@ func sameLocation(a, b model.Location) bool {
 	if a.CellID == nil && b.CellID == nil {
 		return true
 	}
+
 	if a.CellID != nil && b.CellID != nil && *a.CellID == *b.CellID {
 		return true
 	}

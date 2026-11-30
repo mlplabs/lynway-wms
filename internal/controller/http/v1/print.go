@@ -10,7 +10,7 @@ import (
 // @Tags Printing
 // @Summary обновление данных агента печати
 // @Description агент обновляет данные о себе на сервере и обновляет список принтеров
-// @Router /print/agents/sync [post]
+// @Router /api/v1/print/agents/sync [post]
 // @Param request body dto.AgentInfoRequest true "данные агента"
 // @Success	200
 func (h *ServiceHandler) createAgentInfo(w http.ResponseWriter, r *http.Request) error {
@@ -25,6 +25,7 @@ func (h *ServiceHandler) createAgentInfo(w http.ResponseWriter, r *http.Request)
 	}
 
 	agentInfo.Token = agentToken
+
 	return h.service.CreateAgentInfo(r.Context(), agentInfo)
 }
 
@@ -32,7 +33,7 @@ func (h *ServiceHandler) createAgentInfo(w http.ResponseWriter, r *http.Request)
 // @Tags Printing
 // @Summary получение задания на печать
 // @Description агент получает задание из очереди.
-// @Router /print/tasks [get]
+// @Router /api/v1/print/tasks [get]
 // @Success	200 {object} wrapper.Data{data=dto.GetPrintTaskResponse} "задание для печати"
 func (h *ServiceHandler) getPrintTask(w http.ResponseWriter, r *http.Request) (any, error) {
 	ctx := r.Context()
@@ -51,6 +52,7 @@ func (h *ServiceHandler) getPrintTask(w http.ResponseWriter, r *http.Request) (a
 	if err != nil {
 		return nil, err
 	}
+
 	return dto.GetPrintTaskResponse{
 		Id:           task.Id,
 		Type:         task.Type,
@@ -67,7 +69,7 @@ func (h *ServiceHandler) getPrintTask(w http.ResponseWriter, r *http.Request) (a
 // @Tags Printing
 // @Summary обновление статуса задания печати на сервере
 // @Description после выполнения печати, агент обновляет статус задания
-// @Router /print/tasks/status [post]
+// @Router /api/v1/print/tasks/status [post]
 // @Param request body dto.UpdatePrintTaskStatusRequest true "новый статус задания"
 // @Success	200
 func (h *ServiceHandler) updatePrintTaskStatus(w http.ResponseWriter, r *http.Request) error {
@@ -75,5 +77,6 @@ func (h *ServiceHandler) updatePrintTaskStatus(w http.ResponseWriter, r *http.Re
 	if err != nil {
 		return err
 	}
+
 	return h.service.UpdatePrintTaskStatus(r.Context(), status)
 }

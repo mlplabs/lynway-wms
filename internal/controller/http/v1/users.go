@@ -9,7 +9,7 @@ import (
 // getUsers
 // @Tags Users
 // @Summary список пользователей
-// @Router /users [get]
+// @Router /api/v1/users [get]
 // @Success 200 {object} wrapper.Data{data=[]dto.User} "список пользователей"
 func (h *ServiceHandler) getUsers(w http.ResponseWriter, r *http.Request) (any, error) {
 	users, err := h.service.GetUsers(r.Context())
@@ -23,7 +23,7 @@ func (h *ServiceHandler) getUsers(w http.ResponseWriter, r *http.Request) (any, 
 // createUser
 // @Tags Users
 // @Summary создание пользователя
-// @Router /users [post]
+// @Router /api/v1/users [post]
 // @Param request body dto.CreateUserRequest true "данные пользователя"
 // @Success 200 {object} wrapper.Data{data=dto.CreateUserResponse} "идентификатор созданного пользователя"
 func (h *ServiceHandler) createUser(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -43,7 +43,7 @@ func (h *ServiceHandler) createUser(w http.ResponseWriter, r *http.Request) (any
 // updateUser
 // @Tags Users
 // @Summary обновление пользователя
-// @Router /users/{id} [patch]
+// @Router /api/v1/users/{id} [patch]
 // @Param id path int true "идентификатор пользователя"
 // @Param request body dto.UpdateUserRequest true "данные пользователя"
 // @Success 200 {object} wrapper.Data{data=dto.User} "обновленные данные пользователя"
@@ -57,6 +57,7 @@ func (h *ServiceHandler) updateUser(w http.ResponseWriter, r *http.Request) (any
 	if err != nil {
 		return nil, err
 	}
+
 	req.ID = id
 
 	if err := h.service.UpdateUser(r.Context(), req); err != nil {

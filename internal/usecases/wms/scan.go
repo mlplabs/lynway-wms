@@ -70,6 +70,7 @@ func (s *Service) Scan(ctx context.Context, rawCode string) (*model.ScanResult, 
 	lower := strings.ToLower(code)
 	if strings.HasPrefix(lower, "wms://") {
 		payload := strings.TrimPrefix(lower, "wms://")
+
 		parts := strings.Split(payload, "/")
 		if len(parts) != 2 {
 			return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid wms qr format: %s", code))
@@ -131,10 +132,12 @@ func (s *Service) Scan(ctx context.Context, rawCode string) (*model.ScanResult, 
 		if err != nil {
 			return nil, err
 		}
+
 		total := 0
 		for _, l := range locs {
 			total += l.Quantity
 		}
+
 		detailsList = append(detailsList, model.ItemDetails{
 			Item:           it,
 			TotalAvailable: total,

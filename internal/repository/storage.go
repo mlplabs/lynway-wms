@@ -12,11 +12,21 @@ import (
 
 func (r *pgRepository) GetZoneMeta(ctx context.Context, zoneID int) (model.ZoneMeta, error) {
 	var m model.ZoneMeta
+
 	err := r.conn.QueryRowContext(ctx, `
-		SELECT id, warehouse_id, type, is_system
-		FROM zones
-		WHERE id = $1
-	`, zoneID).Scan(&m.ID, &m.WhsID, &m.Type, &m.IsSystem)
+		SELECT 
+			z.id,
+			z.warehouse_id,
+			z.type,
+			z.is_system,
+			EXISTS (
+				SELECT 1 
+				FROM cells c 
+				WHERE c.zone_id = z.id AND c.is_service = false
+			) AS has_cells
+		FROM zones z
+		WHERE z.id = $1
+	`, zoneID).Scan(&m.ID, &m.WhsID, &m.Type, &m.IsSystem, &m.HasCells)
 	if err != nil {
 		return m, fmt.Errorf("get zone %d: %w", zoneID, err)
 	}
@@ -25,6 +35,7 @@ func (r *pgRepository) GetZoneMeta(ctx context.Context, zoneID int) (model.ZoneM
 
 func (r *pgRepository) GetCellMeta(ctx context.Context, cellID int) (model.CellMeta, error) {
 	var m model.CellMeta
+
 	err := r.conn.QueryRowContext(ctx, `
 		SELECT id, whs_id, zone_id, not_allowed_in, not_allowed_out
 		FROM cells
@@ -39,6 +50,7 @@ func (r *pgRepository) GetCellMeta(ctx context.Context, cellID int) (model.CellM
 
 func (r *pgRepository) GetContainerMeta(ctx context.Context, containerID int) (model.ContainerMeta, error) {
 	var m model.ContainerMeta
+
 	err := r.conn.QueryRowContext(ctx, `
 		SELECT id, parent_id, root_id, depth
 		FROM containers
@@ -62,7 +74,9 @@ func (r *pgRepository) GetBalance(ctx context.Context, loc model.Location, itemI
 		  AND container_id IS NOT DISTINCT FROM $4
 		  AND item_id IS NOT DISTINCT FROM $5
 	`
+
 	var balance int
+
 	err := r.conn.QueryRowContext(ctx, query, loc.WhsID, loc.ZoneID, loc.CellID, loc.ContainerID, itemID).Scan(&balance)
 	if err != nil {
 		return 0, fmt.Errorf("get balance: %w", err)
@@ -81,7 +95,9 @@ func (r *pgRepository) GetContainerCurrentLocation(ctx context.Context, containe
 		HAVING SUM(quantity) > 0
 		LIMIT 1
 	`
+
 	var loc model.Location
+
 	err := r.conn.QueryRowContext(ctx, query, containerID).Scan(&loc.WhsID, &loc.ZoneID, &loc.CellID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
@@ -104,6 +120,7 @@ func (r *pgRepository) GetRootSubtreeContainerIDs(ctx context.Context, rootID in
 	defer rows.Close()
 
 	var ids []int
+
 	for rows.Next() {
 		var id int
 		if err := rows.Scan(&id); err != nil {
@@ -128,6 +145,7 @@ func (r *pgRepository) GetNestedSubtreeContainerIDs(ctx context.Context, contain
 		)
 		SELECT id FROM tree ORDER BY id
 	`
+
 	rows, err := r.conn.QueryContext(ctx, query, containerID)
 	if err != nil {
 		return nil, fmt.Errorf("get nested subtree containers: %w", err)
@@ -135,6 +153,7 @@ func (r *pgRepository) GetNestedSubtreeContainerIDs(ctx context.Context, contain
 	defer rows.Close()
 
 	var ids []int
+
 	for rows.Next() {
 		var id int
 		if err := rows.Scan(&id); err != nil {
@@ -152,6 +171,7 @@ func (r *pgRepository) GetSubtreeBalances(ctx context.Context, loc model.Locatio
 	if len(containerIDs) == 0 {
 		return nil, nil
 	}
+
 	query := `
 		SELECT container_id, item_id, SUM(quantity) as qty
 		FROM storage
@@ -162,6 +182,7 @@ func (r *pgRepository) GetSubtreeBalances(ctx context.Context, loc model.Locatio
 		GROUP BY container_id, item_id
 		HAVING SUM(quantity) > 0
 	`
+
 	rows, err := r.conn.QueryContext(ctx, query, loc.WhsID, loc.ZoneID, loc.CellID, pq.Array(containerIDs))
 	if err != nil {
 		return nil, fmt.Errorf("get subtree balances: %w", err)
@@ -169,13 +190,16 @@ func (r *pgRepository) GetSubtreeBalances(ctx context.Context, loc model.Locatio
 	defer rows.Close()
 
 	var items []model.ContainerStockItem
+
 	for rows.Next() {
 		var it model.ContainerStockItem
 		if err := rows.Scan(&it.ContainerID, &it.ItemID, &it.Quantity); err != nil {
 			return nil, err
 		}
+
 		items = append(items, it)
 	}
+
 	return items, rows.Err()
 }
 
@@ -222,16 +246,19 @@ func (r *pgRepository) UpdateSubtreeHierarchy(
 //	В будущих версиях здесь будут подбираться ячейки, в зависимости от адресов, направлений, смен и способов сборки.. и т.д.
 func (r *pgRepository) GetDispatchLocation(ctx context.Context, whsID int) (model.Location, error) {
 	var loc model.Location
+
 	query := `
 		SELECT warehouse_id, id
 		FROM zones
 		WHERE warehouse_id = $1 AND type = 'DISPATCH' AND is_system = true
 		LIMIT 1
 	`
+
 	err := r.conn.QueryRowContext(ctx, query, whsID).Scan(&loc.WhsID, &loc.ZoneID)
 	if err != nil {
 		return loc, fmt.Errorf("get system dispatch zone for whs %d: %w", whsID, err)
 	}
+
 	loc.CellID = nil
 
 	return loc, nil
@@ -261,6 +288,7 @@ func (r *pgRepository) InsertRows(ctx context.Context, rows []model.StorageRow) 
 
 func (r *pgRepository) GetInboxRecord(ctx context.Context, key string) (*model.InboxRecord, error) {
 	var rec model.InboxRecord
+
 	err := r.conn.QueryRowContext(ctx, `
 		SELECT key, response_code, response_body
 		FROM operations_inbox
@@ -269,6 +297,7 @@ func (r *pgRepository) GetInboxRecord(ctx context.Context, key string) (*model.I
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
+
 	if err != nil {
 		return nil, fmt.Errorf("get inbox record: %w", err)
 	}
@@ -280,6 +309,7 @@ func (r *pgRepository) SaveInboxRecord(ctx context.Context, rec model.InboxRecor
 	if len(rec.ResponseBody) > 0 {
 		body = string(rec.ResponseBody)
 	}
+
 	_, err := r.conn.ExecContext(ctx,
 		`INSERT INTO operations_inbox (key, response_code, response_body) VALUES ($1, $2, $3::jsonb)`,
 		rec.Key, rec.ResponseCode, body,

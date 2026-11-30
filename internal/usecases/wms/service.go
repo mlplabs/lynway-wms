@@ -4,14 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"math"
+	"net/http"
 
 	"github.com/google/uuid"
-	"github.com/mlplabs/common-go-pkg/pkg/utils"
 	"github.com/mlplabs/lynway-wms/internal/config"
 	"github.com/mlplabs/lynway-wms/internal/model"
 	"github.com/mlplabs/lynway-wms/internal/repository"
-	"github.com/mlplabs/lynway-wms/pkg/dto"
 	authClient "gitlab.com/mlplabs/auth-service/pkg/client"
 )
 
@@ -20,15 +18,31 @@ type Service struct {
 	auth  *authClient.HttpClient
 	print PrintRepository
 	whs   repository.PgRepository
+
+	carryEnabled bool
 }
 
-func NewService(cfg *config.Config, auth *authClient.HttpClient, whsRepository repository.PgRepository, print PrintRepository) *Service {
-	return &Service{
+type ServiceOption func(service *Service)
+
+func WithCarryEnabled(enabled bool) ServiceOption {
+	return func(s *Service) {
+		s.carryEnabled = enabled
+	}
+}
+
+func NewService(cfg *config.Config, auth *authClient.HttpClient, whsRepository repository.PgRepository, print PrintRepository, opts ...ServiceOption) *Service {
+	s := &Service{
 		cfg:   cfg,
 		auth:  auth,
 		whs:   whsRepository,
 		print: print,
 	}
+
+	for _, opt := range opts {
+		opt(s)
+	}
+
+	return s
 }
 
 func (s *Service) ExecuteIdempotent(
@@ -56,6 +70,7 @@ func (s *Service) ExecuteIdempotent(
 			if err != nil {
 				return err
 			}
+
 			if existing != nil {
 				if err := json.Unmarshal(existing.ResponseBody, &resUUID); err != nil {
 					return fmt.Errorf("unmarshal inbox row_id: %w", err)
@@ -79,7 +94,7 @@ func (s *Service) ExecuteIdempotent(
 
 			if err := txRepo.SaveInboxRecord(ctx, model.InboxRecord{
 				Key:          scopedKey,
-				ResponseCode: 200,
+				ResponseCode: http.StatusOK,
 				ResponseBody: body,
 			}); err != nil {
 				return err
@@ -93,33 +108,14 @@ func (s *Service) ExecuteIdempotent(
 	return resUUID, err
 }
 
-func (s *Service) GetSystemInfo() *model.SystemInfoResponse {
-	return &model.SystemInfoResponse{
+func (s *Service) GetSystemInfo() model.SystemInfo {
+	return model.SystemInfo{
 		Version:         "1.0-alpha",
 		AuthMode:        s.cfg.Auth.Mode,
 		RequirePassword: s.cfg.Auth.Mode == "local" && s.cfg.RequirePassword,
+		InstanceName:    s.cfg.InstanceName,
 		Audience:        s.cfg.Auth.JwtAudience,
+		PublicURL:       s.cfg.PublicURL,
+		CarryEnabled:    s.carryEnabled,
 	}
-}
-
-func (s *Service) Decode(ctx context.Context, code string) (*model.DecodeResponse, error) {
-	typeId, id := s.DecodeQr(code)
-	return &model.DecodeResponse{
-		EntityTypeId: dto.EntityTypeId(typeId),
-		EntityId:     id,
-	}, nil
-}
-
-func (s *Service) DecodeQr(code string) (int, int) {
-	val := utils.NewEnc62("").Decode(code)
-	entityTypeId := val % 100
-	entityId := math.Floor(float64(val / 100))
-	return int(entityTypeId), int(entityId)
-}
-
-func (s *Service) EncodeQr(entityTypeId int, entityId int) string {
-	var val int64
-
-	val = int64(entityId*100 + entityTypeId)
-	return utils.NewEnc62("").Encode(val)
 }

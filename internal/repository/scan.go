@@ -23,6 +23,7 @@ func (r *pgRepository) FindItemsByExactCode(ctx context.Context, code string) ([
 	if err == nil {
 		return []model.Item{it}, nil
 	}
+
 	if !errors.Is(err, sql.ErrNoRows) {
 		return nil, err
 	}
@@ -40,16 +41,20 @@ func (r *pgRepository) FindItemsByExactCode(ctx context.Context, code string) ([
 	defer rows.Close()
 
 	var items []model.Item
+
 	for rows.Next() {
 		item, err := scanItem(rows)
 		if err != nil {
 			return nil, err
 		}
+
 		items = append(items, item)
 	}
+
 	if err = rows.Err(); err != nil {
 		return nil, err
 	}
+
 	if len(items) == 0 {
 		return nil, ErrNotFound
 	}
@@ -60,6 +65,7 @@ func (r *pgRepository) FindItemsByExactCode(ctx context.Context, code string) ([
 // GetContainerDetails возвращает рентген контейнера: метаданные, локацию, дочерние контейнеры (1 ур.) и товары (1 ур.).
 func (r *pgRepository) GetContainerDetails(ctx context.Context, id int) (*model.ContainerDetails, error) {
 	var res model.ContainerDetails
+
 	var parentName sql.NullString
 
 	err := r.conn.QueryRowContext(ctx, `
@@ -72,12 +78,14 @@ func (r *pgRepository) GetContainerDetails(ctx context.Context, id int) (*model.
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
+
 	if err != nil {
 		return nil, fmt.Errorf("get container %d: %w", id, err)
 	}
 
 	// Текущая локация контейнера (если он размещен в storage с остатком > 0)
 	var loc model.ContainerLocationInfo
+
 	err = r.conn.QueryRowContext(ctx, `
 		SELECT s.whs_id, w.name, s.zone_id, z.name, z.type, s.cell_id, cl.name
 		FROM public.storage s
@@ -95,6 +103,7 @@ func (r *pgRepository) GetContainerDetails(ctx context.Context, id int) (*model.
 		if parentName.Valid {
 			loc.ParentName = &parentName.String
 		}
+
 		res.Location = &loc
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return nil, fmt.Errorf("get container location %d: %w", id, err)
@@ -102,6 +111,7 @@ func (r *pgRepository) GetContainerDetails(ctx context.Context, id int) (*model.
 
 	// Дочерние контейнеры 1-го уровня (parent_id = id)
 	res.Containers = make([]model.NestedContainerEntry, 0)
+
 	cRows, err := r.conn.QueryContext(ctx, `
 		SELECT c.id, c.name, c.type, c.depth,
 		       (
@@ -132,14 +142,17 @@ func (r *pgRepository) GetContainerDetails(ctx context.Context, id int) (*model.
 		if err := cRows.Scan(&child.ID, &child.Name, &child.Type, &child.Depth, &child.ItemsCount, &child.ChildContainersCount); err != nil {
 			return nil, err
 		}
+
 		res.Containers = append(res.Containers, child)
 	}
+
 	if err = cRows.Err(); err != nil {
 		return nil, err
 	}
 
 	// Товары, лежащие непосредственно в этом контейнере (container_id = id)
 	res.Items = make([]model.StockItemEntry, 0)
+
 	iRows, err := r.conn.QueryContext(ctx, `
 		SELECT s.item_id, i.name, m.name, i.sku, i.barcode, SUM(s.quantity) AS qty
 		FROM public.storage s
@@ -159,8 +172,10 @@ func (r *pgRepository) GetContainerDetails(ctx context.Context, id int) (*model.
 		if err := iRows.Scan(&item.ItemID, &item.Name, &item.ManufacturerName, &item.SKU, &item.Barcode, &item.Quantity); err != nil {
 			return nil, err
 		}
+
 		res.Items = append(res.Items, item)
 	}
+
 	if err = iRows.Err(); err != nil {
 		return nil, err
 	}
@@ -171,6 +186,7 @@ func (r *pgRepository) GetContainerDetails(ctx context.Context, id int) (*model.
 // GetCellDetails возвращает карточку ячейки с содержимым 1-го уровня (корневые контейнеры и штучные товары).
 func (r *pgRepository) GetCellDetails(ctx context.Context, id int) (*model.CellDetails, error) {
 	var res model.CellDetails
+
 	err := r.conn.QueryRowContext(ctx, `
 		SELECT c.id, c.name, c.whs_id, w.name, c.zone_id, z.name, z.type,
 		       c.not_allowed_in, c.not_allowed_out, c.is_service
@@ -184,12 +200,14 @@ func (r *pgRepository) GetCellDetails(ctx context.Context, id int) (*model.CellD
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
+
 	if err != nil {
 		return nil, fmt.Errorf("get cell %d: %w", id, err)
 	}
 
 	// Корневые контейнеры (parent_id = 0), стоящие в этой ячейке с остатком > 0
 	res.Containers = make([]model.NestedContainerEntry, 0)
+
 	cRows, err := r.conn.QueryContext(ctx, `
 		SELECT cnt.id, cnt.name, cnt.type, cnt.depth,
 		       (
@@ -226,14 +244,17 @@ func (r *pgRepository) GetCellDetails(ctx context.Context, id int) (*model.CellD
 		if err := cRows.Scan(&child.ID, &child.Name, &child.Type, &child.Depth, &child.ItemsCount, &child.ChildContainersCount); err != nil {
 			return nil, err
 		}
+
 		res.Containers = append(res.Containers, child)
 	}
+
 	if err = cRows.Err(); err != nil {
 		return nil, err
 	}
 
 	// Штучные товары в ячейке без контейнера (container_id IS NULL)
 	res.Items = make([]model.StockItemEntry, 0)
+
 	iRows, err := r.conn.QueryContext(ctx, `
 		SELECT s.item_id, i.name, m.name, i.sku, i.barcode, SUM(s.quantity) AS qty
 		FROM public.storage s
@@ -256,8 +277,10 @@ func (r *pgRepository) GetCellDetails(ctx context.Context, id int) (*model.CellD
 		if err := iRows.Scan(&item.ItemID, &item.Name, &item.ManufacturerName, &item.SKU, &item.Barcode, &item.Quantity); err != nil {
 			return nil, err
 		}
+
 		res.Items = append(res.Items, item)
 	}
+
 	if err = iRows.Err(); err != nil {
 		return nil, err
 	}

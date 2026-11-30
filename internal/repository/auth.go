@@ -14,7 +14,9 @@ func (r *pgRepository) GetUserByLogin(ctx context.Context, login string) (*model
 		FROM users
 		WHERE login = $1
 	`
+
 	var u model.UserInfo
+
 	err := r.conn.QueryRowContext(ctx, query, login).Scan(
 		&u.ID,
 		&u.Login,

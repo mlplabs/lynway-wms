@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	domainErr "github.com/mlplabs/common-go-pkg/pkg/http/errors/custom"
+	pkgErr "github.com/mlplabs/common-go-pkg/pkg/http/errors/custom"
 	"github.com/mlplabs/lynway-wms/internal/model"
 	"github.com/mlplabs/lynway-wms/pkg/dto"
 )
@@ -14,13 +14,13 @@ import (
 // @Tags Scan
 // @Summary универсальный резолв скана (QR ячейки, QR контейнера, ШК/SKU товара)
 // @Description Поддерживает `wms://cel/{id}`, `wms://cnt/{id}`, `wms://itm/{id}` и поиск по `barcode` / `sku` с выводом 1 уровня вложенности.
-// @Router /scan [get]
+// @Router /api/v1/scan [get]
 // @Param code query string true "отсканированный код или QR"
 // @Success 200 {object} wrapper.Data{data=dto.ScanResponse} "результат сканирования"
 func (h *ServiceHandler) scan(w http.ResponseWriter, r *http.Request) (any, error) {
 	code := strings.TrimSpace(r.URL.Query().Get("code"))
 	if code == "" {
-		return nil, domainErr.NewBadRequest(fmt.Errorf("query param 'code' is required"))
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("query param 'code' is required"))
 	}
 
 	res, err := h.service.Scan(r.Context(), code)
@@ -34,7 +34,7 @@ func (h *ServiceHandler) scan(w http.ResponseWriter, r *http.Request) (any, erro
 // getItemDetails
 // @Tags Catalog
 // @Summary возвращает карточку товара с остатками по локациям
-// @Router /items/{id}/details [get]
+// @Router /api/v1/items/{id}/details [get]
 // @Param id path int true "идентификатор номенклатуры"
 // @Success 200 {object} wrapper.Data{data=dto.ItemDetailsResponse} "карточчка товара с остатками"
 func (h *ServiceHandler) getItemDetails(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -54,7 +54,7 @@ func (h *ServiceHandler) getItemDetails(w http.ResponseWriter, r *http.Request) 
 // getContainerById
 // @Tags Storage
 // @Summary детальный просмотр / рентген содержимого контейнера (1 уровень вложенности)
-// @Router /containers/{id} [get]
+// @Router /api/v1/containers/{id} [get]
 // @Param id path int true "идентификатор контейнера"
 // @Success 200 {object} wrapper.Data{data=dto.ContainerDetailsResponse} "содержимое контейнера"
 func (h *ServiceHandler) getContainerById(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -74,7 +74,7 @@ func (h *ServiceHandler) getContainerById(w http.ResponseWriter, r *http.Request
 // getCellById
 // @Tags Topology
 // @Summary детальный просмотр содержимого ячейки (1 уровень вложенности)
-// @Router /cells/{id} [get]
+// @Router /api/v1/cells/{id} [get]
 // @Param id path int true "идентификатор ячейки"
 // @Success 200 {object} wrapper.Data{data=dto.CellDetailsResponse} "содержимое ячейки"
 func (h *ServiceHandler) getCellById(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -205,6 +205,7 @@ func nestedContainersToDTO(in []model.NestedContainerEntry) []dto.NestedContaine
 			ChildContainersCount: c.ChildContainersCount,
 		})
 	}
+
 	return out
 }
 
@@ -220,5 +221,6 @@ func stockItemsToDTO(in []model.StockItemEntry) []dto.StockItemEntry {
 			Quantity:         it.Quantity,
 		})
 	}
+
 	return out
 }

@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strings"
 
-	domainErr "github.com/mlplabs/common-go-pkg/pkg/http/errors/custom"
+	pkgErr "github.com/mlplabs/common-go-pkg/pkg/http/errors/custom"
 	"github.com/mlplabs/common-go-pkg/pkg/http/jwtutils"
 	"github.com/mlplabs/lynway-wms/internal/model"
 	"github.com/mlplabs/lynway-wms/pkg/dto"
@@ -29,12 +29,12 @@ import (
 func (h *ServiceHandler) login(w http.ResponseWriter, r *http.Request) (any, error) {
 	var req dto.LoginRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		return nil, domainErr.NewBadRequest(fmt.Errorf("invalid request body: %w", err))
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body: %w", err))
 	}
 
 	req.Login = strings.TrimSpace(req.Login)
 	if req.Login == "" {
-		return nil, domainErr.NewBadRequest(fmt.Errorf("login is required"))
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("login is required"))
 	}
 
 	token, user, err := h.service.Login(r.Context(), req.Login, req.Password)
@@ -54,14 +54,15 @@ func (h *ServiceHandler) login(w http.ResponseWriter, r *http.Request) (any, err
 func mapAuthError(err error) error {
 	switch {
 	case errors.Is(err, model.ErrInvalidCredentials):
-		return domainErr.NewUnauthorized(err)
+		return pkgErr.NewUnauthorized(err)
 	case errors.Is(err, model.ErrUserInactive):
-		return domainErr.NewForbidden(err)
+		return pkgErr.NewForbidden(err)
 	default:
 		return err
 	}
 }
 
+// deprecated
 func (h *ServiceHandler) me(w http.ResponseWriter, r *http.Request) (any, error) {
 	userId, err := jwtutils.GetUserId(r)
 	if err != nil {
@@ -69,7 +70,7 @@ func (h *ServiceHandler) me(w http.ResponseWriter, r *http.Request) (any, error)
 	}
 
 	if userId == 1 {
-		return nil, domainErr.NewBadRequest(errors.New("user id is required"))
+		return nil, pkgErr.NewBadRequest(errors.New("user id is required"))
 	}
 	return nil, nil
 }

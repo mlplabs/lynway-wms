@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 
-	domainErr "github.com/mlplabs/common-go-pkg/pkg/http/errors/custom"
+	pkgErr "github.com/mlplabs/common-go-pkg/pkg/http/errors/custom"
 	"github.com/mlplabs/lynway-wms/internal/model"
 	"github.com/mlplabs/lynway-wms/internal/repository/dbo"
 	"github.com/mlplabs/lynway-wms/pkg/dto"
@@ -29,7 +29,7 @@ func (r *pgPrint) GetAgent(ctx context.Context, token string) (*model.Agent, err
 	err := r.conn.QueryRowContext(ctx, query, token).Scan(&res.Id, &res.Name, &res.Token)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, domainErr.NewErrorNoRows(err)
+			return nil, pkgErr.NewErrorNoRows(err)
 		}
 		return nil, err
 	}
@@ -106,7 +106,7 @@ func (r *pgPrint) GetPrintTaskWithLock(ctx context.Context, agentId int) (int, e
 		Scan(&res)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return 0, domainErr.NewErrorNoRows(err)
+			return 0, pkgErr.NewErrorNoRows(err)
 		}
 		return 0, err
 	}
@@ -128,7 +128,7 @@ func (r *pgPrint) GetPrintTaskById(ctx context.Context, taskId int) (*model.Prin
 			&res.Printer.Id, &res.Printer.Name, &res.Printer.AgentId)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, domainErr.NewErrorNoRows(err)
+			return nil, pkgErr.NewErrorNoRows(err)
 		}
 
 		return nil, err
