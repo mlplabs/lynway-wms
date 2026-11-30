@@ -11,6 +11,7 @@ import (
 type (
 	Config struct {
 		InstanceName string `env:"INSTANCE_NAME" envDefault:""`
+		PublicURL    string `env:"PUBLIC_URL" envDefault:""`
 		HTTP         `envPrefix:"HTTP_"`
 		Log
 		PgDb       `envPrefix:"DB_"`

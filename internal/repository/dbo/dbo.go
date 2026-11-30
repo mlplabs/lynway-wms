@@ -1,5 +1,33 @@
 package dbo
 
+type Warehouse struct {
+	ID   int
+	Name string
+}
+
+type Zone struct {
+	ID          int
+	Name        string
+	Type        string
+	IsSystem    bool
+	WarehouseID int
+	HasCells    bool
+}
+
+type Cell struct {
+	ID            int
+	Name          string
+	WhsID         int
+	ZoneID        int
+	PassageID     int
+	RackID        int
+	SectionID     int
+	Floor         int
+	Number        int
+	NotAllowedIn  bool
+	NotAllowedOut bool
+}
+
 type UserData struct {
 	Id       int
 	Login    string
@@ -79,4 +107,10 @@ type UpdateUserParams struct {
 	PasswordHash *string
 	IsActive     bool
 	UpdatedBy    *int
+}
+
+type CreateContainerParams struct {
+	Name      string
+	Type      int
+	CreatedBy *int
 }

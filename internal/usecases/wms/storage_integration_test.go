@@ -97,9 +97,9 @@ func createIsolatedWarehouse(t *testing.T, db *sql.DB, suffix string) testEnv {
 		zType string
 		dst   *int
 	}{
-		{"Приемка", "RECEIVING", &env.receivingZone},
-		{"Хранение", "STORAGE", &env.storageZone},
-		{"Отгрузка", "DISPATCH", &env.dispatchZone},
+		{"Приемка", string(model.ZoneTypeReceiving), &env.receivingZone},
+		{"Хранение", string(model.ZoneTypeStorage), &env.storageZone},
+		{"Отгрузка", string(model.ZoneTypeDispatch), &env.dispatchZone},
 	}
 
 	for _, z := range zones {

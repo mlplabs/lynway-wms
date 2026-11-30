@@ -9,6 +9,7 @@ import (
 
 func (r *pgRepository) GetUsers(ctx context.Context) ([]dbo.User, error) {
 	query := `SELECT id, login, name, is_active FROM users`
+
 	res, err := r.conn.QueryContext(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("get users query error: %w", err)

@@ -6,7 +6,7 @@ import (
 	"io"
 	"net/http"
 
-	domainErr "github.com/mlplabs/common-go-pkg/pkg/http/errors/custom"
+	pkgErr "github.com/mlplabs/common-go-pkg/pkg/http/errors/custom"
 	"github.com/mlplabs/lynway-wms/internal/model"
 	"github.com/mlplabs/lynway-wms/pkg/dto"
 )
@@ -15,16 +15,18 @@ import (
 // @Tags Catalog
 // @Summary поиск номенклатуры для автокомплита
 // @Description точное совпадение по `barcode`/`sku` или нечеткое по `name` и `tags` через `pg_trgm`)
-// @Router /items/suggest [get]
+// @Router /api/v1/items/suggest [get]
 // @Param q query string true "поисковая строка"
 // @Param l query int false "количество результатов, по-умолчанию 10"
 // @Success	200 {object} wrapper.Data{data=dto.ItemsSuggestResponse} "список номенклатуры"
 func (h *ServiceHandler) itemsSuggest(w http.ResponseWriter, r *http.Request) (any, error) {
 	search := getQueryParam(r)
+
 	limit, err := getLimitSuggestParam(r)
 	if err != nil {
 		return nil, err
 	}
+
 	res, err := h.service.SearchItems(r.Context(), search, limit)
 	if err != nil {
 		return nil, err
@@ -37,16 +39,18 @@ func (h *ServiceHandler) itemsSuggest(w http.ResponseWriter, r *http.Request) (a
 // @Tags Catalog
 // @Summary поиск производителя для автокомплита
 // @Description совпадение по `name`)
-// @Router /manufacturers/suggest [get]
+// @Router /api/v1/manufacturers/suggest [get]
 // @Param q query string true "поисковая строка"
 // @Param l query int false "количество результатов, по-умолчанию 10"
 // @Success	200 {object} wrapper.Data{data=dto.ManufacturersSuggestResponse} "список производителей"
 func (h *ServiceHandler) manufacturersSuggest(w http.ResponseWriter, r *http.Request) (any, error) {
 	search := getQueryParam(r)
+
 	limit, err := getLimitSuggestParam(r)
 	if err != nil {
 		return nil, err
 	}
+
 	res, err := h.service.SearchManufacturers(r.Context(), search, limit)
 	if err != nil {
 		return nil, err
@@ -58,7 +62,7 @@ func (h *ServiceHandler) manufacturersSuggest(w http.ResponseWriter, r *http.Req
 // getItemById
 // @Tags Catalog
 // @Summary возвращает элемент номенклатуры
-// @Router /items/{id} [get]
+// @Router /api/v1/items/{id} [get]
 // @Param id path int true "идентификатор номенклатуры"
 // @Success	200 {object} wrapper.Data{data=dto.ItemResponse} "элемент номенклатуры"
 func (h *ServiceHandler) getItemById(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -66,6 +70,7 @@ func (h *ServiceHandler) getItemById(w http.ResponseWriter, r *http.Request) (an
 	if err != nil {
 		return nil, err
 	}
+
 	item, err := h.service.GetItemById(r.Context(), id)
 	if err != nil {
 		return nil, err
@@ -77,7 +82,7 @@ func (h *ServiceHandler) getItemById(w http.ResponseWriter, r *http.Request) (an
 // getManufacturerById
 // @Tags Catalog
 // @Summary возвращает элемент производителя
-// @Router /manufacturers/{id} [get]
+// @Router /api/v1/manufacturers/{id} [get]
 // @Param id path int true "идентификатор производителя"
 // @Success	200 {object} wrapper.Data{data=dto.ManufacturerResponse} "элемент производителя"
 func (h *ServiceHandler) getManufacturerById(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -85,6 +90,7 @@ func (h *ServiceHandler) getManufacturerById(w http.ResponseWriter, r *http.Requ
 	if err != nil {
 		return nil, err
 	}
+
 	item, err := h.service.GetManufacturerById(r.Context(), id)
 	if err != nil {
 		return nil, err
@@ -96,7 +102,7 @@ func (h *ServiceHandler) getManufacturerById(w http.ResponseWriter, r *http.Requ
 // updateItem
 // @Tags Catalog
 // @Summary обновляет элемент номенклатуры
-// @Router /items/{id} [patch]
+// @Router /api/v1/items/{id} [patch]
 // @Param id path int true "идентификатор номенклатуры"
 // @Param request body dto.UpdateItemRequest true "данные номенклатуры"
 // @Success	200 {object} wrapper.Data{data=dto.ItemResponse} "элемент номенклатуры"
@@ -122,7 +128,7 @@ func (h *ServiceHandler) updateItem(w http.ResponseWriter, r *http.Request) (any
 // updateManufacturer
 // @Tags Catalog
 // @Summary обновляет элемент производителя
-// @Router /manufacturers/{id} [patch]
+// @Router /api/v1/manufacturers/{id} [patch]
 // @Param id path int true "идентификатор производителя"
 // @Param request body dto.UpdateManufacturerRequest true "данные производителя"
 // @Success	200 {object} wrapper.Data{data=dto.ManufacturerResponse} "элемент производителя"
@@ -151,7 +157,7 @@ func (h *ServiceHandler) updateManufacturer(w http.ResponseWriter, r *http.Reque
 // @Description **«FCC»**:
 // @Description   - Передан `base_id` + ключевые поля (`name`, `sku`, `barcode`) **изменены** -> создает новый `Item`, наследуя `image_path`, `tags`, `attributes` из оригинала.
 // @Description   - Передан `base_id` + ключевые поля **не изменены** -> возвращает оригинал.
-// @Router /items/resolve [post]
+// @Router /api/v1/items/resolve [post]
 // @Param request body dto.ResolveItemRequest true "данные производителя"
 // @Success	200 {object} wrapper.Data{data=dto.ResolveItemResponse} "элемент производителя"
 func (h *ServiceHandler) itemsResolve(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -177,7 +183,7 @@ func (h *ServiceHandler) itemsResolve(w http.ResponseWriter, r *http.Request) (a
 // @Description **«FCC»**:
 // @Description   - Передан `base_id` + ключевые поля (`name`) **изменены** -> создает новый `Manufacturer`.
 // @Description   - Передан `base_id` + ключевые поля **не изменены** -> возвращает оригинал.
-// @Router /manufacturers/resolve [post]
+// @Router /api/v1/manufacturers/resolve [post]
 // @Param request body dto.ResolveManufacturerRequest true "данные производителя"
 // @Success	200 {object} wrapper.Data{data=dto.ResolveManufacturerResponse} "элемент производителя"
 func (h *ServiceHandler) manufacturersResolve(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -185,7 +191,7 @@ func (h *ServiceHandler) manufacturersResolve(w http.ResponseWriter, r *http.Req
 	if err != nil {
 		return nil, err
 	}
-	
+
 	res, err := h.service.ResolveManufacturer(r.Context(), req)
 	if err != nil {
 		return nil, err
@@ -263,8 +269,9 @@ func getUpdateItemRequest(r *http.Request) (*model.UpdateItemRequest, error) {
 
 	err := json.NewDecoder(r.Body).Decode(&req)
 	if err != nil && err != io.EOF {
-		return nil, domainErr.NewBadRequest(fmt.Errorf("invalid request body, %w", err))
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body, %w", err))
 	}
+
 	return &model.UpdateItemRequest{
 		Name:           req.Name,
 		ManufacturerID: req.ManufacturerID,
@@ -280,8 +287,9 @@ func getUpdateManufacturerRequest(r *http.Request) (*model.UpdateManufacturerReq
 
 	err := json.NewDecoder(r.Body).Decode(&req)
 	if err != nil && err != io.EOF {
-		return nil, domainErr.NewBadRequest(fmt.Errorf("invalid request body, %w", err))
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body, %w", err))
 	}
+
 	return &model.UpdateManufacturerRequest{
 		Name: req.Name,
 	}, nil
@@ -292,8 +300,9 @@ func getResolveItemRequest(r *http.Request) (*model.ResolveItemRequest, error) {
 
 	err := json.NewDecoder(r.Body).Decode(&req)
 	if err != nil && err != io.EOF {
-		return nil, domainErr.NewBadRequest(fmt.Errorf("invalid request body, %w", err))
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body, %w", err))
 	}
+
 	return &model.ResolveItemRequest{
 		BaseID:         req.BaseID,
 		Name:           req.Name,
@@ -310,8 +319,9 @@ func getResolveManufacturerRequest(r *http.Request) (*model.ResolveManufacturerR
 
 	err := json.NewDecoder(r.Body).Decode(&req)
 	if err != nil && err != io.EOF {
-		return nil, domainErr.NewBadRequest(fmt.Errorf("invalid request body, %w", err))
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body, %w", err))
 	}
+
 	return &model.ResolveManufacturerRequest{
 		BaseID: req.BaseID,
 		Name:   req.Name,

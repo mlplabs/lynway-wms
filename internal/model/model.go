@@ -2,6 +2,17 @@ package model
 
 import "github.com/mlplabs/lynway-wms/pkg/dto"
 
+type ZoneType string
+
+const (
+	// ZoneTypeDispatch тип зоны Отгрузка
+	ZoneTypeDispatch ZoneType = "DISPATCH"
+	// ZoneTypeStorage тип зоны Хранение
+	ZoneTypeStorage ZoneType = "STORAGE"
+	// ZoneTypeReceiving тип зоны Приемка
+	ZoneTypeReceiving ZoneType = "RECEIVING"
+)
+
 type LoginUserRequest struct {
 	Email    string
 	Password string

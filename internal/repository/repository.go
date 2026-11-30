@@ -21,6 +21,12 @@ type PgRepository interface {
 	AcquireLock(ctx context.Context, lockKey string) error
 	AcquireSharedLock(ctx context.Context, lockKey string) error
 
+	// Topology
+	ListWarehouses(ctx context.Context) ([]dbo.Warehouse, error)
+	ListZonesByWarehouse(ctx context.Context, warehouseID int) ([]dbo.Zone, error)
+	ListCellsByZone(ctx context.Context, zoneID int) ([]dbo.Cell, error)
+
+	// Catalog
 	SearchManufacturers(ctx context.Context, query string, limit int) ([]model.Manufacturer, error)
 	GetManufacturerById(ctx context.Context, baseID int) (*model.Manufacturer, error)
 	FindManufacturerByName(ctx context.Context, name string) (*model.Manufacturer, error)
@@ -60,6 +66,9 @@ type PgRepository interface {
 	FindItemsByExactCode(ctx context.Context, code string) ([]model.Item, error)
 	GetContainerDetails(ctx context.Context, id int) (*model.ContainerDetails, error)
 	GetCellDetails(ctx context.Context, id int) (*model.CellDetails, error)
+
+	CreateContainer(ctx context.Context, p *dbo.CreateContainerParams) (*model.ContainerMeta, error)
+	UpdateContainerName(ctx context.Context, id int, name string, updatedBy *int) error
 }
 
 type pgRepository struct {

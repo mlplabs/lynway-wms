@@ -61,11 +61,14 @@ func Run(cfg *config.Config) {
 		return
 	}
 
+	var opts []wms.ServiceOption
+
 	service := wms.NewService(
 		cfg,
 		authClient.NewHttpClient(applicationName, &cfg.AuthClient),
 		repository.NewWhsRepository(pgConnection),
 		print.NewPrintRepository(pgConnection),
+		opts...,
 	)
 
 	router := controller.NewRouter()

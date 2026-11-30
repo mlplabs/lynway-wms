@@ -1,8 +1,6 @@
 package v1
 
 import (
-	"net/http"
-
 	"github.com/go-chi/chi/v5"
 	"github.com/mlplabs/common-go-pkg/pkg/http/jwtutils"
 	"github.com/mlplabs/common-go-pkg/pkg/http/response/wrapper"
@@ -42,6 +40,7 @@ func NewServiceHandler(router *chi.Mux,
 		r.Group(func(r chi.Router) {
 			r.Route("/system", func(r chi.Router) {
 				r.Get("/info", wrap.Data(h.getSystemInfo))
+				r.Get("/connect-qr", h.getSystemConnectQR)
 			})
 			r.Route("/auth", func(r chi.Router) {
 				r.Post("/login", wrap.Data(h.login))
@@ -51,7 +50,18 @@ func NewServiceHandler(router *chi.Mux,
 		r.Group(func(r chi.Router) {
 			r.Use(httpInternal.Auth(cfg, tokenVerifier, extUserResolver))
 			r.Get("/scan", wrap.Data(h.scan))
+			r.Route("/warehouses", func(r chi.Router) {
+				r.Get("/", wrap.Data(h.listWarehouses))
+			})
+			r.Route("/zones", func(r chi.Router) {
+				r.Get("/", wrap.Data(h.listZones))
+			})
+			r.Route("/cells", func(r chi.Router) {
+				r.Get("/", wrap.Data(h.listCells))
+				r.Get("/{id}", wrap.Data(h.getCellById))
+			})
 			r.Route("/containers", func(r chi.Router) {
+				r.Post("/", wrap.Data(h.createContainer))
 				r.Get("/{id}", wrap.Data(h.getContainerById))
 			})
 			r.Route("/cells", func(r chi.Router) {
@@ -99,7 +109,6 @@ func NewServiceHandler(router *chi.Mux,
 			r.Use(jwtutils.TokenValidate("12345")) // TODO: перевести на общий токен
 			r.With().Group(func(r chi.Router) {
 				r.Get("/users/me", wrap.Data(h.me))
-				r.Post("/decode", wrap.Data(h.decode))
 			})
 		})
 
@@ -124,29 +133,4 @@ func NewServiceHandler(router *chi.Mux,
 			})
 		})
 	})
-}
-
-// decode
-// @Tags Wms
-// @Summary "декодирует" данные от сканера, определяет штрих-код какой сущности был отсканированы
-// @Router /decode [post]
-// @Param request body dto.DecodeRequest true "данные от сканера"
-// @Success	200	{object} wrapper.Data{data=dto.DecodeResponse} метаданные расшифровки
-func (h *ServiceHandler) decode(w http.ResponseWriter, r *http.Request) (any, error) {
-	req, err := getDecodeRequest(r)
-	if err != nil {
-		return nil, err //nolint:wrapcheck
-	}
-
-	_, err = jwtutils.GetUserId(r)
-	if err != nil {
-		return nil, err //nolint:wrapcheck
-	}
-
-	res, err := h.service.Decode(r.Context(), req.Code)
-	if err != nil {
-		return nil, err //nolint:wrapcheck
-	}
-
-	return res.ToDTO(), nil
 }

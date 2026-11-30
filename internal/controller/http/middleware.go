@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"strings"
 
-	pkgErr "github.com/mlplabs/common-go-pkg/pkg/http/errors"
-	domainErr "github.com/mlplabs/common-go-pkg/pkg/http/errors/custom"
+	httpErr "github.com/mlplabs/common-go-pkg/pkg/http/errors"
+	pkgErr "github.com/mlplabs/common-go-pkg/pkg/http/errors/custom"
 	"github.com/mlplabs/lynway-wms/internal/config"
 	"github.com/mlplabs/lynway-wms/internal/model"
 )
@@ -50,13 +50,13 @@ func APIKeyValidate(apiKeys map[string]struct{}) func(http.Handler) http.Handler
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			key := r.Header.Get("X-Access-Token")
 			if key == "" {
-				pkgErr.SetError(w, r, domainErr.NewBadRequest(errors.New("missing X-Access-Token")))
+				httpErr.SetError(w, r, pkgErr.NewBadRequest(errors.New("missing X-Access-Token")))
 				return
 			}
 
 			_, ok := apiKeys[key]
 			if !ok {
-				pkgErr.SetError(w, r, domainErr.NewUnauthorized(errors.New("invalid X-Access-Token")))
+				httpErr.SetError(w, r, pkgErr.NewUnauthorized(errors.New("invalid X-Access-Token")))
 				return
 			}
 
@@ -71,7 +71,7 @@ func RequireIdempotencyKey() func(handler http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			key := r.Header.Get(idempotencyKey)
 			if key == "" {
-				pkgErr.SetError(w, r, domainErr.NewBadRequest(fmt.Errorf("missing %s header", idempotencyKey)))
+				httpErr.SetError(w, r, pkgErr.NewBadRequest(fmt.Errorf("missing %s header", idempotencyKey)))
 				return
 			}
 
@@ -113,7 +113,7 @@ func Auth(cfg *config.Config, Verifier TokenVerifier, Resolver ExternalUserResol
 			// 2. Извлекаем Bearer-токен из заголовка Authorization
 			rawToken, err := extractBearerToken(r.Header.Get(authorizationKey))
 			if err != nil {
-				pkgErr.SetError(w, r, domainErr.NewUnauthorized(fmt.Errorf("invalid authorization header: %w", err)))
+				httpErr.SetError(w, r, pkgErr.NewUnauthorized(fmt.Errorf("invalid authorization header: %w", err)))
 				return
 			}
 
@@ -125,35 +125,37 @@ func Auth(cfg *config.Config, Verifier TokenVerifier, Resolver ExternalUserResol
 			// 3. Валидируем JWT
 			claims, err := Verifier.Verify(r.Context(), rawToken)
 			if err != nil {
-				pkgErr.SetError(w, r, domainErr.NewUnauthorized(fmt.Errorf("invalid or expired token")))
+				httpErr.SetError(w, r, pkgErr.NewUnauthorized(fmt.Errorf("invalid or expired token")))
 				return
 			}
 
 			// 4. Определяем локальный users.id (int)
 			var userID int
+
 			switch cfg.Mode {
 			case "local":
 				userID = claims.LocalUserID
 			case "external":
 				if Resolver == nil {
-					pkgErr.SetError(w, r, domainErr.NewServerError(fmt.Errorf("external user resolver is not configured")))
+					httpErr.SetError(w, r, pkgErr.NewServerError(fmt.Errorf("external user resolver is not configured")))
 
 					return
 				}
+
 				userID, err = Resolver.ResolveExternalUser(r.Context(), claims.ExternalSub, claims.Name)
 				if err != nil {
-					pkgErr.SetError(w, r, domainErr.NewServerError(fmt.Errorf("failed to resolve user: %w", err)))
+					httpErr.SetError(w, r, pkgErr.NewServerError(fmt.Errorf("failed to resolve user: %w", err)))
 
 					return
 				}
 			default:
-				pkgErr.SetError(w, r, domainErr.NewServerError(fmt.Errorf("unknown auth mode: %s", cfg.Mode)))
+				httpErr.SetError(w, r, pkgErr.NewServerError(fmt.Errorf("unknown auth mode: %s", cfg.Mode)))
 
 				return
 			}
 
 			if userID <= 0 {
-				pkgErr.SetError(w, r, domainErr.NewUnauthorized(fmt.Errorf("invalid user identity in token: %w", err)))
+				httpErr.SetError(w, r, pkgErr.NewUnauthorized(fmt.Errorf("invalid user identity in token: %w", err)))
 
 				return
 			}
@@ -173,5 +175,6 @@ func extractBearerToken(header string) (string, error) {
 	if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") || strings.TrimSpace(parts[1]) == "" {
 		return "", fmt.Errorf("invalid authorization header format")
 	}
+
 	return strings.TrimSpace(parts[1]), nil
 }

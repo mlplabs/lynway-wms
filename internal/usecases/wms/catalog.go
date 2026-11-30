@@ -17,12 +17,17 @@ var (
 	ErrBarcodeAlreadyExists = errors.New("barcode already assigned to another item")
 )
 
+const (
+	AutocompleteMaxLimit     int = 50
+	AutocompleteDefaultLimit int = 20
+)
+
 // SearchManufacturers — автокомплит производителей через pg_trgm
 func (s *Service) SearchManufacturers(ctx context.Context, query string, limit int) ([]model.Manufacturer, error) {
 	q := strings.TrimSpace(query)
 
-	if limit <= 0 || limit > 50 {
-		limit = 20
+	if limit <= 0 || limit > AutocompleteMaxLimit {
+		limit = AutocompleteDefaultLimit
 	}
 	return s.whs.SearchManufacturers(ctx, q, limit)
 }
@@ -103,8 +108,8 @@ func (s *Service) UpdateManufacturer(ctx context.Context, id int, in *model.Upda
 func (s *Service) SearchItems(ctx context.Context, query string, limit int) ([]model.Item, error) {
 	q := strings.TrimSpace(query)
 
-	if limit <= 0 || limit > 50 {
-		limit = 20
+	if limit <= 0 || limit > AutocompleteMaxLimit {
+		limit = AutocompleteDefaultLimit
 	}
 
 	res, err := s.whs.SearchItems(ctx, q, limit)
@@ -214,7 +219,7 @@ func (s *Service) GetItemWithStock(ctx context.Context, id int) (*model.ItemDeta
 	var totalAvailable int
 
 	for _, loc := range locations {
-		if loc.ZoneType != "DISPATCH" {
+		if model.ZoneType(loc.ZoneType) != model.ZoneTypeDispatch {
 			totalAvailable += loc.Quantity
 		}
 	}

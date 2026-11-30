@@ -24,6 +24,7 @@ func (c *HttpClient) postStorageOp(ctx context.Context, path, idempotencyKey str
 	if err != nil {
 		return nil, fmt.Errorf("storage op (%s) error: %w", path, err)
 	}
+
 	if resp.IsError() {
 		return nil, fmt.Errorf("storage op (%s) error: %w", path, errors.New(resp.Status()))
 	}

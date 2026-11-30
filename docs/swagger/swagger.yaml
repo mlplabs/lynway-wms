@@ -44,6 +44,31 @@ definitions:
       zone_type:
         type: string
     type: object
+  dto.CellResponse:
+    properties:
+      floor:
+        type: integer
+      id:
+        type: integer
+      name:
+        type: string
+      not_allowed_in:
+        type: boolean
+      not_allowed_out:
+        type: boolean
+      number:
+        type: integer
+      passage_id:
+        type: integer
+      rack_id:
+        type: integer
+      section_id:
+        type: integer
+      whs_id:
+        type: integer
+      zone_id:
+        type: integer
+    type: object
   dto.ContainerDetailsResponse:
     properties:
       containers:
@@ -90,6 +115,36 @@ definitions:
       zone_type:
         type: string
     type: object
+  dto.CreateContainerRequest:
+    properties:
+      name:
+        example: 'Коробка #1'
+        type: string
+    type: object
+  dto.CreateContainerResponse:
+    properties:
+      depth:
+        example: 0
+        type: integer
+      id:
+        example: 42
+        type: integer
+      name:
+        example: 'Коробка #1'
+        type: string
+      parent_id:
+        example: 0
+        type: integer
+      qr_code:
+        example: wms://cnt/42
+        type: string
+      root_id:
+        example: 42
+        type: integer
+      type:
+        example: 0
+        type: integer
+    type: object
   dto.CreateUserRequest:
     properties:
       is_active:
@@ -104,21 +159,6 @@ definitions:
   dto.CreateUserResponse:
     properties:
       id:
-        type: integer
-    type: object
-  dto.DecodeRequest:
-    properties:
-      code:
-        description: Данные от сканера
-        type: string
-    type: object
-  dto.DecodeResponse:
-    properties:
-      id:
-        description: ID данных, если имеются
-        type: integer
-      type:
-        description: Тип данных
         type: integer
     type: object
   dto.DispatchContainerRequest:
@@ -499,7 +539,15 @@ definitions:
     type: object
   dto.SystemInfoResponse:
     properties:
+      audience:
+        type: string
       auth_mode:
+        type: string
+      carry_enabled:
+        type: boolean
+      connect_uri:
+        type: string
+      instance_name:
         type: string
       require_password:
         type: boolean
@@ -587,6 +635,30 @@ definitions:
         type: string
       name:
         type: string
+    type: object
+  dto.WarehouseResponse:
+    properties:
+      id:
+        type: integer
+      name:
+        type: string
+    type: object
+  dto.ZoneResponse:
+    properties:
+      allow_carry:
+        type: boolean
+      has_cells:
+        type: boolean
+      id:
+        type: integer
+      is_system:
+        type: boolean
+      name:
+        type: string
+      type:
+        type: string
+      warehouse_id:
+        type: integer
     type: object
   github_com_mlplabs_lynway-wms_pkg_dto.LoginRequest:
     properties:
@@ -676,24 +748,32 @@ paths:
       summary: Локальная авторизация пользователя
       tags:
       - auth
-  /api/v1/system/info:
+  /api/v1/cells:
     get:
-      description: Возвращает версию API, текущий режим авторизации (none, local,
-        external) и необходимость ввода пароля при входе.
-      produces:
-      - application/json
+      description: возвращает рабочие ячейки зоны в порядке маршрута обхода (`passage_id,
+        rack_id, section_id, floor, number, name, id`)
+      parameters:
+      - description: идентификатор зоны
+        in: query
+        name: zone_id
+        required: true
+        type: integer
       responses:
         "200":
-          description: OK
+          description: список ячеек
           schema:
-            properties:
-              data:
-                $ref: '#/definitions/dto.SystemInfoResponse'
-            type: object
-      summary: Получить системную информацию и настройки авторизации
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.CellResponse'
+                  type: array
+              type: object
+      summary: список ячеек зоны
       tags:
-      - system
-  /cells/{id}:
+      - Topology
+  /api/v1/cells/{id}:
     get:
       parameters:
       - description: идентификатор ячейки
@@ -714,7 +794,30 @@ paths:
       summary: детальный просмотр содержимого ячейки (1 уровень вложенности)
       tags:
       - Topology
-  /containers/{id}:
+  /api/v1/containers:
+    post:
+      description: 'Создает корневой контейнер (`parent_id = 0`) «в воздухе» (без
+        привязки к ячейке). Если `name` не передан, генерируется имя `Контейнер #{id}`.'
+      parameters:
+      - description: параметры контейнера
+        in: body
+        name: request
+        schema:
+          $ref: '#/definitions/dto.CreateContainerRequest'
+      responses:
+        "200":
+          description: созданный контейнер
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.CreateContainerResponse'
+              type: object
+      summary: создание нового контейнера (виртуального или под печать этикетки)
+      tags:
+      - Storage
+  /api/v1/containers/{id}:
     get:
       parameters:
       - description: идентификатор контейнера
@@ -735,30 +838,7 @@ paths:
       summary: детальный просмотр / рентген содержимого контейнера (1 уровень вложенности)
       tags:
       - Storage
-  /decode:
-    post:
-      parameters:
-      - description: данные от сканера
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.DecodeRequest'
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/wrapper.Data'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.DecodeResponse'
-              type: object
-      summary: '"декодирует" данные от сканера, определяет штрих-код какой сущности
-        был отсканированы'
-      tags:
-      - Wms
-  /items/{id}:
+  /api/v1/items/{id}:
     get:
       parameters:
       - description: идентификатор номенклатуры
@@ -805,7 +885,7 @@ paths:
       summary: обновляет элемент номенклатуры
       tags:
       - Catalog
-  /items/{id}/details:
+  /api/v1/items/{id}/details:
     get:
       parameters:
       - description: идентификатор номенклатуры
@@ -826,7 +906,7 @@ paths:
       summary: возвращает карточку товара с остатками по локациям
       tags:
       - Catalog
-  /items/resolve:
+  /api/v1/items/resolve:
     post:
       description: |-
         **«FCC»**:
@@ -852,7 +932,7 @@ paths:
       summary: обновляет или создает новый элемент номенклатуры
       tags:
       - Catalog
-  /items/suggest:
+  /api/v1/items/suggest:
     get:
       description: точное совпадение по `barcode`/`sku` или нечеткое по `name` и `tags`
         через `pg_trgm`)
@@ -881,7 +961,7 @@ paths:
       summary: поиск номенклатуры для автокомплита
       tags:
       - Catalog
-  /manufacturers/{id}:
+  /api/v1/manufacturers/{id}:
     get:
       parameters:
       - description: идентификатор производителя
@@ -928,7 +1008,7 @@ paths:
       summary: обновляет элемент производителя
       tags:
       - Catalog
-  /manufacturers/resolve:
+  /api/v1/manufacturers/resolve:
     post:
       description: |-
         **«FCC»**:
@@ -954,7 +1034,7 @@ paths:
       summary: обновляет или создает новый элемент производителя
       tags:
       - Catalog
-  /manufacturers/suggest:
+  /api/v1/manufacturers/suggest:
     get:
       description: совпадение по `name`)
       parameters:
@@ -982,7 +1062,7 @@ paths:
       summary: поиск производителя для автокомплита
       tags:
       - Catalog
-  /print/agents/sync:
+  /api/v1/print/agents/sync:
     post:
       description: агент обновляет данные о себе на сервере и обновляет список принтеров
       parameters:
@@ -998,7 +1078,7 @@ paths:
       summary: обновление данных агента печати
       tags:
       - Printing
-  /print/tasks:
+  /api/v1/print/tasks:
     get:
       description: агент получает задание из очереди.
       responses:
@@ -1014,7 +1094,7 @@ paths:
       summary: получение задания на печать
       tags:
       - Printing
-  /print/tasks/status:
+  /api/v1/print/tasks/status:
     post:
       description: после выполнения печати, агент обновляет статус задания
       parameters:
@@ -1030,7 +1110,7 @@ paths:
       summary: обновление статуса задания печати на сервере
       tags:
       - Printing
-  /scan:
+  /api/v1/scan:
     get:
       description: Поддерживает `wms://cel/{id}`, `wms://cnt/{id}`, `wms://itm/{id}`
         и поиск по `barcode` / `sku` с выводом 1 уровня вложенности.
@@ -1053,7 +1133,7 @@ paths:
       summary: универсальный резолв скана (QR ячейки, QR контейнера, ШК/SKU товара)
       tags:
       - Scan
-  /storage/containers/dispatch:
+  /api/v1/storage/containers/dispatch:
     post:
       parameters:
       - description: ключ идемпотентности
@@ -1080,7 +1160,7 @@ paths:
       summary: выбытие (отгрузка) внешнего контейнера в системную зону DISPATCH
       tags:
       - Storage
-  /storage/containers/move:
+  /api/v1/storage/containers/move:
     post:
       parameters:
       - description: ключ идемпотентности
@@ -1107,7 +1187,7 @@ paths:
       summary: перемещение внешнего контейнера вместе с содержимым
       tags:
       - Storage
-  /storage/containers/nest:
+  /api/v1/storage/containers/nest:
     post:
       parameters:
       - description: ключ идемпотентности
@@ -1134,7 +1214,7 @@ paths:
       summary: вложение одного контейнера внутрь другого
       tags:
       - Storage
-  /storage/containers/place:
+  /api/v1/storage/containers/place:
     post:
       parameters:
       - description: ключ идемпотентности
@@ -1161,7 +1241,7 @@ paths:
       summary: первичное размещение внешнего контейнера в зону или ячейку
       tags:
       - Storage
-  /storage/containers/unnest:
+  /api/v1/storage/containers/unnest:
     post:
       parameters:
       - description: ключ идемпотентности
@@ -1188,7 +1268,7 @@ paths:
       summary: извлечение вложенного контейнера наружу
       tags:
       - Storage
-  /storage/items/dispatch:
+  /api/v1/storage/items/dispatch:
     post:
       parameters:
       - description: ключ идемпотентности
@@ -1215,7 +1295,7 @@ paths:
       summary: выбытие (списание) товара в системную зону DISPATCH
       tags:
       - Storage
-  /storage/items/move:
+  /api/v1/storage/items/move:
     post:
       parameters:
       - description: ключ идемпотентности
@@ -1242,7 +1322,7 @@ paths:
       summary: перемещение товара между зонами, ячейками или контейнерами
       tags:
       - Storage
-  /storage/items/receive:
+  /api/v1/storage/items/receive:
     post:
       parameters:
       - description: ключ идемпотентности
@@ -1269,7 +1349,42 @@ paths:
       summary: приемка товара в зону, ячейку или контейнер
       tags:
       - Storage
-  /users:
+  /api/v1/system/connect-qr:
+    get:
+      description: Генерирует PNG-изображение QR-кода со строкой подключения `wms://connect?url=...&name=...&aud=...`.
+      parameters:
+      - description: Масштаб (пикселей на модуль QR, 2..20, по умолчанию 8)
+        in: query
+        name: scale
+        type: integer
+      produces:
+      - image/png
+      responses:
+        "200":
+          description: PNG изображение QR-кода
+          schema:
+            type: file
+      summary: Получить PNG QR-код для быстрого подключения
+      tags:
+      - system
+  /api/v1/system/info:
+    get:
+      description: Возвращает версию API, текущий режим авторизации (none, local,
+        external) и необходимость ввода пароля при входе.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            properties:
+              data:
+                $ref: '#/definitions/dto.SystemInfoResponse'
+            type: object
+      summary: Получить системную информацию и настройки авторизации
+      tags:
+      - system
+  /api/v1/users:
     get:
       responses:
         "200":
@@ -1307,7 +1422,7 @@ paths:
       summary: создание пользователя
       tags:
       - Users
-  /users/{id}:
+  /api/v1/users/{id}:
     patch:
       parameters:
       - description: идентификатор пользователя
@@ -1334,4 +1449,46 @@ paths:
       summary: обновление пользователя
       tags:
       - Users
+  /api/v1/warehouses:
+    get:
+      responses:
+        "200":
+          description: список складов
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.WarehouseResponse'
+                  type: array
+              type: object
+      summary: список складов
+      tags:
+      - Topology
+  /api/v1/zones:
+    get:
+      description: возвращает зоны выбранного склада с флагом адресности (`has_cells`)
+        и доступности корзин (`allow_carry`)
+      parameters:
+      - description: идентификатор склада
+        in: query
+        name: warehouse_id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: список зон
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.ZoneResponse'
+                  type: array
+              type: object
+      summary: список зон склада
+      tags:
+      - Topology
 swagger: "2.0"

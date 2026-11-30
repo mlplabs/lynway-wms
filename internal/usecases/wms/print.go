@@ -58,7 +58,8 @@ func (s *Service) GetPrintTask(ctx context.Context, agentId int) (*model.PrintTa
 		t.PrinterName = taskQueue.Printer.Name  // имя принтера
 		t.EntityTypeId = taskQueue.EntityTypeId // тип данных
 		t.EntityId = taskQueue.EntityId         // id данных
-		t.Data = s.EncodeQr(int(taskQueue.EntityTypeId), taskQueue.EntityId)
+		// TODO: переделать на новую логику
+		//t.Data = s.EncodeQr(int(taskQueue.EntityTypeId), taskQueue.EntityId)
 	}
 
 	return &t, nil
