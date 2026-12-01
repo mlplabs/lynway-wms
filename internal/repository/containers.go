@@ -11,18 +11,15 @@ import (
 func (r *pgRepository) CreateContainer(ctx context.Context, p *dbo.CreateContainerParams) (*model.ContainerMeta, error) {
 	var res model.ContainerMeta
 
-	err := r.conn.QueryRowContext(ctx, `
-		WITH ins AS (
-			INSERT INTO public.containers (name, type, parent_id, root_id, depth, created_by)
-			VALUES ($1, $2, 0, 0, 0, $3)
-			RETURNING id, parent_id, depth
+	const query = `
+		WITH next_id AS (
+    		SELECT nextval(pg_get_serial_sequence('public.containers', 'id')) AS id
 		)
-		UPDATE public.containers c
-		SET root_id = ins.id
-		FROM ins
-		WHERE c.id = ins.id
-		RETURNING c.id, c.parent_id, c.root_id, c.depth
-	`, p.Name, p.Type, p.CreatedBy).Scan(&res.ID, &res.ParentID, &res.RootID, &res.Depth)
+		INSERT INTO public.containers (id, name, type, parent_id, root_id, depth, created_by)
+		SELECT id, $1, $2, 0, id, 0, $3
+		FROM next_id
+		RETURNING id, parent_id, root_id, depth;`
+	err := r.conn.QueryRowContext(ctx, query, p.Name, p.Type, p.CreatedBy).Scan(&res.ID, &res.ParentID, &res.RootID, &res.Depth)
 	if err != nil {
 		return nil, fmt.Errorf("create container: %w", err)
 	}

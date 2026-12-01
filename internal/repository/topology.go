@@ -91,9 +91,9 @@ func (r *pgRepository) ListCellsByZone(ctx context.Context, zoneID int) ([]dbo.C
 		FROM cells
 		WHERE zone_id = $1 AND is_service = false
 		ORDER BY 
+			section_id ASC NULLS LAST,
 			passage_id ASC NULLS LAST,
 			rack_id ASC NULLS LAST,
-			section_id ASC NULLS LAST,
 			floor ASC NULLS LAST,
 			number ASC NULLS LAST,
 			name ASC,
