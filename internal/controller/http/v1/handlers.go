@@ -64,9 +64,6 @@ func NewServiceHandler(router *chi.Mux,
 				r.Post("/", wrap.Data(h.createContainer))
 				r.Get("/{id}", wrap.Data(h.getContainerById))
 			})
-			r.Route("/cells", func(r chi.Router) {
-				r.Get("/{id}", wrap.Data(h.getCellById))
-			})
 			r.Route("/items", func(r chi.Router) {
 				r.Get("/suggest", wrap.Data(h.itemsSuggest))
 				r.Post("/resolve", wrap.Data(h.itemsResolve))

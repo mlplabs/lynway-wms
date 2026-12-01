@@ -48,7 +48,7 @@ func (h *ServiceHandler) listZones(w http.ResponseWriter, r *http.Request) (any,
 // listCells
 // @Tags Topology
 // @Summary список ячеек зоны
-// @Description возвращает рабочие ячейки зоны в порядке маршрута обхода (`passage_id, rack_id, section_id, floor, number, name, id`)
+// @Description возвращает рабочие ячейки зоны в порядке маршрута обхода (`section_id, passage_id, rack_id, floor, number, name, id`)
 // @Router /api/v1/cells [get]
 // @Param zone_id query int true "идентификатор зоны"
 // @Success 200 {object} wrapper.Data{data=dto.CellsResponse} "список ячеек"

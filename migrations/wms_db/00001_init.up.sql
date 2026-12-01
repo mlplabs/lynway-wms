@@ -46,7 +46,15 @@ CREATE TABLE public.cells (
 );
 
 CREATE INDEX idx_cells_zone_service ON public.cells (zone_id, is_service);
-CREATE INDEX idx_cells_hierarchy ON public.cells (whs_id, zone_id, passage_id, rack_id, section_id, floor, number);
+CREATE INDEX idx_cells_hierarchy ON public.cells (whs_id, zone_id, section_id, passage_id, rack_id,  floor, number);
+
+comment on column public.cells.name is 'наименование ячейки';
+comment on column public.cells.zone_id is 'зона склада';
+comment on column public.cells.section_id is 'блок/секция';
+comment on column public.cells.passage_id is 'проезд/проход';
+comment on column public.cells.rack_id is 'стеллаж/полка';
+comment on column public.cells.floor is 'этаж/ярус';
+comment on column public.cells.number is 'порядковый номер на стеллаже';
 
 -- 4. Контейнеры / Тара (Математика тар)
 CREATE TABLE public.containers (
