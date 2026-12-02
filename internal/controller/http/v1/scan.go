@@ -110,11 +110,22 @@ func itemDetailsToDTO(in *model.ItemDetails) *dto.ItemDetailsResponse {
 		})
 	}
 
-	return &dto.ItemDetailsResponse{
+	resp := &dto.ItemDetailsResponse{
 		ItemResponse:   *itemToDTO(&in.Item),
 		TotalAvailable: in.TotalAvailable,
 		Locations:      locs,
+		Images:         make([]dto.ItemImageDTO, 0, len(in.Images)),
 	}
+
+	for i := range in.Images {
+		resp.Images = append(resp.Images, dto.ItemImageDTO{
+			ID:        in.Images[i].ID,
+			URL:       in.Images[i].URL,
+			SortOrder: in.Images[i].SortOrder,
+		})
+	}
+
+	return resp
 }
 
 func containerDetailsToDTO(in *model.ContainerDetails) *dto.ContainerDetailsResponse {

@@ -18,6 +18,7 @@ import (
 	"github.com/mlplabs/lynway-wms/internal/repository"
 	"github.com/mlplabs/lynway-wms/internal/repository/bootstrap"
 	"github.com/mlplabs/lynway-wms/internal/repository/print"
+	"github.com/mlplabs/lynway-wms/internal/storage/imagestore"
 	"github.com/mlplabs/lynway-wms/internal/usecases/wms"
 	authClient "gitlab.com/mlplabs/auth-service/pkg/client"
 )
@@ -61,6 +62,11 @@ func Run(cfg *config.Config) {
 		return
 	}
 
+	localStore, err := imagestore.NewLocalStore(cfg.Storage.BaseDir + cfg.Storage.ImagesPath)
+	if err != nil {
+		log.Printf("failed to initialize local store: %s", err)
+	}
+
 	var opts []wms.ServiceOption
 
 	service := wms.NewService(
@@ -68,6 +74,7 @@ func Run(cfg *config.Config) {
 		authClient.NewHttpClient(applicationName, &cfg.AuthClient),
 		repository.NewWhsRepository(pgConnection),
 		print.NewPrintRepository(pgConnection),
+		localStore,
 		opts...,
 	)
 

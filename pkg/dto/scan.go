@@ -23,6 +23,13 @@ type ItemDetailsResponse struct {
 	ItemResponse
 	TotalAvailable int                 `json:"total_available"`
 	Locations      []ItemStockLocation `json:"locations"`
+	Images         []ItemImageDTO      `json:"images"`
+}
+
+type ItemImageDTO struct {
+	ID        int    `json:"id"`
+	URL       string `json:"url"`
+	SortOrder int    `json:"sort_order"`
 }
 
 type StockItemEntry struct {

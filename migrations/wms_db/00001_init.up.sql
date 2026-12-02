@@ -19,6 +19,8 @@ CREATE TABLE public.zones (
                               updated_by   integer
 );
 
+comment on column public.zones.is_system is 'зона системно создана вместе со складом, нельзя удалять';
+
 -- 3. Ячейки / Адреса хранения
 CREATE TABLE public.cells (
                               id              bigserial CONSTRAINT cells_pk PRIMARY KEY,
@@ -101,6 +103,21 @@ CREATE INDEX idx_items_attributes ON public.items USING gin (attributes);
 CREATE UNIQUE INDEX idx_items_barcode_unique
     ON public.items (LOWER(TRIM(barcode)))
     WHERE barcode IS NOT NULL AND TRIM(barcode) <> '';
+
+
+
+CREATE TABLE IF NOT EXISTS public.item_images (
+                              id          SERIAL PRIMARY KEY,
+                              item_id     INT NOT NULL REFERENCES public.items(id) ON DELETE CASCADE,
+                              file_path   TEXT NOT NULL,
+                              mime_type   TEXT NOT NULL DEFAULT 'image/jpeg',
+                              sort_order  INT NOT NULL DEFAULT 0,
+                              created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_item_images_item_id ON public.item_images (item_id, sort_order, id);
+
+
 
 -- 6. Единый регистр движений
 CREATE TABLE public.storage (

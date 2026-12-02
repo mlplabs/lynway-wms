@@ -17,6 +17,7 @@ import (
 
 const (
 	idParam             = "id"
+	imageIdParam        = "imageId"
 	queryParam          = "q"
 	suggestLimitParam   = "l"
 	defaultLimitSuggest = 10
@@ -86,6 +87,20 @@ func getIdParam(r *http.Request) (int, error) {
 
 	id, err := strconv.Atoi(param)
 	if err != nil {
+		return 0, pkgErr.NewBadRequest(fmt.Errorf("%s parameter is invalid: %w", idParam, err))
+	}
+
+	return id, nil
+}
+
+func getImageIdParam(r *http.Request) (int, error) {
+	param := chi.URLParam(r, imageIdParam)
+	if param == "" {
+		return 0, pkgErr.NewBadRequest(fmt.Errorf("%s parameter is required", idParam))
+	}
+
+	id, err := strconv.Atoi(param)
+	if err != nil || id <= 0 {
 		return 0, pkgErr.NewBadRequest(fmt.Errorf("%s parameter is invalid: %w", idParam, err))
 	}
 

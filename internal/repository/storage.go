@@ -250,7 +250,7 @@ func (r *pgRepository) GetDispatchLocation(ctx context.Context, whsID int) (mode
 	query := `
 		SELECT warehouse_id, id
 		FROM zones
-		WHERE warehouse_id = $1 AND type = 'DISPATCH' AND is_system = true
+		WHERE warehouse_id = $1 AND type = 'DISPATCH'
 		LIMIT 1
 	`
 

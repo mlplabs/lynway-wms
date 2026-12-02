@@ -600,6 +600,7 @@ func (s *Service) validateLocationOut(ctx context.Context, txRepo repository.PgR
 		return model.ErrZoneWhsMismatch
 	}
 
+	// Из зоны отгрузки пока не перемещаем
 	if model.ZoneType(zMeta.Type) == model.ZoneTypeDispatch {
 		return model.ErrZoneNotAllowedOut
 	}

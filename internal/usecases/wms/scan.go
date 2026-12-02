@@ -31,11 +31,27 @@ func (s *Service) GetItemDetails(ctx context.Context, id int) (*model.ItemDetail
 		total += loc.Quantity
 	}
 
-	return &model.ItemDetails{
+	imgs, err := s.whs.ListItemImages(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+
+	itemDetails := &model.ItemDetails{
 		Item:           *item,
 		TotalAvailable: total,
 		Locations:      locations,
-	}, nil
+		Images:         make([]model.ItemImageDTO, 0, len(imgs)),
+	}
+	for i := range imgs {
+		itemDetails.Images = append(itemDetails.Images,
+			model.ItemImageDTO{
+				ID:        imgs[i].ID,
+				URL:       fmt.Sprintf("/api/v1/items/%d/images/%d/file", item.ID, imgs[i].ID),
+				SortOrder: imgs[i].SortOrder,
+			},
+		)
+	}
+	return itemDetails, nil
 }
 
 func (s *Service) GetContainerDetails(ctx context.Context, id int) (*model.ContainerDetails, error) {

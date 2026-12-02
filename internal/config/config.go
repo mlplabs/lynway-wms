@@ -14,8 +14,13 @@ type (
 		PublicURL    string `env:"PUBLIC_URL" envDefault:""`
 		HTTP         `envPrefix:"HTTP_"`
 		Log
-		PgDb       `envPrefix:"DB_"`
-		Auth       `envPrefix:"AUTH_"`
+		PgDb    `envPrefix:"DB_"`
+		Auth    `envPrefix:"AUTH_"`
+		Storage struct {
+			Mode       string `env:"MODE" envDefault:"local"`
+			BaseDir    string `env:"BASE_DIR" envDefault:"./.data"`
+			ImagesPath string `env:"IMAGES_PATH" envDefault:"/images"`
+		} `envPrefix:"STORAGE_"`
 		AuthClient authClient.Config `envPrefix:"AUTH_CLIENT_"`
 	}
 	HTTP struct {
@@ -31,7 +36,7 @@ type (
 		DB       string `env:"NAME,required"`
 	}
 	Auth struct {
-		Mode            string        `env:"MODE"              envDefault:"none"`  // local, external
+		Mode            string        `env:"MODE"              envDefault:"none"`  // none, local, external
 		JwtSecret       string        `env:"JWT_SECRET"        envDefault:""`      // в base64 для local или внешнего сервиса с общим секретом (HS256)
 		JwrKeysBaseUrl  string        `env:"JWT_KEYS_BASE_URL" envDefault:""`      // для внешнего сервиса с публичными ключами (RS256/ES256), если JwtSecret пустой
 		RequirePassword bool          `env:"REQUIRE_PASSWORD"  envDefault:"false"` // использование пароля (только код сотрудника = логин)
