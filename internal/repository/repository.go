@@ -69,6 +69,11 @@ type PgRepository interface {
 
 	CreateContainer(ctx context.Context, p *dbo.CreateContainerParams) (*model.ContainerMeta, error)
 	UpdateContainerName(ctx context.Context, id int, name string, updatedBy *int) error
+
+	ListItemImages(ctx context.Context, itemID int) ([]model.ItemImage, error)
+	GetItemImage(ctx context.Context, itemID, imageID int) (model.ItemImage, error)
+	AddItemImage(ctx context.Context, itemID int, filePath, mimeType string) (model.ItemImage, error)
+	DeleteItemImage(ctx context.Context, itemID, imageID int) (string, error)
 }
 
 type pgRepository struct {

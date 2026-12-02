@@ -74,18 +74,25 @@ type UpdateManufacturerRequest struct {
 }
 
 type ItemStockLocation struct {
-	ZoneID        int     `json:"zone_id"`
-	ZoneName      string  `json:"zone_name"`
-	ZoneType      string  `json:"zone_type"`
-	CellID        *int    `json:"cell_id,omitempty"`
-	CellName      *string `json:"cell_name,omitempty"`
-	ContainerID   *int    `json:"container_id,omitempty"`
-	ContainerName *string `json:"container_name,omitempty"`
-	Quantity      int     `json:"quantity"`
+	ZoneID        int
+	ZoneName      string
+	ZoneType      string
+	CellID        *int
+	CellName      *string
+	ContainerID   *int
+	ContainerName *string
+	Quantity      int
 }
 
 type ItemDetails struct {
 	Item
-	TotalAvailable int                 `json:"total_available"`
-	Locations      []ItemStockLocation `json:"locations"`
+	TotalAvailable int
+	Locations      []ItemStockLocation
+	Images         []ItemImageDTO
+}
+
+type ItemImageDTO struct {
+	ID        int
+	URL       string
+	SortOrder int
 }

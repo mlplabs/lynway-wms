@@ -10,15 +10,16 @@ import (
 	"github.com/mlplabs/lynway-wms/internal/config"
 	"github.com/mlplabs/lynway-wms/internal/model"
 	"github.com/mlplabs/lynway-wms/internal/repository"
+	"github.com/mlplabs/lynway-wms/internal/storage/imagestore"
 	authClient "gitlab.com/mlplabs/auth-service/pkg/client"
 )
 
 type Service struct {
-	cfg   *config.Config
-	auth  *authClient.HttpClient
-	print PrintRepository
-	whs   repository.PgRepository
-
+	cfg          *config.Config
+	auth         *authClient.HttpClient
+	print        PrintRepository
+	whs          repository.PgRepository
+	images       imagestore.Store
 	carryEnabled bool
 }
 
@@ -30,12 +31,14 @@ func WithCarryEnabled(enabled bool) ServiceOption {
 	}
 }
 
-func NewService(cfg *config.Config, auth *authClient.HttpClient, whsRepository repository.PgRepository, print PrintRepository, opts ...ServiceOption) *Service {
+func NewService(cfg *config.Config, auth *authClient.HttpClient, whsRepository repository.PgRepository, print PrintRepository,
+	images imagestore.Store, opts ...ServiceOption) *Service {
 	s := &Service{
-		cfg:   cfg,
-		auth:  auth,
-		whs:   whsRepository,
-		print: print,
+		cfg:    cfg,
+		auth:   auth,
+		whs:    whsRepository,
+		print:  print,
+		images: images,
 	}
 
 	for _, opt := range opts {

@@ -67,9 +67,9 @@ func SeedDefaults(ctx context.Context, db *sql.DB) error {
 
 		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO public.zones (id, name, type, is_system, warehouse_id) VALUES
-				(1, 'Приемка',  'RECEIVING', true, 1),
-				(2, 'Хранение', 'STORAGE',   true, 1),
-				(3, 'Отгрузка', 'DISPATCH',  true, 1)
+				(1, 'Приемка',  'RECEIVING', false, 1),
+				(2, 'Хранение', 'STORAGE',   false, 1),
+				(3, 'Отгрузка', 'DISPATCH',  false, 1)
 		`); err != nil {
 			return fmt.Errorf("seed zones: %w", err)
 		}

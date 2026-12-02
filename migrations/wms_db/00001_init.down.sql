@@ -10,4 +10,5 @@ DROP TABLE IF EXISTS public.cells;
 DROP TABLE IF EXISTS public.zones;
 DROP TABLE IF EXISTS public.warehouses;
 DROP TABLE IF EXISTS public.agents;
+DROP TABLE IF EXISTS public.item_images;
 DROP TABLE IF EXISTS schema_migrations;

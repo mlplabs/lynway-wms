@@ -125,5 +125,5 @@ func (s *Service) issueToken(user *model.UserInfo) (string, error) {
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	return token.SignedString(s.cfg.Auth.JwtSecret)
+	return token.SignedString([]byte(s.cfg.Auth.JwtSecret))
 }

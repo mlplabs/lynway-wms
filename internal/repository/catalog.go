@@ -273,7 +273,7 @@ func (r *pgRepository) UpdateItem(ctx context.Context, p dbo.UpdateItemParams) e
 		    updated_at      = now(),
 		    updated_by      = $7
 		WHERE id = $8`,
-		p.Name, p.ManufacturerID, p.SKU, p.Barcode, pq.Array(p.Tags), p.Attributes, p.ID, p.UpdatedBy,
+		p.Name, p.ManufacturerID, p.SKU, p.Barcode, pq.Array(p.Tags), p.Attributes, p.UpdatedBy, p.ID,
 	)
 
 	if err != nil {
