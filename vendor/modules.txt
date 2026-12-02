@@ -1,6 +1,11 @@
 # github.com/KyleBanks/depth v1.2.1
 ## explicit
 github.com/KyleBanks/depth
+# github.com/boombuler/barcode v1.1.1
+## explicit
+github.com/boombuler/barcode
+github.com/boombuler/barcode/ean
+github.com/boombuler/barcode/utils
 # github.com/caarlos0/env/v6 v6.10.1
 ## explicit; go 1.17
 github.com/caarlos0/env/v6
@@ -80,7 +85,6 @@ github.com/mlplabs/common-go-pkg/pkg/http/errors/custom
 github.com/mlplabs/common-go-pkg/pkg/http/jwtutils
 github.com/mlplabs/common-go-pkg/pkg/http/response/wrapper
 github.com/mlplabs/common-go-pkg/pkg/http/server
-github.com/mlplabs/common-go-pkg/pkg/utils
 # github.com/swaggo/files/v2 v2.0.0
 ## explicit; go 1.16
 github.com/swaggo/files/v2

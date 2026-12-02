@@ -7,6 +7,7 @@ replace github.com/mlplabs/common-go-pkg => github.com/mlplabs/common-go-pkg v0.
 replace gitlab.com/mlplabs/auth-service => gitlab.com/mlplabs/auth-service.git v0.0.1
 
 require (
+	github.com/boombuler/barcode v1.1.1
 	github.com/caarlos0/env/v6 v6.10.1
 	github.com/go-chi/chi v1.5.5
 	github.com/go-chi/chi/v5 v5.3.1
