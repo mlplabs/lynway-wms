@@ -120,11 +120,23 @@ func (s *Service) SearchItems(ctx context.Context, query string, limit int) ([]m
 	return res, nil
 }
 
+// SearchTags — автокомплит существующих тегов
+func (s *Service) SearchTags(ctx context.Context, query string, limit int) ([]string, error) {
+	q := strings.TrimSpace(query)
+
+	if limit <= 0 || limit > AutocompleteMaxLimit {
+		limit = AutocompleteDefaultLimit
+	}
+
+	return s.whs.SearchTags(ctx, q, limit)
+}
+
 func (s *Service) GetItemById(ctx context.Context, id int) (*model.Item, error) {
 	return s.whs.GetItemById(ctx, id)
 }
 
-// ResolveItem — ядро килер-фичи «Find, Clone or Create» (сравнение по name, manufacturer_id, sku, barcode)
+// ResolveItem — ядро килер-фичи «Find, Clone or Create»
+// Если передан base_id и дозаполняются только пустые поля (без конфликта с заполненными) — обновляет базовый товар.
 func (s *Service) ResolveItem(ctx context.Context, in *model.ResolveItemRequest) (*model.ResolveItemResponse, error) {
 	name := strings.TrimSpace(in.Name)
 	if name == "" {
@@ -134,7 +146,7 @@ func (s *Service) ResolveItem(ctx context.Context, in *model.ResolveItemRequest)
 	sku := normalizeNullStr(in.SKU)
 	barcode := normalizeNullStr(in.Barcode)
 
-	// 1. Если выбран базовый товар из списка — проверяем, изменились ли ключевые поля
+	// 1. Если выбран базовый товар из списка
 	var orig *model.Item
 
 	if in.BaseID != nil && *in.BaseID > 0 {
@@ -145,8 +157,43 @@ func (s *Service) ResolveItem(ctx context.Context, in *model.ResolveItemRequest)
 
 		orig = loaded
 
+		// 1a. Ключевые поля полностью совпадают -> FOUND
 		if isSameKeyFields(orig, name, in.ManufacturerID, sku, barcode) {
 			return &model.ResolveItemResponse{Item: orig, Action: model.ActionFound}, nil
+		}
+
+		// 1b. Изменились только ранее пустые (NULL) поля -> дозаполняем базовый товар (UPDATED)
+		if canEnrichBaseItem(orig, name, in.ManufacturerID, sku, barcode) {
+			finalTags := orig.Tags
+			if in.Tags != nil {
+				finalTags = mergeTags(nil, in.Tags)
+			}
+
+			finalAttrs, err := mergeAttributes(orig, in.Attributes)
+			if err != nil {
+				return nil, err
+			}
+
+			err = s.whs.UpdateItem(ctx, dbo.UpdateItemParams{
+				ID:             orig.ID,
+				Name:           orig.Name,
+				ManufacturerID: in.ManufacturerID,
+				SKU:            sku,
+				Barcode:        barcode,
+				Tags:           finalTags,
+				Attributes:     finalAttrs,
+				UpdatedBy:      model.UserIdPtrFromContext(ctx),
+			})
+			if err != nil {
+				return nil, err
+			}
+
+			updated, err := s.whs.GetItemById(ctx, orig.ID)
+			if err != nil {
+				return nil, err
+			}
+
+			return &model.ResolveItemResponse{Item: updated, Action: model.ActionUpdated}, nil
 		}
 	}
 
@@ -162,15 +209,20 @@ func (s *Service) ResolveItem(ctx context.Context, in *model.ResolveItemRequest)
 		}
 	}
 
-	// 3. Готовим теги и атрибуты (с наследованием от оригинала при клонировании)
-	finalTags := mergeTags(orig, in.Tags)
+	// 3. Готовим теги и атрибуты для создания/клонирования
+	var finalTags []string
+	if orig != nil && in.Tags == nil {
+		finalTags = mergeTags(orig, nil)
+	} else {
+		finalTags = mergeTags(nil, in.Tags)
+	}
 
 	finalAttrs, err := mergeAttributes(orig, in.Attributes)
 	if err != nil {
 		return nil, err
 	}
 
-	// 4. Транзакция открывается только на создание/клонирование
+	// 4. Создание нового или клонирование
 	var created *model.Item
 
 	err = s.whs.WithinTx(ctx, func(txRepo repository.PgRepository) error {
@@ -187,10 +239,7 @@ func (s *Service) ResolveItem(ctx context.Context, in *model.ResolveItemRequest)
 			return err
 		}
 
-		// В будущем здесь же в рамках одной транзакции копируем вложения (attachments) при orig != nil
-
 		created, err = txRepo.GetItemById(ctx, newID)
-
 		return err
 	})
 	if err != nil {
@@ -243,10 +292,7 @@ func (s *Service) UpdateItem(ctx context.Context, id int, in *model.UpdateItemRe
 		attrs = json.RawMessage(`{}`)
 	}
 
-	tags := in.Tags
-	if tags == nil {
-		tags = []string{}
-	}
+	tags := mergeTags(nil, in.Tags)
 
 	err := s.whs.UpdateItem(ctx, dbo.UpdateItemParams{
 		ID:             id,
@@ -312,6 +358,30 @@ func isSameKeyFields(orig *model.Item, name string, mfgID *int, sku, barcode *st
 		equalInt64Ptr(orig.ManufacturerID, mfgID) &&
 		equalStrPtr(orig.SKU, sku) &&
 		equalStrPtr(orig.Barcode, barcode)
+}
+
+// canEnrichBaseItem проверяет, что name не изменилось, уже заполненные поля не перезаписаны,
+// а одно или несколько ранее пустых полей (manufacturer_id, sku, barcode) заполнены.
+func canEnrichBaseItem(orig *model.Item, name string, mfgID *int, sku, barcode *string) bool {
+	if !strings.EqualFold(strings.TrimSpace(orig.Name), name) {
+		return false
+	}
+
+	if orig.ManufacturerID != nil && !equalInt64Ptr(orig.ManufacturerID, mfgID) {
+		return false
+	}
+	if orig.SKU != nil && !equalStrPtr(orig.SKU, sku) {
+		return false
+	}
+	if orig.Barcode != nil && !equalStrPtr(orig.Barcode, barcode) {
+		return false
+	}
+
+	enrichedMfg := orig.ManufacturerID == nil && mfgID != nil
+	enrichedSKU := orig.SKU == nil && sku != nil
+	enrichedBarcode := orig.Barcode == nil && barcode != nil
+
+	return enrichedMfg || enrichedSKU || enrichedBarcode
 }
 
 func mergeTags(orig *model.Item, incoming []string) []string {

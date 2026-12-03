@@ -9,6 +9,7 @@ type ResolveAction string
 
 const (
 	ActionFound   ResolveAction = "FOUND"
+	ActionUpdated ResolveAction = "UPDATED"
 	ActionCloned  ResolveAction = "CLONED"
 	ActionCreated ResolveAction = "CREATED"
 )
@@ -74,6 +75,8 @@ type UpdateManufacturerRequest struct {
 }
 
 type ItemStockLocation struct {
+	WhsID         int
+	WhsName       string
 	ZoneID        int
 	ZoneName      string
 	ZoneType      string

@@ -223,18 +223,21 @@ func (r *pgRepository) GetItemStockLocation(ctx context.Context, id int) ([]mode
 
 	rows, err := r.conn.QueryContext(ctx, `
 		SELECT 
+			w.id, w.name,
 			s.zone_id, z.name, z.type,
 			s.cell_id, c.name,
 			s.container_id, cnt.name,
 			SUM(s.quantity) AS qty
 		FROM public.storage s
 		JOIN public.zones z ON z.id = s.zone_id
+		JOIN public.warehouses w ON w.id = z.warehouse_id
 		LEFT JOIN public.cells c ON c.id = s.cell_id
 		LEFT JOIN public.containers cnt ON cnt.id = s.container_id
 		WHERE s.item_id = $1
-		GROUP BY s.zone_id, z.name, z.type, s.cell_id, c.name, s.container_id, cnt.name
+		GROUP BY w.id, w.name, s.zone_id, z.name, z.type, s.cell_id, c.name, s.container_id, cnt.name
 		HAVING SUM(s.quantity) > 0
-		ORDER BY s.zone_id ASC, s.cell_id NULLS LAST, s.container_id NULLS LAST`, id)
+		ORDER BY w.id ASC, s.zone_id ASC, s.cell_id NULLS LAST, s.container_id NULLS LAST`, id)
+
 	if err != nil {
 		return nil, err
 	}
@@ -243,6 +246,7 @@ func (r *pgRepository) GetItemStockLocation(ctx context.Context, id int) ([]mode
 	for rows.Next() {
 		var loc model.ItemStockLocation
 		if err := rows.Scan(
+			&loc.WhsID, &loc.WhsName,
 			&loc.ZoneID, &loc.ZoneName, &loc.ZoneType,
 			&loc.CellID, &loc.CellName,
 			&loc.ContainerID, &loc.ContainerName,
@@ -323,6 +327,57 @@ func (r *pgRepository) UpdateManufacturer(ctx context.Context, p *dbo.UpdateManu
 	}
 
 	return nil
+}
+
+// SearchTags — поиск уникальных существующих тегов из номенклатуры для автокомплита
+func (r *pgRepository) SearchTags(ctx context.Context, query string, limit int) ([]string, error) {
+	var rows *sql.Rows
+	var err error
+
+	if query == "" {
+		rows, err = r.conn.QueryContext(ctx, `
+			SELECT DISTINCT TRIM(t) AS tag
+			FROM public.items, unnest(tags) AS t
+			WHERE TRIM(t) <> ''
+			ORDER BY tag ASC
+			LIMIT $1`, limit)
+	} else {
+		rows, err = r.conn.QueryContext(ctx, `
+			WITH norm_tags AS (
+				SELECT DISTINCT TRIM(t) AS tag
+				FROM public.items, unnest(tags) AS t
+				WHERE TRIM(t) <> ''
+			)
+			SELECT tag
+			FROM norm_tags
+			WHERE REPLACE(LOWER(tag), 'ё', 'е') ILIKE '%' || REPLACE(LOWER($1), 'ё', 'е') || '%'
+			   OR word_similarity(REPLACE(LOWER($1), 'ё', 'е'), REPLACE(LOWER(tag), 'ё', 'е')) >= 0.35
+			ORDER BY
+				CASE WHEN REPLACE(LOWER(tag), 'ё', 'е') = REPLACE(LOWER($1), 'ё', 'е') THEN 0
+				     WHEN REPLACE(LOWER(tag), 'ё', 'е') ILIKE REPLACE(LOWER($1), 'ё', 'е') || '%' THEN 1
+				     ELSE 2 END,
+				word_similarity(REPLACE(LOWER($1), 'ё', 'е'), REPLACE(LOWER(tag), 'ё', 'е')) DESC,
+				tag ASC
+			LIMIT $2`, query, limit)
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	tags := make([]string, 0)
+	for rows.Next() {
+		var tag string
+		if err := rows.Scan(&tag); err != nil {
+			return nil, err
+		}
+		tags = append(tags, tag)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return tags, nil
 }
 
 type rowScanner interface {

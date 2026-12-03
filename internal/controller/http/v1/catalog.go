@@ -203,6 +203,30 @@ func (h *ServiceHandler) manufacturersResolve(w http.ResponseWriter, r *http.Req
 	}, nil
 }
 
+// tagsSuggest
+// @Tags Catalog
+// @Summary поиск тегов для автокомплита
+// @Description возвращает уникальные теги из существующей номенклатуры
+// @Router /api/v1/tags/suggest [get]
+// @Param q query string false "поисковая строка"
+// @Param l query int false "количество результатов, по-умолчанию 20"
+// @Success 200 {object} wrapper.Data{data=[]string} "список тегов"
+func (h *ServiceHandler) tagsSuggest(w http.ResponseWriter, r *http.Request) (any, error) {
+	search := getQueryParam(r)
+
+	limit, err := getLimitSuggestParam(r)
+	if err != nil {
+		return nil, err
+	}
+
+	res, err := h.service.SearchTags(r.Context(), search, limit)
+	if err != nil {
+		return nil, err
+	}
+
+	return res, nil
+}
+
 func itemToDTO(in *model.Item) *dto.ItemResponse {
 	if in == nil {
 		return nil
