@@ -10,12 +10,6 @@ import (
 	"github.com/google/uuid"
 )
 
-type Store interface {
-	Save(ctx context.Context, itemID int, ext string, r io.Reader) (relPath string, err error)
-	Delete(ctx context.Context, relPath string) error
-	FullPath(relPath string) string
-}
-
 type LocalStore struct {
 	baseDir string
 }
@@ -30,7 +24,7 @@ func NewLocalStore(baseDir string) (*LocalStore, error) {
 	return &LocalStore{baseDir: baseDir}, nil
 }
 
-func (s *LocalStore) Save(_ context.Context, itemID int, ext string, r io.Reader) (string, error) {
+func (s *LocalStore) SaveItemImage(_ context.Context, itemID int, ext string, r io.Reader) (string, error) {
 	subDir := fmt.Sprintf("items/%d", itemID)
 	targetDir := filepath.Join(s.baseDir, subDir)
 	if err := os.MkdirAll(targetDir, 0o755); err != nil {
