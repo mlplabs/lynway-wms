@@ -9,6 +9,8 @@ const (
 )
 
 type ItemStockLocation struct {
+	WhsID         int     `json:"whs_id"`
+	WhsName       string  `json:"whs_name"`
 	ZoneID        int     `json:"zone_id"`
 	ZoneName      string  `json:"zone_name"`
 	ZoneType      string  `json:"zone_type"`
@@ -24,6 +26,7 @@ type ItemDetailsResponse struct {
 	TotalAvailable int                 `json:"total_available"`
 	Locations      []ItemStockLocation `json:"locations"`
 	Images         []ItemImageDTO      `json:"images"`
+	Tags           []string            `json:"tags"`
 }
 
 type ItemImageDTO struct {

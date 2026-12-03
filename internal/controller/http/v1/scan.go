@@ -99,6 +99,8 @@ func itemDetailsToDTO(in *model.ItemDetails) *dto.ItemDetailsResponse {
 	locs := make([]dto.ItemStockLocation, 0, len(in.Locations))
 	for _, l := range in.Locations {
 		locs = append(locs, dto.ItemStockLocation{
+			WhsID:         l.WhsID,
+			WhsName:       l.WhsName,
 			ZoneID:        l.ZoneID,
 			ZoneName:      l.ZoneName,
 			ZoneType:      l.ZoneType,
@@ -114,6 +116,7 @@ func itemDetailsToDTO(in *model.ItemDetails) *dto.ItemDetailsResponse {
 		ItemResponse:   *itemToDTO(&in.Item),
 		TotalAvailable: in.TotalAvailable,
 		Locations:      locs,
+		Tags:           in.Tags,
 		Images:         make([]dto.ItemImageDTO, 0, len(in.Images)),
 	}
 

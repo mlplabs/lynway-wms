@@ -11,6 +11,7 @@ const (
 	ActionFound   ResolveAction = "FOUND"
 	ActionCloned  ResolveAction = "CLONED"
 	ActionCreated ResolveAction = "CREATED"
+	ActionUpdated ResolveAction = "UPDATED"
 )
 
 type ItemResponse struct {

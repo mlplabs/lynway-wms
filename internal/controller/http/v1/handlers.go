@@ -73,6 +73,9 @@ func NewServiceHandler(router *chi.Mux,
 				r.Post("/{id}/images", wrap.Data(h.uploadItemImage))
 				r.Get("/{id}/images/{imageId}/file", wrap.Empty(h.getItemImageFile))
 				r.Delete("/{id}/images/{imageId}", wrap.Empty(h.deleteItemImage))
+				r.Route("/tags", func(r chi.Router) {
+					r.Get("/suggest", wrap.Data(h.tagsSuggest))
+				})
 			})
 			r.Route("/manufacturers", func(r chi.Router) {
 				r.Get("/suggest", wrap.Data(h.manufacturersSuggest))

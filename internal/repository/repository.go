@@ -39,6 +39,8 @@ type PgRepository interface {
 	CreateItem(ctx context.Context, p *dbo.CreateItemParams) (int, error)
 	UpdateItem(ctx context.Context, p dbo.UpdateItemParams) error
 
+	SearchTags(ctx context.Context, query string, limit int) ([]string, error)
+
 	GetItemStockLocation(ctx context.Context, id int) ([]model.ItemStockLocation, error)
 
 	GetActiveReservedQty(ctx context.Context, loc model.Location, itemID *int) (int, error)
