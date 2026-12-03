@@ -11,6 +11,8 @@ import (
 	"github.com/boombuler/barcode/ean"
 )
 
+const DefaultCompanyCode = 1 // TODO: вынести в конфиг, в первоначальное создание, как случайный счетчик 1-99.
+
 // GenerateInternalEAN13 формирует валидную строку EAN-13:
 // 2 цифры префикс (20-29) + 2 цифры код компании + 8 цифр ID товара + 1 контрольная цифра
 func GenerateInternalEAN13(prefix, companyCode, itemID int) (string, error) {
@@ -92,6 +94,32 @@ func ParseInternalEAN(code string) (*InternalBarcode, error) {
 		CompanyCode: companyCode,
 		ItemID:      itemID,
 	}, nil
+}
+
+func IsInternalBarcode(code *string, companyCode int) bool {
+	if code == nil {
+		return false
+	}
+
+	if companyCode == 0 {
+		companyCode = DefaultCompanyCode
+	}
+
+	res, err := ParseInternalEAN(*code)
+	if err != nil {
+		return false
+	}
+	if res.Format != "EAN-13" && res.Format != "EAN-8" {
+		return false
+	}
+	if res.CompanyCode != companyCode {
+		return false
+	}
+	if res.Prefix < 20 || res.Prefix > 29 {
+		return false
+	}
+
+	return true
 }
 
 // calculateGS1CheckDigit универсально рассчитывает контрольную цифру для EAN-13 (из 12 цифр) и EAN-8 (из 7 цифр)
