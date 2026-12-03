@@ -35,7 +35,7 @@ func (s *Service) UploadItemImage(ctx context.Context, itemID int, r io.Reader) 
 	}
 
 	fullReader := io.MultiReader(bytes.NewReader(header), r)
-	relPath, err := s.images.Save(ctx, itemID, ext, fullReader)
+	relPath, err := s.images.SaveItemImage(ctx, itemID, ext, fullReader)
 	if err != nil {
 		return dto.ItemImageDTO{}, fmt.Errorf("save image file: %w", err)
 	}
