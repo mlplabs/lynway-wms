@@ -1,0 +1,17 @@
+{
+  "nav": {
+    "groupStorage": "Warehouse & Stock",
+    "balances": "Stock Balances",
+    "history": "Movement History",
+    "containers": "Containers & Carry",
+    "groupCatalog": "Catalog",
+    "items": "Items",
+    "manufacturers": "Manufacturers",
+    "groupSetup": "Warehouse Setup",
+    "topology": "Topology & Cells",
+    "printJobs": "Print Queue",
+    "groupAdmin": "Administration",
+    "users": "Users",
+    "pinned": "Pinned", "showMore": "Show all", "showLess": "Show less"
+  }
+}

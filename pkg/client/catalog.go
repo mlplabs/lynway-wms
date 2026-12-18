@@ -4,9 +4,81 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 
 	"github.com/mlplabs/lynway-wms/pkg/dto"
 )
+
+// ListItems возвращает страницу номенклатуры (cursor-based)
+func (c *HttpClient) ListItems(ctx context.Context, params dto.ListItemsParams) (*dto.ItemsListResponse, error) {
+	result := struct {
+		Data dto.ItemsListResponse `json:"data"`
+	}{}
+
+	req := c.client.R().
+		SetContext(ctx).
+		SetResult(&result)
+
+	if params.Limit > 0 {
+		req.SetQueryParam("limit", strconv.Itoa(params.Limit))
+	}
+	if params.Cursor != "" {
+		req.SetQueryParam("cursor", params.Cursor)
+	}
+	if params.Query != "" {
+		req.SetQueryParam("q", params.Query)
+	}
+	if params.Tag != "" {
+		req.SetQueryParam("tag", params.Tag)
+	}
+	if params.ManufacturerID > 0 {
+		req.SetQueryParam("manufacturer_id", strconv.Itoa(params.ManufacturerID))
+	}
+	if params.InStockOnly {
+		req.SetQueryParam("in_stock_only", "true")
+	}
+
+	resp, err := req.Get("/api/v1/items")
+	if err != nil {
+		return nil, fmt.Errorf("list items error: %w", err)
+	}
+	if resp.IsError() {
+		return nil, fmt.Errorf("list items error: %w", errors.New(resp.Status()))
+	}
+
+	return &result.Data, nil
+}
+
+// ListManufacturers возвращает страницу производителей (cursor-based)
+func (c *HttpClient) ListManufacturers(ctx context.Context, params dto.ListManufacturersParams) (*dto.ManufacturersListResponse, error) {
+	result := struct {
+		Data dto.ManufacturersListResponse `json:"data"`
+	}{}
+
+	req := c.client.R().
+		SetContext(ctx).
+		SetResult(&result)
+
+	if params.Limit > 0 {
+		req.SetQueryParam("limit", strconv.Itoa(params.Limit))
+	}
+	if params.Cursor != "" {
+		req.SetQueryParam("cursor", params.Cursor)
+	}
+	if params.Query != "" {
+		req.SetQueryParam("q", params.Query)
+	}
+
+	resp, err := req.Get("/api/v1/manufacturers")
+	if err != nil {
+		return nil, fmt.Errorf("list manufacturers error: %w", err)
+	}
+	if resp.IsError() {
+		return nil, fmt.Errorf("list manufacturers error: %w", errors.New(resp.Status()))
+	}
+
+	return &result.Data, nil
+}
 
 // ItemsSuggest поиск номенклатуры для автокомплита
 func (c *HttpClient) ItemsSuggest(ctx context.Context, text string, limit int) (*dto.ItemsSuggestResponse, error) {

@@ -9,6 +9,28 @@ import (
 	"github.com/mlplabs/lynway-wms/pkg/dto"
 )
 
+// UpdateWarehouse обновляет и возвращает объект склада
+func (c *HttpClient) UpdateWarehouse(ctx context.Context, id int, req *dto.UpdateWarehouseRequest) (*dto.WarehouseResponse, error) {
+	result := struct {
+		Data dto.WarehouseResponse `json:"data"`
+	}{}
+	resp, err := c.client.R().
+		SetContext(ctx).
+		SetBody(req).
+		SetResult(&result).
+		Patch(fmt.Sprintf("/api/v1/warehouses/%d", id))
+
+	if err != nil {
+		return nil, fmt.Errorf("update warehouse error: %w", err)
+	}
+
+	if resp.IsError() {
+		return nil, fmt.Errorf("update warehouse error: %w", errors.New(resp.Status()))
+	}
+
+	return &result.Data, nil
+}
+
 // ListWarehouses возвращает список складов
 func (c *HttpClient) ListWarehouses(ctx context.Context) (*dto.WarehousesResponse, error) {
 	result := struct {

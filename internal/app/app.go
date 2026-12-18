@@ -20,6 +20,7 @@ import (
 	"github.com/mlplabs/lynway-wms/internal/repository/print"
 	"github.com/mlplabs/lynway-wms/internal/storage/imagestore"
 	"github.com/mlplabs/lynway-wms/internal/usecases/wms"
+	"github.com/mlplabs/lynway-wms/internal/webui"
 	authClient "gitlab.com/mlplabs/auth-service/pkg/client"
 )
 
@@ -84,6 +85,7 @@ func Run(cfg *config.Config) {
 	v1.NewServiceHandler(apiRouter, cfg, service, service, nil)
 
 	router.Mount("/api", apiRouter)
+	router.Handle("/*", webui.Handler())
 
 	server := httpServer.NewServer(&router, httpServer.Port(cfg.HTTP.Port))
 

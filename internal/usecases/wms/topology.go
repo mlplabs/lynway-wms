@@ -21,6 +21,19 @@ func (s *Service) ListWarehouses(ctx context.Context) ([]model.Warehouse, error)
 	return res, nil
 }
 
+func (s *Service) RenameWarehouse(ctx context.Context, id int, name string) (*model.Warehouse, error) {
+
+	wh, err := s.whs.UpdateWarehouseName(ctx, id, name)
+	if err != nil {
+		return nil, err
+	}
+
+	return &model.Warehouse{
+		ID:   wh.ID,
+		Name: wh.Name,
+	}, nil
+}
+
 func (s *Service) ListZonesByWarehouse(ctx context.Context, warehouseID int) ([]model.Zone, error) {
 	rows, err := s.whs.ListZonesByWarehouse(ctx, warehouseID)
 	if err != nil {
@@ -31,7 +44,7 @@ func (s *Service) ListZonesByWarehouse(ctx context.Context, warehouseID int) ([]
 		allowCarry := s.carryEnabled &&
 			model.ZoneType(r.Type) != model.ZoneTypeReceiving &&
 			model.ZoneType(r.Type) != model.ZoneTypeDispatch
-		
+
 		res = append(res, model.Zone{
 			ID:          r.ID,
 			Name:        r.Name,

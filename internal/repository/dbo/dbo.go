@@ -41,6 +41,7 @@ type UpdateItemParams struct {
 	ManufacturerID *int
 	SKU            *string
 	Barcode        *string
+	Description    *string
 	Tags           []string
 	Attributes     []byte
 	UpdatedBy      *int

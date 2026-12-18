@@ -1,0 +1,19 @@
+{
+  "nav": {
+    "groupStorage": "Склад и учёт",
+    "balances": "Остатки",
+    "history": "Журнал движений",
+    "containers": "Контейнеры и тара",
+    "groupCatalog": "Каталог",
+    "items": "Номенклатура",
+    "manufacturers": "Производители",
+    "groupSetup": "Настройка склада",
+    "topology": "Топология и ячейки",
+    "printJobs": "Очередь печати",
+    "groupAdmin": "Администрирование",
+    "users": "Пользователи",
+    "pinned": "Закреплённое",
+    "showMore": "Показать все",
+    "showLess": "Свернуть"
+  }
+}

@@ -64,3 +64,15 @@ The paid editions — **Business** and **Cloud** — are developed in a private 
 * [x] Nested container math (`containers`: nest, unnest, deep inspection)
 * [x] Item resolution service ("Find, Clone or Create" + `pg_trgm`)
 * [ ] REST API for Android app, Vue 3 SPA, and CUPS Print Agent
+
+
+## Support the Project
+
+I am currently the sole developer maintaining and improving this project in my free time. If you find it useful, any contribution would greatly help and motivate me to keep building new features, fixing bugs, and maintaining the codebase.
+
+**Crypto Donation:**
+* **Coin:** USDT
+* **Network:** TRC-20 (TRON)
+* **Address:** `TDHGge24JKkHESdwgmTa6YtQ8ehR5oB3Yh`
+
+> **Important:** Please make sure to send funds via the **TRC-20** network only, otherwise they will be permanently lost. Thank you for your support!

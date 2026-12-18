@@ -1,18 +1,25 @@
 package v1
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	pkgErr "github.com/mlplabs/common-go-pkg/pkg/http/errors/custom"
 	httpInternal "github.com/mlplabs/lynway-wms/internal/controller/http"
 	"github.com/mlplabs/lynway-wms/internal/model"
 	"github.com/mlplabs/lynway-wms/pkg/dto"
+)
+
+const (
+	defaultListLimit = 50
+	maxListLimit     = 200
 )
 
 const (
@@ -171,4 +178,57 @@ func getUpdateUserRequest(r *http.Request) (*dto.UpdateUserRequest, error) {
 	}
 
 	return &req, nil
+}
+
+func getUpdateWarehouseRequest(r *http.Request) (*dto.UpdateWarehouseRequest, error) {
+	req := dto.UpdateWarehouseRequest{}
+
+	err := json.NewDecoder(r.Body).Decode(&req)
+	if err != nil && err != io.EOF {
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body, %w", err))
+	}
+
+	name := strings.TrimSpace(req.Name)
+	if name == "" || len([]rune(name)) > 100 {
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("warehouse name must be 1..100 characters"))
+	}
+
+	return &dto.UpdateWarehouseRequest{
+		Name: name,
+	}, nil
+}
+
+func getPaginationParams(r *http.Request) (limit int, cursorID int, err error) {
+	limit = defaultListLimit
+	if lStr := r.URL.Query().Get("limit"); lStr != "" {
+		l, err := strconv.Atoi(lStr)
+		if err != nil || l <= 0 {
+			return 0, 0, pkgErr.NewBadRequest(fmt.Errorf("invalid limit parameter"))
+		}
+		if l > maxListLimit {
+			l = maxListLimit
+		}
+		limit = l
+	}
+
+	if cStr := r.URL.Query().Get("cursor"); cStr != "" {
+		raw, err := base64.RawURLEncoding.DecodeString(cStr)
+		if err != nil {
+			return 0, 0, pkgErr.NewBadRequest(fmt.Errorf("invalid cursor parameter"))
+		}
+		id, err := strconv.Atoi(string(raw))
+		if err != nil || id <= 0 {
+			return 0, 0, pkgErr.NewBadRequest(fmt.Errorf("invalid cursor value"))
+		}
+		cursorID = id
+	}
+
+	return limit, cursorID, nil
+}
+
+func encodeIDCursor(id int) string {
+	if id <= 0 {
+		return ""
+	}
+	return base64.RawURLEncoding.EncodeToString([]byte(strconv.Itoa(id)))
 }

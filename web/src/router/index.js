@@ -1,0 +1,51 @@
+// web/src/router/index.js
+import { createRouter, createWebHistory } from 'vue-router'
+import { useAppStore } from '@/stores/app'
+import { tokenStorage } from '@/api/client'
+import AppLayout from '@/components/layout/AppLayout.vue'
+import LoginView from '@/views/LoginView.vue'
+import ItemsView from '@/views/items/ItemsView.vue'
+import PlaceholderView from '@/components/PlaceholderView.vue'
+import ManufacturersView from "@/views/manufacturers/ManufacturersView.vue";
+import TopologyView from "@/views/topology/TopologyView.vue";
+
+const router = createRouter({
+    history: createWebHistory(),
+    routes: [
+        { path: '/login', component: LoginView, meta: { public: true } },
+        {
+            path: '/',
+            component: AppLayout,
+            redirect: '/balances',
+            children: [
+                { path: 'balances', component: PlaceholderView, meta: { titleKey: 'balances' } },
+                { path: 'history', component: PlaceholderView, meta: { titleKey: 'history' } },
+                { path: 'containers', component: PlaceholderView, meta: { titleKey: 'containers' } },
+                { path: 'items', component: ItemsView },
+                { path: 'manufacturers', component: ManufacturersView },
+                { path: 'topology', component: TopologyView },
+                { path: 'print-jobs', component: PlaceholderView, meta: { titleKey: 'printJobs' } },
+                { path: 'users', component: PlaceholderView, meta: { titleKey: 'users' } }
+            ]
+        }
+    ]
+})
+
+router.beforeEach(async (to) => {
+    const store = useAppStore()
+    if (!store.initialized) {
+        await store.bootstrap()
+    }
+
+    const isAuthDisabled = store.systemInfo.auth_mode === 'none'
+    const isAuthenticated = isAuthDisabled || Boolean(tokenStorage.get())
+
+    if (!to.meta.public && !isAuthenticated) {
+        return '/login'
+    }
+    if (to.path === '/login' && isAuthenticated) {
+        return '/'
+    }
+})
+
+export default router

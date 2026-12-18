@@ -5,11 +5,107 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 
 	pkgErr "github.com/mlplabs/common-go-pkg/pkg/http/errors/custom"
 	"github.com/mlplabs/lynway-wms/internal/model"
 	"github.com/mlplabs/lynway-wms/pkg/dto"
 )
+
+// listItems
+// @Tags Catalog
+// @Summary список номенклатуры (бесконечный скролл)
+// @Router /api/v1/items [get]
+// @Param limit query int false "количество записей (по умолчанию 50, макс 200)"
+// @Param cursor query string false "курсор пагинации"
+// @Param q query string false "поиск по названию, артикулу или штрихкоду"
+// @Param tag query string false "фильтр по тегу"
+// @Param manufacturer_id query int false "фильтр по производителю"
+// @Param in_stock_only query bool false "только товары с остатком в зонах хранения"
+// @Success 200 {object} wrapper.Data{data=dto.ItemsListResponse} "список номенклатуры"
+func (h *ServiceHandler) listItems(w http.ResponseWriter, r *http.Request) (any, error) {
+	limit, cursorID, err := getPaginationParams(r)
+	if err != nil {
+		return nil, err
+	}
+
+	var manufacturerID int
+	if mStr := r.URL.Query().Get("manufacturer_id"); mStr != "" {
+		mID, err := strconv.Atoi(mStr)
+		if err != nil || mID < 0 {
+			return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid manufacturer_id parameter"))
+		}
+		manufacturerID = mID
+	}
+
+	inStockOnly, _ := strconv.ParseBool(r.URL.Query().Get("in_stock_only"))
+
+	filter := model.ListItemsFilter{
+		Limit:          limit,
+		CursorID:       cursorID,
+		Query:          r.URL.Query().Get("q"),
+		Tag:            r.URL.Query().Get("tag"),
+		ManufacturerID: manufacturerID,
+		InStockOnly:    inStockOnly,
+	}
+
+	items, hasMore, err := h.service.ListItems(r.Context(), filter)
+	if err != nil {
+		return nil, err
+	}
+
+	res := &dto.ItemsListResponse{
+		Items:   make([]dto.ItemResponse, 0, len(items)),
+		HasMore: hasMore,
+	}
+	for i := range items {
+		res.Items = append(res.Items, *itemToDTO(&items[i]))
+	}
+	if hasMore && len(items) > 0 {
+		res.NextCursor = encodeIDCursor(items[len(items)-1].ID)
+	}
+
+	return res, nil
+}
+
+// listManufacturers
+// @Tags Catalog
+// @Summary список производителей (бесконечный скролл)
+// @Router /api/v1/manufacturers [get]
+// @Param limit query int false "количество записей (по умолчанию 50, макс 200)"
+// @Param cursor query string false "курсор пагинации"
+// @Param q query string false "поиск по названию"
+// @Success 200 {object} wrapper.Data{data=dto.ManufacturersListResponse} "список производителей"
+func (h *ServiceHandler) listManufacturers(w http.ResponseWriter, r *http.Request) (any, error) {
+	limit, cursorID, err := getPaginationParams(r)
+	if err != nil {
+		return nil, err
+	}
+
+	filter := model.ListManufacturersFilter{
+		Limit:    limit,
+		CursorID: cursorID,
+		Query:    r.URL.Query().Get("q"),
+	}
+
+	list, hasMore, err := h.service.ListManufacturers(r.Context(), filter)
+	if err != nil {
+		return nil, err
+	}
+
+	res := &dto.ManufacturersListResponse{
+		Items:   make([]dto.ManufacturerResponse, 0, len(list)),
+		HasMore: hasMore,
+	}
+	for i := range list {
+		res.Items = append(res.Items, *manufacturerToDTO(&list[i]))
+	}
+	if hasMore && len(list) > 0 {
+		res.NextCursor = encodeIDCursor(list[len(list)-1].ID)
+	}
+
+	return res, nil
+}
 
 // itemsSuggest
 // @Tags Catalog
@@ -239,6 +335,7 @@ func itemToDTO(in *model.Item) *dto.ItemResponse {
 		ManufacturerName: in.ManufacturerName,
 		SKU:              in.SKU,
 		Barcode:          in.Barcode,
+		Description:      in.Description,
 		Tags:             in.Tags,
 		Attributes:       in.Attributes,
 		CreatedAt:        in.CreatedAt,
@@ -301,6 +398,7 @@ func getUpdateItemRequest(r *http.Request) (*model.UpdateItemRequest, error) {
 		ManufacturerID: req.ManufacturerID,
 		SKU:            req.SKU,
 		Barcode:        req.Barcode,
+		Description:    req.Description,
 		Tags:           req.Tags,
 		Attributes:     req.Attributes,
 	}, nil

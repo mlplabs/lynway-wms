@@ -1,5 +1,12 @@
 package dto
 
+type MeResponse struct {
+	ID       int    `json:"id"`
+	Login    string `json:"login"`
+	Name     string `json:"name"`
+	IsActive bool   `json:"is_active"`
+}
+
 type LoginRequest struct {
 	Login    string `json:"login" example:"picker_04"`
 	Password string `json:"password,omitempty" example:"secret123"`

@@ -1,0 +1,32 @@
+{
+  "profile": {
+    "workstation": "Workstation (printers)",
+    "themeLight": "Light theme",
+    "themeDark": "Dark theme",
+    "logout": "Log out"
+  },
+  "workstation": {
+    "title": "Workstation Setup",
+    "desc": "Printers are registered automatically by the print agent. Select default devices for this browser.",
+    "labelPrinter": "Thermal printer (labels)",
+    "docPrinter": "Document printer (A4)",
+    "notSelected": "Not selected",
+    "online": "Online",
+    "offline": "Offline"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "inDevelopment": "Section in development"
+  },
+  "manufacturers": {
+    "title": "Manufacturers",
+    "addBtn": "Add manufacturer",
+    "searchPlaceholder": "Search by name...",
+    "colId": "ID",
+    "colName": "Name",
+    "newManufacturer": "New Manufacturer",
+    "fieldName": "Name",
+    "savedMsg": "Manufacturer saved"
+  }
+}

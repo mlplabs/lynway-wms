@@ -22,6 +22,17 @@ const (
 	AutocompleteDefaultLimit int = 20
 )
 
+func (s *Service) ListItems(ctx context.Context, filter model.ListItemsFilter) ([]model.Item, bool, error) {
+	filter.Query = strings.TrimSpace(filter.Query)
+	filter.Tag = strings.TrimSpace(filter.Tag)
+	return s.whs.ListItems(ctx, filter)
+}
+
+func (s *Service) ListManufacturers(ctx context.Context, filter model.ListManufacturersFilter) ([]model.Manufacturer, bool, error) {
+	filter.Query = strings.TrimSpace(filter.Query)
+	return s.whs.ListManufacturers(ctx, filter)
+}
+
 // SearchManufacturers — автокомплит производителей через pg_trgm
 func (s *Service) SearchManufacturers(ctx context.Context, query string, limit int) ([]model.Manufacturer, error) {
 	q := strings.TrimSpace(query)
@@ -300,6 +311,7 @@ func (s *Service) UpdateItem(ctx context.Context, id int, in *model.UpdateItemRe
 		ManufacturerID: in.ManufacturerID,
 		SKU:            normalizeNullStr(in.SKU),
 		Barcode:        normalizeNullStr(in.Barcode),
+		Description:    normalizeNullStr(in.Description),
 		Tags:           tags,
 		Attributes:     attrs,
 		UpdatedBy:      model.UserIdPtrFromContext(ctx),

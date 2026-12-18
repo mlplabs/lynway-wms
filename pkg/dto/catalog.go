@@ -14,6 +14,33 @@ const (
 	ActionUpdated ResolveAction = "UPDATED"
 )
 
+type ItemsListResponse struct {
+	Items      []ItemResponse `json:"items"`
+	NextCursor string         `json:"next_cursor"`
+	HasMore    bool           `json:"has_more"`
+}
+
+type ManufacturersListResponse struct {
+	Items      []ManufacturerResponse `json:"items"`
+	NextCursor string                 `json:"next_cursor"`
+	HasMore    bool                   `json:"has_more"`
+}
+
+type ListItemsParams struct {
+	Limit          int
+	Cursor         string
+	Query          string
+	Tag            string
+	ManufacturerID int
+	InStockOnly    bool
+}
+
+type ListManufacturersParams struct {
+	Limit  int
+	Cursor string
+	Query  string
+}
+
 type ItemResponse struct {
 	ID               int             `json:"id"`
 	Name             string          `json:"name"`
@@ -21,6 +48,7 @@ type ItemResponse struct {
 	ManufacturerName *string         `json:"manufacturer_name,omitempty"`
 	SKU              *string         `json:"sku,omitempty"`
 	Barcode          *string         `json:"barcode,omitempty"`
+	Description      *string         `json:"description,omitempty"`
 	Tags             []string        `json:"tags"`
 	Attributes       json.RawMessage `json:"attributes"`
 	CreatedAt        time.Time       `json:"created_at"`
@@ -59,6 +87,7 @@ type UpdateItemRequest struct {
 	ManufacturerID *int            `json:"manufacturer_id"`
 	SKU            *string         `json:"sku"`
 	Barcode        *string         `json:"barcode"`
+	Description    *string         `json:"description"`
 	Tags           []string        `json:"tags"`
 	Attributes     json.RawMessage `json:"attributes"`
 }

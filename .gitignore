@@ -19,4 +19,6 @@
 *.out
 *.http
 migrations/backup
+internal/webui/dist/*
+!internal/webui/dist/.gitkeep
 
