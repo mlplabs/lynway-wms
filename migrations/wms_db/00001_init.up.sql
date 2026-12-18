@@ -89,6 +89,7 @@ CREATE TABLE public.items (
                               manufacturer_id integer                         REFERENCES public.manufacturers(id),
                               sku             text,
                               barcode         text UNIQUE,
+                              description     text,
                               tags            text[]      DEFAULT '{}'        NOT NULL,
                               attributes      jsonb       DEFAULT '{}'::jsonb NOT NULL,
                               created_at      timestamptz DEFAULT now()       NOT NULL,

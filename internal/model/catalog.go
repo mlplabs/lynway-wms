@@ -14,6 +14,21 @@ const (
 	ActionCreated ResolveAction = "CREATED"
 )
 
+type ListItemsFilter struct {
+	Limit          int
+	CursorID       int
+	Query          string
+	Tag            string
+	ManufacturerID int
+	InStockOnly    bool
+}
+
+type ListManufacturersFilter struct {
+	Limit    int
+	CursorID int
+	Query    string
+}
+
 // Item - номенклатура
 type Item struct {
 	ID               int
@@ -22,6 +37,7 @@ type Item struct {
 	ManufacturerName *string
 	SKU              *string
 	Barcode          *string
+	Description      *string
 	Tags             []string
 	Attributes       json.RawMessage
 	CreatedAt        time.Time
@@ -66,6 +82,7 @@ type UpdateItemRequest struct {
 	ManufacturerID *int
 	SKU            *string
 	Barcode        *string
+	Description    *string
 	Tags           []string
 	Attributes     json.RawMessage
 }

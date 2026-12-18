@@ -23,16 +23,19 @@ type PgRepository interface {
 
 	// Topology
 	ListWarehouses(ctx context.Context) ([]dbo.Warehouse, error)
+	UpdateWarehouseName(ctx context.Context, id int, name string) (*model.Warehouse, error)
 	ListZonesByWarehouse(ctx context.Context, warehouseID int) ([]dbo.Zone, error)
 	ListCellsByZone(ctx context.Context, zoneID int) ([]dbo.Cell, error)
 
 	// Catalog
+	ListManufacturers(ctx context.Context, f model.ListManufacturersFilter) ([]model.Manufacturer, bool, error)
 	SearchManufacturers(ctx context.Context, query string, limit int) ([]model.Manufacturer, error)
 	GetManufacturerById(ctx context.Context, baseID int) (*model.Manufacturer, error)
 	FindManufacturerByName(ctx context.Context, name string) (*model.Manufacturer, error)
 	CreateManufacturer(ctx context.Context, p *dbo.CreateManufacturerParams) (*model.Manufacturer, error)
 	UpdateManufacturer(ctx context.Context, p *dbo.UpdateManufacturerParams) error
 
+	ListItems(ctx context.Context, f model.ListItemsFilter) ([]model.Item, bool, error)
 	SearchItems(ctx context.Context, query string, limit int) ([]model.Item, error)
 	GetItemById(ctx context.Context, baseID int) (*model.Item, error)
 	FindExactItem(ctx context.Context, name string, mfgID *int, sku, barcode *string) (*model.Item, error)
@@ -61,6 +64,7 @@ type PgRepository interface {
 
 	GetUserByLogin(ctx context.Context, login string) (*model.UserInfo, error)
 
+	GetUserByID(ctx context.Context, id int) (*dbo.User, error)
 	GetUsers(ctx context.Context) ([]dbo.User, error)
 	CreateUser(ctx context.Context, p *dbo.CreateUserParams) (int, error)
 	UpdateUser(ctx context.Context, p *dbo.UpdateUserParams) error

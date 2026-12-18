@@ -14,7 +14,7 @@ import (
 func TestScanAndNavigation_HierarchyAndCodes(t *testing.T) {
 	db := setupTestDB(t)
 	repo := repository.NewWhsRepository(db)
-	svc := wms.NewService(nil, nil, repo, nil)
+	svc := wms.NewService(nil, nil, repo, nil, nil, nil)
 	ctx := context.Background()
 
 	t.Run("ScanCell_And_DrillDownContainersWithoutScanner", func(t *testing.T) {

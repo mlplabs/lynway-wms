@@ -2,10 +2,25 @@ package repository
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 
 	"github.com/mlplabs/lynway-wms/internal/repository/dbo"
 )
+
+func (r *pgRepository) GetUserByID(ctx context.Context, id int) (*dbo.User, error) {
+	const query = `SELECT id, login, name, is_active FROM users WHERE id = $1`
+	var u dbo.User
+	err := r.conn.QueryRowContext(ctx, query, id).Scan(&u.ID, &u.Login, &u.Name, &u.IsActive)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		return nil, fmt.Errorf("get user by id: %w", err)
+	}
+	return &u, nil
+}
 
 func (r *pgRepository) GetUsers(ctx context.Context) ([]dbo.User, error) {
 	query := `SELECT id, login, name, is_active FROM users`

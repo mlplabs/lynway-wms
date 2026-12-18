@@ -1,0 +1,419 @@
+:root {
+    color-scheme: dark;
+    --bg-app: #090908;
+    --bg-surface: #111110;
+    --bg-elevated: #181816;
+    --border-subtle: #262623;
+    --border-strong: #353531;
+
+    --text-primary: #F5F5F3;
+    --text-secondary: #A8A8A2;
+    --text-muted: #6E6E68;
+
+    --accent-primary: #B87314;
+    --accent-primary-hover: #C97E18;
+    --text-on-accent: #111110;
+
+    --status-success: #2E9E5B;
+    --status-warning: #B87314;
+    --status-danger: #C94624;
+}
+
+[data-theme="light"] {
+    color-scheme: light;
+    --bg-app: #F4F4F1;
+    --bg-surface: #FFFFFF;
+    --bg-elevated: #EAEAE5;
+    --border-subtle: #DCDCD5;
+    --border-strong: #B8B8B0;
+
+    --text-primary: #1C1C19;
+    --text-secondary: #5C5C56;
+    --text-muted: #8C8C84;
+
+    --accent-primary: #B87314;
+    --accent-primary-hover: #9E610E;
+    --text-on-accent: #FFFFFF;
+
+    --status-success: #24824A;
+    --status-warning: #B87314;
+    --status-danger: #C94624;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    font-family: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* === Единые скроллбары под текущую тему === */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+}
+
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--text-muted);
+}
+
+.mono {
+    font-family: 'JetBrains Mono', monospace;
+}
+
+.brand-mark {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    background: var(--accent-primary);
+    border-radius: 2px;
+    flex-shrink: 0;
+}
+
+.surface-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 20px;
+}
+
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+}
+.dot.success { background: var(--status-success); }
+.dot.warning { background: var(--status-warning); }
+.dot.danger  { background: var(--status-danger); }
+.dot.neutral { background: var(--text-muted); }
+
+/* === Фикс светлой подсветки браузерного автозаполнения (Autofill) === */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 100px var(--bg-app) inset !important;
+    -webkit-text-fill-color: var(--text-primary) !important;
+    caret-color: var(--text-primary);
+    transition: background-color 5000s ease-in-out 0s;
+}
+
+
+.login-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.login-box { width: 100%; max-width: 360px; padding: 28px; }
+
+
+/* === Каркас оболочки (App Shell) === */
+.wms-shell { height: 100vh; }
+
+.sider-brand {
+    height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--border-subtle);
+}
+.brand-name { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+
+.wms-topbar {
+    height: 56px;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+.topbar-group { display: flex; align-items: center; gap: 12px; }
+.wms-content  { padding: 24px; }
+
+/* === Чип склада и профиль === */
+.chip-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+.chip-btn:hover { border-color: var(--accent-primary); }
+
+.user-avatar {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: var(--accent-primary);
+    color: var(--text-on-accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* === Выпадающий список поиска === */
+.search-dropdown { width: 460px; max-width: calc(100vw - 40px); max-height: 360px; overflow-y: auto; }
+
+.search-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.search-row.active,
+.search-row:hover { background: var(--bg-elevated); }
+
+.type-pill {
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--bg-app);
+    border: 1px solid var(--border-subtle);
+    color: var(--accent-primary);
+    flex-shrink: 0;
+}
+.row-title { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-meta  { font-size: 12px; color: var(--text-secondary); flex-shrink: 0; }
+.modal-footer { display: flex; justify-content: flex-end; gap: 8px; }
+
+
+
+
+/* === Split-layout (Список + Правая панель) === */
+.split-page { display: flex; flex-direction: column; gap: 16px; height: calc(100vh - 104px); }
+.split-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.split-body { display: flex; gap: 16px; flex: 1; min-height: 0; }
+.split-main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+
+.split-aside {
+    width: 440px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.split-aside .n-tabs-nav { flex-shrink: 0; }
+.split-aside .n-tabs-pane-wrapper { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+
+.aside-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border-subtle);
+}
+.aside-body { flex: 1; overflow-y: auto; padding: 18px; }
+.aside-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 18px;
+    border-top: 1px solid var(--border-subtle);
+    background: var(--bg-elevated);
+}
+
+/* Активная строка в таблице */
+.n-data-table-tr.row-selected td {
+    background: rgba(184, 115, 20, 0.09) !important;
+}
+.n-data-table-tr.row-selected td:first-child {
+    box-shadow: inset 3px 0 0 var(--accent-primary);
+}
+
+/* === Закрепление пунктов меню === */
+.nav-item-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.nav-item-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.nav-pin-btn {
+    opacity: 0;
+    color: var(--text-muted);
+    transition: opacity 0.15s, color 0.15s;
+    flex-shrink: 0;
+}
+.nav-item-row:hover .nav-pin-btn {
+    opacity: 1;
+}
+.nav-pin-btn:hover {
+    color: var(--accent-primary);
+}
+
+
+/* === Галерея фото в карточке товара === */
+.media-tile {
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-app);
+}
+.media-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.media-actions {
+    position: absolute;
+    inset: auto 4px 4px 4px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+.media-tile:hover .media-actions { opacity: 1; }
+.media-actions button {
+    background: rgba(9, 9, 8, 0.8);
+    color: #F5F5F3;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 12px;
+    cursor: pointer;
+}
+.media-actions button.danger:hover { border-color: var(--status-danger); color: var(--status-danger); }
+
+.media-upload-tile {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 8px;
+    border-radius: 6px;
+    border: 1px dashed var(--border-strong);
+    color: var(--accent-primary);
+    font-size: 12px;
+    cursor: pointer;
+}
+.media-upload-tile:hover { background: var(--bg-elevated); }
+
+/* === Кнопка-фильтр с фиксацией (контурный акцент) === */
+.filter-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 11px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+}
+.filter-toggle-btn:hover {
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+}
+.filter-toggle-btn.active {
+    border-color: var(--accent-primary);
+    color: var(--accent-primary);
+}
+
+/* === Топология и конструктор ячеек === */
+.zone-tabs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.zone-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.15s;
+}
+.zone-tab:hover { border-color: var(--border-strong); }
+.zone-tab.active {
+    border-color: var(--accent-primary);
+    background: rgba(184, 115, 20, 0.1);
+}
+.axes-grid {
+    display: grid;
+    grid-template-columns: minmax(120px, 1fr) 68px 68px 112px;
+    gap: 8px;
+    align-items: center;
+}
+
+@media (max-width: 700px) {
+    .axes-grid { grid-template-columns: 1fr 76px 76px 105px; gap: 6px; }
+}
+
+
+/* === Адаптация под мобильные экраны === */
+.mobile-only { display: none !important; }
+
+@media (max-width: 900px) {
+    .mobile-only { display: inline-flex !important; }
+    .desktop-only { display: none !important; }
+
+    .wms-topbar { padding: 0 12px; gap: 8px; }
+    .wms-content { padding: 12px; }
+    .split-page { height: calc(100vh - 80px); }
+
+    /* На телефоне правая карточка открывается на весь экран */
+    .split-aside {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        z-index: 1000;
+        border: none;
+        border-radius: 0;
+    }
+
+    .search-dropdown { width: calc(100vw - 24px); }
+}

@@ -24,6 +24,42 @@ func (h *ServiceHandler) listWarehouses(w http.ResponseWriter, r *http.Request) 
 	return warehousesToDTO(res), nil
 }
 
+// updateWarehouse
+// @Tags Topology
+// @Summary обновляет данные (название) склада
+// @Router /api/v1/warehouses/{id} [patch]
+// @Param id path int true "идентификатор склада"
+// @Param request body dto.UpdateWarehouseRequest true "данные склада"
+// @Success 200 {object} wrapper.Data{data=dto.WarehouseResponse} "обновленный склад"
+func (h *ServiceHandler) updateWarehouse(w http.ResponseWriter, r *http.Request) (any, error) {
+	id, err := getIdParam(r)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := getUpdateWarehouseRequest(r)
+	if err != nil {
+		return nil, err
+	}
+
+	res, err := h.service.RenameWarehouse(r.Context(), id, req.Name)
+	if err != nil {
+		return nil, err
+	}
+
+	return warehouseToDTO(res), nil
+}
+
+func warehouseToDTO(in *model.Warehouse) *dto.WarehouseResponse {
+	if in == nil {
+		return nil
+	}
+	return &dto.WarehouseResponse{
+		ID:   in.ID,
+		Name: in.Name,
+	}
+}
+
 // listZones
 // @Tags Topology
 // @Summary список зон склада

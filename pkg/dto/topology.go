@@ -1,5 +1,9 @@
 package dto
 
+type UpdateWarehouseRequest struct {
+	Name string `json:"name"`
+}
+
 type WarehouseResponse struct {
 	ID   int    `json:"id"`
 	Name string `json:"name"`

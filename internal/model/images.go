@@ -5,10 +5,10 @@ import (
 	"time"
 )
 
-const MaxItemImages = 5
+const MaxItemImages = 6
 
 var (
-	ErrMaxItemImagesReached = errors.New("maximum 5 images per item allowed")
+	ErrMaxItemImagesReached = errors.New("maximum 6 images per item allowed")
 	ErrItemImageNotFound    = errors.New("item image not found")
 	ErrInvalidImageType     = errors.New("unsupported image format (allowed: jpeg, png, webp)")
 )

@@ -13,7 +13,7 @@ import (
 func (r *pgRepository) FindItemsByExactCode(ctx context.Context, code string) ([]model.Item, error) {
 	// 1. Проверяем уникальный индекс по barcode
 	row := r.conn.QueryRowContext(ctx, `
-		SELECT i.id, i.name, i.manufacturer_id, m.name, i.sku, i.barcode, i.tags, i.attributes, i.created_at, i.updated_at
+		SELECT i.id, i.name, i.manufacturer_id, m.name, i.sku, i.barcode, i.description, i.tags, i.attributes, i.created_at, i.updated_at
 		FROM public.items i
 		LEFT JOIN public.manufacturers m ON m.id = i.manufacturer_id
 		WHERE LOWER(TRIM(i.barcode)) = LOWER(TRIM($1))
@@ -30,7 +30,7 @@ func (r *pgRepository) FindItemsByExactCode(ctx context.Context, code string) ([
 
 	// 2. Ищем точное совпадение по SKU (может быть несколько позиций)
 	rows, err := r.conn.QueryContext(ctx, `
-		SELECT i.id, i.name, i.manufacturer_id, m.name, i.sku, i.barcode, i.tags, i.attributes, i.created_at, i.updated_at
+		SELECT i.id, i.name, i.manufacturer_id, m.name, i.sku, i.barcode, i.description, i.tags, i.attributes, i.created_at, i.updated_at
 		FROM public.items i
 		LEFT JOIN public.manufacturers m ON m.id = i.manufacturer_id
 		WHERE LOWER(TRIM(i.sku)) = LOWER(TRIM($1))

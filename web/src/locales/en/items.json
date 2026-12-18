@@ -1,0 +1,32 @@
+{
+  "items": {
+    "title": "Items Catalog",
+    "addBtn": "Add item",
+    "searchPlaceholder": "Filter by name, SKU or barcode...",
+    "allManufacturers": "All manufacturers",
+    "colSku": "SKU",
+    "colName": "Name",
+    "colManufacturer": "Manufacturer",
+    "colTags": "Tags",
+    "colStock": "Stock",
+    "newItem": "New Item",
+    "tabGeneral": "General",
+    "tabMedia": "Photos",
+    "tabStock": "Stock",
+    "fieldName": "Name",
+    "fieldSku": "SKU",
+    "fieldManufacturer": "Manufacturer",
+    "fieldTags": "Tags",
+    "fieldBarcodes": "Barcodes",
+    "addBarcodePlaceholder": "Enter or scan barcode...",
+    "printLabel": "Print label",
+    "savedMsg": "Item saved",
+    "noPrinter": "Select a thermal printer in profile menu",
+    "printQueued": "Label sent to print queue",
+    "uploadPhoto": "Upload photo",
+    "saveFirstForMedia": "Save the item first to upload photos",
+    "loadMore": "Load more",
+    "colBarcode": "Barcode",
+    "inStockOnly": "In stock only"
+  }
+}

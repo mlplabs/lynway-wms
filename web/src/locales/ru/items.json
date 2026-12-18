@@ -1,0 +1,32 @@
+{
+  "items": {
+    "title": "Номенклатура",
+    "addBtn": "Добавить товар",
+    "searchPlaceholder": "Фильтр по названию, артикулу или штрихкоду...",
+    "allManufacturers": "Все производители",
+    "colSku": "Артикул",
+    "colName": "Наименование",
+    "colManufacturer": "Производитель",
+    "colTags": "Теги",
+    "colStock": "Остаток",
+    "newItem": "Новый товар",
+    "tabGeneral": "Основное",
+    "tabMedia": "Фотографии",
+    "tabStock": "Наличие",
+    "fieldName": "Наименование",
+    "fieldSku": "Артикул (SKU)",
+    "fieldManufacturer": "Производитель",
+    "fieldTags": "Теги",
+    "fieldBarcodes": "Штрихкоды",
+    "addBarcodePlaceholder": "Введите или отсканируйте штрихкод...",
+    "printLabel": "Этикетка",
+    "savedMsg": "Карточка товара сохранена",
+    "noPrinter": "Выберите термопринтер в меню профиля",
+    "printQueued": "Этикетка отправлена в очередь печати",
+    "uploadPhoto": "Загрузить фото",
+    "saveFirstForMedia": "Сначала сохраните карточку товара, чтобы добавлять фото",
+    "loadMore": "Загрузить ещё",
+    "colBarcode": "Штрихкод",
+    "inStockOnly": "Только в наличии"
+  }
+}

@@ -11,9 +11,35 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	pkgErr "github.com/mlplabs/common-go-pkg/pkg/http/errors/custom"
 	"github.com/mlplabs/lynway-wms/internal/model"
-	"gitlab.com/mlplabs/auth-service/pkg/client/dto"
 	"golang.org/x/crypto/bcrypt"
 )
+
+func (s *Service) GetMe(ctx context.Context, userID int) (*model.Me, error) {
+	// В режиме auth_mode=none userID в контексте равен 0
+	if userID == 0 {
+		return &model.Me{
+			ID:       0,
+			Login:    "operator",
+			Name:     "Operator",
+			IsActive: true,
+		}, nil
+	}
+
+	user, err := s.whs.GetUserByID(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if !user.IsActive {
+		return nil, model.ErrUserInactive // или ваша доменная ошибка неактивного пользователя
+	}
+
+	return &model.Me{
+		ID:       user.ID,
+		Login:    user.Login,
+		Name:     user.Name,
+		IsActive: user.IsActive,
+	}, nil
+}
 
 // Login проверяет логин (и пароль, если requirePassword == true) и выпускает JWT.
 func (s *Service) Login(ctx context.Context, login, password string) (string, *model.UserInfo, error) {
@@ -66,7 +92,7 @@ func (s *Service) Verify(_ context.Context, rawToken string) (*model.TokenClaims
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, fmt.Errorf("unexpected signing method: %v", t.Header["alg"])
 		}
-		return s.cfg.Auth.JwtSecret, nil
+		return []byte(s.cfg.Auth.JwtSecret), nil
 	}, opts...)
 
 	if err != nil || !token.Valid {
@@ -88,33 +114,33 @@ func (s *Service) Verify(_ context.Context, rawToken string) (*model.TokenClaims
 	}, nil
 }
 
-func (s *Service) UserLogin(ctx context.Context, login, password string) (*model.LoginUserResponse, error) {
-	res, err := s.auth.Login(ctx, &dto.LoginRequest{
-		Email:    login,
-		Password: password,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("user login error: %w", err)
-	}
-
-	return &model.LoginUserResponse{
-		AccessToken:  res.AccessToken,
-		RefreshToken: res.RefreshToken,
-	}, nil
-}
-
-func (s *Service) UserRefresh(ctx context.Context, refreshToken string) (*model.RefreshUserResponse, error) {
-	res, err := s.auth.Refresh(ctx, &dto.RefreshRequest{
-		RefreshToken: refreshToken,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("refresh user error: %w", err)
-	}
-	return &model.RefreshUserResponse{
-		AccessToken:  res.AccessToken,
-		RefreshToken: res.RefreshToken,
-	}, nil
-}
+//func (s *Service) UserLogin(ctx context.Context, login, password string) (*model.LoginUserResponse, error) {
+//	res, err := s.auth.Login(ctx, &dto.LoginRequest{
+//		Email:    login,
+//		Password: password,
+//	})
+//	if err != nil {
+//		return nil, fmt.Errorf("user login error: %w", err)
+//	}
+//
+//	return &model.LoginUserResponse{
+//		AccessToken:  res.AccessToken,
+//		RefreshToken: res.RefreshToken,
+//	}, nil
+//}
+//
+//func (s *Service) UserRefresh(ctx context.Context, refreshToken string) (*model.RefreshUserResponse, error) {
+//	res, err := s.auth.Refresh(ctx, &dto.RefreshRequest{
+//		RefreshToken: refreshToken,
+//	})
+//	if err != nil {
+//		return nil, fmt.Errorf("refresh user error: %w", err)
+//	}
+//	return &model.RefreshUserResponse{
+//		AccessToken:  res.AccessToken,
+//		RefreshToken: res.RefreshToken,
+//	}, nil
+//}
 
 func (s *Service) issueToken(user *model.UserInfo) (string, error) {
 	now := time.Now()

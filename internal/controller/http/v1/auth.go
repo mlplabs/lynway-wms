@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	pkgErr "github.com/mlplabs/common-go-pkg/pkg/http/errors/custom"
-	"github.com/mlplabs/common-go-pkg/pkg/http/jwtutils"
 	"github.com/mlplabs/lynway-wms/internal/model"
 	"github.com/mlplabs/lynway-wms/pkg/dto"
 )
@@ -62,17 +61,33 @@ func mapAuthError(err error) error {
 	}
 }
 
-// deprecated
-func (h *ServiceHandler) me(w http.ResponseWriter, r *http.Request) (any, error) {
-	userId, err := jwtutils.GetUserId(r)
+// getMe
+// @Tags auth
+// @Summary возвращает профиль текущего пользователя
+// @Router /api/v1/auth/me [get]
+// @Success 200 {object} wrapper.Data{data=dto.MeResponse} "профиль пользователя"
+func (h *ServiceHandler) getMe(w http.ResponseWriter, r *http.Request) (any, error) {
+	userID := model.UserIdFromContext(r.Context()) // подставьте ваш хелпер контекста
+
+	user, err := h.service.GetMe(r.Context(), userID)
 	if err != nil {
-		return nil, err //nolint:wrapcheck
+		return nil, err
 	}
 
-	if userId == 1 {
-		return nil, pkgErr.NewBadRequest(errors.New("user id is required"))
+	return meToDTO(user), nil
+}
+
+func meToDTO(in *model.Me) *dto.MeResponse {
+	if in == nil {
+		return nil
 	}
-	return nil, nil
+
+	return &dto.MeResponse{
+		ID:       in.ID,
+		Login:    in.Login,
+		Name:     in.Name,
+		IsActive: in.IsActive,
+	}
 }
 
 func (h *ServiceHandler) Logout(w http.ResponseWriter, r *http.Request) (any, error) {

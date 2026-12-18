@@ -18,6 +18,94 @@ var (
 	ErrBarcodeAlreadyExists = errors.New("barcode already assigned to another item")
 )
 
+func (r *pgRepository) ListItems(ctx context.Context, f model.ListItemsFilter) ([]model.Item, bool, error) {
+	query := `
+			SELECT i.id, i.name, i.manufacturer_id, COALESCE(m.name, ''), i.sku, i.barcode, i.description, i.tags, i.attributes, i.created_at, i.updated_at
+			FROM items i
+			LEFT JOIN manufacturers m ON m.id = i.manufacturer_id
+			WHERE ($1 = 0 OR i.id < $1)
+			  AND ($2 = '' OR i.name ILIKE '%' || $2 || '%' OR i.sku ILIKE '%' || $2 || '%' OR i.barcode = $2)
+			  AND ($3 = '' OR $3 = ANY(i.tags))
+			  AND ($4 = 0 OR i.manufacturer_id = $4)
+			  AND (
+				NOT $5
+				OR EXISTS (
+				  SELECT 1
+				  FROM storage s
+				  JOIN zones z ON z.id = s.zone_id
+				  WHERE s.item_id = i.id
+					AND z.type = 'STORAGE'
+				  GROUP BY s.item_id
+				  HAVING SUM(s.quantity) > 0
+				)
+			  )
+			ORDER BY i.id DESC
+			LIMIT $6`
+	rows, err := r.conn.QueryContext(ctx, query, f.CursorID, f.Query, f.Tag, f.ManufacturerID, f.InStockOnly, f.Limit+1)
+	if err != nil {
+		return nil, false, fmt.Errorf("list items: %w", err)
+	}
+	defer rows.Close()
+
+	var items []model.Item
+	for rows.Next() {
+		var it model.Item
+		if err := rows.Scan(
+			&it.ID, &it.Name, &it.ManufacturerID, &it.ManufacturerName,
+			&it.SKU, &it.Barcode, &it.Description, pq.Array(&it.Tags), &it.Attributes,
+			&it.CreatedAt, &it.UpdatedAt,
+		); err != nil {
+			return nil, false, fmt.Errorf("scan item: %w", err)
+		}
+		items = append(items, it)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, false, err
+	}
+
+	hasMore := len(items) > f.Limit
+	if hasMore {
+		items = items[:f.Limit]
+	}
+
+	return items, hasMore, nil
+}
+
+func (r *pgRepository) ListManufacturers(ctx context.Context, f model.ListManufacturersFilter) ([]model.Manufacturer, bool, error) {
+	query := `
+		SELECT id, name
+		FROM manufacturers
+		WHERE ($1 = 0 OR id < $1)
+		  AND ($2 = '' OR name ILIKE '%' || $2 || '%')
+		ORDER BY id DESC
+		LIMIT $3
+	`
+	rows, err := r.conn.QueryContext(ctx, query, f.CursorID, f.Query, f.Limit+1)
+	if err != nil {
+		return nil, false, fmt.Errorf("list manufacturers: %w", err)
+	}
+	defer rows.Close()
+
+	var list []model.Manufacturer
+	for rows.Next() {
+		var m model.Manufacturer
+		if err := rows.Scan(&m.ID, &m.Name); err != nil {
+			return nil, false, fmt.Errorf("scan manufacturer: %w", err)
+		}
+		list = append(list, m)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, false, err
+	}
+
+	hasMore := len(list) > f.Limit
+	if hasMore {
+		list = list[:f.Limit]
+	}
+
+	return list, hasMore, nil
+}
+
 // SearchManufacturers - поиск производителя
 func (r *pgRepository) SearchManufacturers(ctx context.Context, query string, limit int) ([]model.Manufacturer, error) {
 	var rows *sql.Rows
@@ -121,7 +209,7 @@ func (r *pgRepository) SearchItems(ctx context.Context, query string, limit int)
 			ORDER BY i.updated_at DESC LIMIT $1`, limit)
 	} else {
 		rows, err = r.conn.QueryContext(ctx, `
-			SELECT i.id, i.name, i.manufacturer_id, m.name, i.sku, i.barcode, i.tags, i.attributes, i.created_at, i.updated_at
+			SELECT i.id, i.name, i.manufacturer_id, m.name, i.sku, i.barcode, i.description, i.tags, i.attributes, i.created_at, i.updated_at
 			FROM public.items i
 			LEFT JOIN public.manufacturers m ON m.id = i.manufacturer_id
 			WHERE i.name % $1 
@@ -162,7 +250,7 @@ func (r *pgRepository) SearchItems(ctx context.Context, query string, limit int)
 
 func (r *pgRepository) GetItemById(ctx context.Context, baseID int) (*model.Item, error) {
 	row := r.conn.QueryRowContext(ctx, `
-		SELECT i.id, i.name, i.manufacturer_id, m.name, i.sku, i.barcode, i.tags, i.attributes, i.created_at, i.updated_at
+		SELECT i.id, i.name, i.manufacturer_id, m.name, i.sku, i.barcode, i.description, i.tags, i.attributes, i.created_at, i.updated_at
 		FROM public.items i
 		LEFT JOIN public.manufacturers m ON m.id = i.manufacturer_id
 		WHERE i.id = $1`, baseID)
@@ -176,7 +264,7 @@ func (r *pgRepository) GetItemById(ctx context.Context, baseID int) (*model.Item
 
 func (r *pgRepository) FindExactItem(ctx context.Context, name string, mfgID *int, sku, barcode *string) (*model.Item, error) {
 	row := r.conn.QueryRowContext(ctx, `
-		SELECT i.id, i.name, i.manufacturer_id, m.name, i.sku, i.barcode, i.tags, i.attributes, i.created_at, i.updated_at
+		SELECT i.id, i.name, i.manufacturer_id, m.name, i.sku, i.barcode, i.description, i.tags, i.attributes, i.created_at, i.updated_at
 		FROM public.items i
 		LEFT JOIN public.manufacturers m ON m.id = i.manufacturer_id
 		WHERE LOWER(TRIM(i.name)) = LOWER($1)
@@ -272,12 +360,13 @@ func (r *pgRepository) UpdateItem(ctx context.Context, p dbo.UpdateItemParams) e
 		    manufacturer_id = $2,
 		    sku             = $3,
 		    barcode         = $4,
-		    tags            = $5,
-		    attributes      = $6,
+		    description     = $5,
+		    tags            = $6,
+		    attributes      = $7,
 		    updated_at      = now(),
-		    updated_by      = $7
+		    updated_by      = $8
 		WHERE id = $8`,
-		p.Name, p.ManufacturerID, p.SKU, p.Barcode, pq.Array(p.Tags), p.Attributes, p.UpdatedBy, p.ID,
+		p.Name, p.ManufacturerID, p.SKU, p.Barcode, p.Description, pq.Array(p.Tags), p.Attributes, p.UpdatedBy, p.ID,
 	)
 
 	if err != nil {
@@ -391,7 +480,7 @@ func scanItem(s rowScanner) (model.Item, error) {
 
 	err := s.Scan(
 		&it.ID, &it.Name, &it.ManufacturerID, &it.ManufacturerName,
-		&it.SKU, &it.Barcode, &tags, &it.Attributes, &it.CreatedAt, &it.UpdatedAt,
+		&it.SKU, &it.Barcode, &it.Description, &tags, &it.Attributes, &it.CreatedAt, &it.UpdatedAt,
 	)
 	if err != nil {
 		return model.Item{}, err

@@ -36,10 +36,10 @@ type (
 		DB       string `env:"NAME,required"`
 	}
 	Auth struct {
-		Mode            string        `env:"MODE"              envDefault:"none"`  // none, local, external
-		JwtSecret       string        `env:"JWT_SECRET"        envDefault:""`      // в base64 для local или внешнего сервиса с общим секретом (HS256)
+		Mode            string        `env:"MODE"              envDefault:"local"` // none, local, external
+		JwtSecret       string        `env:"JWT_SECRET"        envDefault:"12345"` // в base64 для local или внешнего сервиса с общим секретом (HS256)
 		JwrKeysBaseUrl  string        `env:"JWT_KEYS_BASE_URL" envDefault:""`      // для внешнего сервиса с публичными ключами (RS256/ES256), если JwtSecret пустой
-		RequirePassword bool          `env:"REQUIRE_PASSWORD"  envDefault:"false"` // использование пароля (только код сотрудника = логин)
+		RequirePassword bool          `env:"REQUIRE_PASSWORD"  envDefault:"true"`  // использование пароля (только код сотрудника = логин)
 		TokenTTL        time.Duration `env:"TOKEN_TTL"         envDefault:"96h"`   // время жизни токена
 		JwtAudience     string        `env:"JWT_AUDIENCE"      envDefault:""`      // slug тенанта / префикс поддомена (опционально для saas или self hosed)
 	}

@@ -1,0 +1,8 @@
+{
+  "topbar": {
+    "searchPlaceholder": "Поиск по товару, ячейке, таре или штрихкоду...",
+    "warehouse": "Склад",
+    "renameWarehouse": "Переименовать склад",
+    "warehouseName": "Название склада"
+  }
+}

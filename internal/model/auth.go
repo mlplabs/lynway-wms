@@ -7,6 +7,13 @@ var (
 	ErrUserInactive       = errors.New("user account is inactive")
 )
 
+type Me struct {
+	ID       int
+	Login    string
+	Name     string
+	IsActive bool
+}
+
 type TokenClaims struct {
 	LocalUserID int    // Заполняется для AuthModeLocal
 	ExternalSub string // Заполняется для AuthModeExternal (поле "sub" из внешнего JWT)

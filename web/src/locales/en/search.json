@@ -1,0 +1,14 @@
+{
+  "search": {
+    "placeholder": "Type SKU, name, cell code or scan a barcode...",
+    "hintNavigate": "navigate",
+    "hintSelect": "open",
+    "hintClose": "close",
+    "empty": "No results found",
+    "types": {
+      "item": "Item",
+      "cell": "Cell",
+      "container": "Container"
+    }
+  }
+}

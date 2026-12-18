@@ -8,6 +8,7 @@ import (
 	"github.com/mlplabs/lynway-wms/internal/config"
 	httpInternal "github.com/mlplabs/lynway-wms/internal/controller/http"
 	"github.com/mlplabs/lynway-wms/internal/usecases/wms"
+	"github.com/mlplabs/lynway-wms/internal/webui"
 	_ "github.com/mlplabs/lynway-wms/pkg/dto"
 	httpSwagger "github.com/swaggo/http-swagger/v2"
 )
@@ -30,7 +31,8 @@ func NewServiceHandler(router *chi.Mux,
 	h.apiKeys["12345"] = struct{}{}
 
 	wrap := wrapper.NewWrapper()
-
+	router.NotFound(webui.Handler().ServeHTTP)
+	
 	router.Route("/v1", func(r chi.Router) {
 		r.Group(func(r chi.Router) {
 			r.Get("/docs/*", httpSwagger.Handler(
@@ -49,9 +51,11 @@ func NewServiceHandler(router *chi.Mux,
 
 		r.Group(func(r chi.Router) {
 			r.Use(httpInternal.Auth(cfg, tokenVerifier, extUserResolver))
+			r.Get("/auth/me", wrap.Data(h.getMe))
 			r.Get("/scan", wrap.Data(h.scan))
 			r.Route("/warehouses", func(r chi.Router) {
 				r.Get("/", wrap.Data(h.listWarehouses))
+				r.Patch("/{id}", wrap.Data(h.updateWarehouse))
 			})
 			r.Route("/zones", func(r chi.Router) {
 				r.Get("/", wrap.Data(h.listZones))
@@ -65,6 +69,7 @@ func NewServiceHandler(router *chi.Mux,
 				r.Get("/{id}", wrap.Data(h.getContainerById))
 			})
 			r.Route("/items", func(r chi.Router) {
+				r.Get("/", wrap.Data(h.listItems))
 				r.Get("/suggest", wrap.Data(h.itemsSuggest))
 				r.Post("/resolve", wrap.Data(h.itemsResolve))
 				r.Get("/{id}", wrap.Data(h.getItemById))
@@ -78,6 +83,7 @@ func NewServiceHandler(router *chi.Mux,
 				})
 			})
 			r.Route("/manufacturers", func(r chi.Router) {
+				r.Get("/", wrap.Data(h.listManufacturers))
 				r.Get("/suggest", wrap.Data(h.manufacturersSuggest))
 				r.Post("/resolve", wrap.Data(h.manufacturersResolve))
 				r.Get("/{id}", wrap.Data(h.getManufacturerById))
@@ -111,7 +117,7 @@ func NewServiceHandler(router *chi.Mux,
 		r.Group(func(r chi.Router) {
 			r.Use(jwtutils.TokenValidate("12345")) // TODO: перевести на общий токен
 			r.With().Group(func(r chi.Router) {
-				r.Get("/users/me", wrap.Data(h.me))
+				//r.Get("/users/me", wrap.Data(h.me))
 			})
 		})
 

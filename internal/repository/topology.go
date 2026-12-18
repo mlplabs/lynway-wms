@@ -2,10 +2,31 @@ package repository
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 
+	"github.com/mlplabs/lynway-wms/internal/model"
 	"github.com/mlplabs/lynway-wms/internal/repository/dbo"
 )
+
+func (r *pgRepository) UpdateWarehouseName(ctx context.Context, id int, name string) (*model.Warehouse, error) {
+	const query = `
+		UPDATE warehouses
+		SET name = $1
+		WHERE id = $2
+		RETURNING id, name
+	`
+	var wh model.Warehouse
+	err := r.conn.QueryRowContext(ctx, query, name, id).Scan(&wh.ID, &wh.Name)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		return nil, fmt.Errorf("update warehouse name: %w", err)
+	}
+	return &wh, nil
+}
 
 func (r *pgRepository) ListWarehouses(ctx context.Context) ([]dbo.Warehouse, error) {
 	rows, err := r.conn.QueryContext(ctx, `
