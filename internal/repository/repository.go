@@ -28,15 +28,19 @@ type PgRepository interface {
 	ListCellsByZone(ctx context.Context, zoneID int) ([]dbo.Cell, error)
 
 	// Catalog
+	SearchManufacturers(ctx context.Context, query string, limit int) ([]model.SearchHit, error)
 	ListManufacturers(ctx context.Context, f model.ListManufacturersFilter) ([]model.Manufacturer, bool, error)
-	SearchManufacturers(ctx context.Context, query string, limit int) ([]model.Manufacturer, error)
+	ManufacturersSuggest(ctx context.Context, query string, limit int) ([]model.Manufacturer, error)
 	GetManufacturerById(ctx context.Context, baseID int) (*model.Manufacturer, error)
 	FindManufacturerByName(ctx context.Context, name string) (*model.Manufacturer, error)
 	CreateManufacturer(ctx context.Context, p *dbo.CreateManufacturerParams) (*model.Manufacturer, error)
 	UpdateManufacturer(ctx context.Context, p *dbo.UpdateManufacturerParams) error
 
+	SearchItems(ctx context.Context, query string, limit int) ([]model.SearchHit, error)
+	SearchItemsByBarcode(ctx context.Context, query string, limit int) ([]model.SearchHit, error)
+	SearchItemsByTag(ctx context.Context, query string, limit int) ([]model.SearchHit, error)
 	ListItems(ctx context.Context, f model.ListItemsFilter) ([]model.Item, bool, error)
-	SearchItems(ctx context.Context, query string, limit int) ([]model.Item, error)
+	ItemsSuggest(ctx context.Context, query string, limit int) ([]model.Item, error)
 	GetItemById(ctx context.Context, baseID int) (*model.Item, error)
 	FindExactItem(ctx context.Context, name string, mfgID *int, sku, barcode *string) (*model.Item, error)
 	CreateItem(ctx context.Context, p *dbo.CreateItemParams) (int, error)
@@ -48,6 +52,7 @@ type PgRepository interface {
 
 	GetActiveReservedQty(ctx context.Context, loc model.Location, itemID *int) (int, error)
 	HasActiveReservationsForSubtree(ctx context.Context, loc model.Location, containerIDs []int) (bool, error)
+	StorageSearch(ctx context.Context, query string, limit int) ([]model.SearchHit, error)
 	GetZoneMeta(ctx context.Context, zoneID int) (model.ZoneMeta, error)
 	GetCellMeta(ctx context.Context, cellID int) (model.CellMeta, error)
 	GetContainerMeta(ctx context.Context, containerID int) (model.ContainerMeta, error)

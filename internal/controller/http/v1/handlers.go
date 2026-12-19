@@ -32,7 +32,7 @@ func NewServiceHandler(router *chi.Mux,
 
 	wrap := wrapper.NewWrapper()
 	router.NotFound(webui.Handler().ServeHTTP)
-	
+
 	router.Route("/v1", func(r chi.Router) {
 		r.Group(func(r chi.Router) {
 			r.Get("/docs/*", httpSwagger.Handler(
@@ -68,23 +68,28 @@ func NewServiceHandler(router *chi.Mux,
 				r.Post("/", wrap.Data(h.createContainer))
 				r.Get("/{id}", wrap.Data(h.getContainerById))
 			})
+
 			r.Route("/items", func(r chi.Router) {
-				r.Get("/", wrap.Data(h.listItems))
-				r.Get("/suggest", wrap.Data(h.itemsSuggest))
-				r.Post("/resolve", wrap.Data(h.itemsResolve))
-				r.Get("/{id}", wrap.Data(h.getItemById))
-				r.Patch("/{id}", wrap.Data(h.updateItem))
+				r.Get("/", wrap.Data(h.listItems))         // список товаров
+				r.Get("/search", wrap.Data(h.searchItems)) // глобальный поиск по товарам
+				r.Get("/barcodes/search", wrap.Data(h.searchItemsByBarcode))
+				r.Get("/suggest", wrap.Data(h.itemsSuggest))  // подсказки
+				r.Post("/resolve", wrap.Data(h.itemsResolve)) // редактирование
+				r.Get("/{id}", wrap.Data(h.getItemById))      // элемент
+				r.Patch("/{id}", wrap.Data(h.updateItem))     // обновление
 				r.Get("/{id}/details", wrap.Data(h.getItemDetails))
 				r.Post("/{id}/images", wrap.Data(h.uploadItemImage))
 				r.Get("/{id}/images/{imageId}/file", wrap.Empty(h.getItemImageFile))
 				r.Delete("/{id}/images/{imageId}", wrap.Empty(h.deleteItemImage))
 				r.Route("/tags", func(r chi.Router) {
 					r.Get("/suggest", wrap.Data(h.tagsSuggest))
+					r.Get("/search", wrap.Data(h.searchItemsByTag))
 				})
 			})
 			r.Route("/manufacturers", func(r chi.Router) {
 				r.Get("/", wrap.Data(h.listManufacturers))
 				r.Get("/suggest", wrap.Data(h.manufacturersSuggest))
+				r.Get("/search", wrap.Data(h.searchManufacturers))
 				r.Post("/resolve", wrap.Data(h.manufacturersResolve))
 				r.Get("/{id}", wrap.Data(h.getManufacturerById))
 				r.Patch("/{id}", wrap.Data(h.updateManufacturer))
@@ -97,6 +102,7 @@ func NewServiceHandler(router *chi.Mux,
 			r.Group(func(r chi.Router) {
 				r.Use(httpInternal.RequireIdempotencyKey())
 				r.Route("/storage", func(r chi.Router) {
+					r.Get("/search", wrap.Data(h.storageSearch))
 					r.Route("/items", func(r chi.Router) {
 						r.Post("/receive", wrap.Data(h.receiveItem))
 						r.Post("/move", wrap.Data(h.moveItem))
@@ -121,15 +127,6 @@ func NewServiceHandler(router *chi.Mux,
 			})
 		})
 
-		r.Group(func(r chi.Router) {
-			r.Route("/mobile", func(r chi.Router) {
-				r.Post("/init", wrap.Data(h.mobileInit))
-				r.Route("/search", func(r chi.Router) {
-					r.Post("/search/product", wrap.Data(h.searchProduct))
-					r.Post("/search/container", wrap.Data(h.searchContainer))
-				})
-			})
-		})
 		// с токеном
 		r.Group(func(r chi.Router) {
 			r.Use(httpInternal.APIKeyValidate(h.apiKeys))

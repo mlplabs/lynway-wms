@@ -18,6 +18,7 @@
     "fieldManufacturer": "Производитель",
     "fieldTags": "Теги",
     "fieldBarcodes": "Штрихкоды",
+    "fieldDescription": "Описание",
     "addBarcodePlaceholder": "Введите или отсканируйте штрихкод...",
     "printLabel": "Этикетка",
     "savedMsg": "Карточка товара сохранена",

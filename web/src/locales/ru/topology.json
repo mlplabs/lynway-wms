@@ -58,6 +58,13 @@
     "dimVolume": "Объём (м³)",
     "dimWeight": "Макс. вес (кг)",
     "isSizeFree": "Без учёта габаритов",
-    "isWeightFree": "Без учёта веса"
+    "isWeightFree": "Без учёта веса",
+    "selectZonePlaceholder": "Выберите зону",
+    "zoneTypes": {
+      "STORAGE": "Хранение",
+      "RECEIVING": "Приёмка",
+      "DISPATCH": "Отгрузка",
+      "QUARANTINE": "Карантин"
+    }
   }
 }

@@ -22,10 +22,53 @@ const (
 	AutocompleteDefaultLimit int = 20
 )
 
+func (s *Service) SearchItems(ctx context.Context, query string, limit int) ([]model.SearchHit, error) {
+	q := strings.TrimSpace(query)
+	if q == "" {
+		return []model.SearchHit{}, nil
+	}
+	if limit <= 0 || limit > 50 {
+		limit = 10
+	}
+	return s.whs.SearchItems(ctx, q, limit)
+}
+func (s *Service) SearchItemsByBarcode(ctx context.Context, query string, limit int) ([]model.SearchHit, error) {
+	q := strings.TrimSpace(query)
+	if q == "" {
+		return []model.SearchHit{}, nil
+	}
+	if limit <= 0 || limit > 50 {
+		limit = 10
+	}
+	return s.whs.SearchItemsByBarcode(ctx, q, limit)
+}
+
+func (s *Service) SearchItemsByTag(ctx context.Context, query string, limit int) ([]model.SearchHit, error) {
+	q := strings.TrimSpace(query)
+	if q == "" {
+		return []model.SearchHit{}, nil
+	}
+	if limit <= 0 || limit > 50 {
+		limit = 10
+	}
+	return s.whs.SearchItemsByTag(ctx, q, limit)
+}
+
 func (s *Service) ListItems(ctx context.Context, filter model.ListItemsFilter) ([]model.Item, bool, error) {
 	filter.Query = strings.TrimSpace(filter.Query)
 	filter.Tag = strings.TrimSpace(filter.Tag)
 	return s.whs.ListItems(ctx, filter)
+}
+
+func (s *Service) SearchManufacturers(ctx context.Context, query string, limit int) ([]model.SearchHit, error) {
+	q := strings.TrimSpace(query)
+	if q == "" {
+		return []model.SearchHit{}, nil
+	}
+	if limit <= 0 || limit > 50 {
+		limit = 10
+	}
+	return s.whs.SearchManufacturers(ctx, q, limit)
 }
 
 func (s *Service) ListManufacturers(ctx context.Context, filter model.ListManufacturersFilter) ([]model.Manufacturer, bool, error) {
@@ -33,14 +76,14 @@ func (s *Service) ListManufacturers(ctx context.Context, filter model.ListManufa
 	return s.whs.ListManufacturers(ctx, filter)
 }
 
-// SearchManufacturers — автокомплит производителей через pg_trgm
-func (s *Service) SearchManufacturers(ctx context.Context, query string, limit int) ([]model.Manufacturer, error) {
+// ManufacturersSuggest — автокомплит производителей через pg_trgm
+func (s *Service) ManufacturersSuggest(ctx context.Context, query string, limit int) ([]model.Manufacturer, error) {
 	q := strings.TrimSpace(query)
 
 	if limit <= 0 || limit > AutocompleteMaxLimit {
 		limit = AutocompleteDefaultLimit
 	}
-	return s.whs.SearchManufacturers(ctx, q, limit)
+	return s.whs.ManufacturersSuggest(ctx, q, limit)
 }
 
 func (s *Service) GetManufacturerById(ctx context.Context, id int) (*model.Manufacturer, error) {
@@ -115,15 +158,15 @@ func (s *Service) UpdateManufacturer(ctx context.Context, id int, in *model.Upda
 	return updated, nil
 }
 
-// SearchItems — поиск номенклатуры по barcode, sku, name (pg_trgm) или tags
-func (s *Service) SearchItems(ctx context.Context, query string, limit int) ([]model.Item, error) {
+// ItemsSuggest — поиск номенклатуры по barcode, sku, name (pg_trgm) или tags
+func (s *Service) ItemsSuggest(ctx context.Context, query string, limit int) ([]model.Item, error) {
 	q := strings.TrimSpace(query)
 
 	if limit <= 0 || limit > AutocompleteMaxLimit {
 		limit = AutocompleteDefaultLimit
 	}
 
-	res, err := s.whs.SearchItems(ctx, q, limit)
+	res, err := s.whs.ItemsSuggest(ctx, q, limit)
 	if err != nil {
 		return nil, err
 	}

@@ -2,8 +2,11 @@
   <aside class="split-aside">
     <div class="aside-head">
       <div style="min-width: 0">
-        <div style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">
-          {{ isNew ? t.manufacturers.newManufacturer : form.name }}
+        <div style="display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600">
+          <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">
+            {{ isNew ? t.manufacturers.newManufacturer : form.name }}
+          </span>
+          <span v-if="isDirty" class="dot warning" style="flex-shrink: 0" />
         </div>
         <div v-if="!isNew" class="mono" style="font-size: 12px; color: var(--accent-primary)">
           #{{ form.id }}
@@ -15,51 +18,85 @@
       </n-button>
     </div>
 
-    <div class="aside-body">
-      <n-form label-placement="top" size="small" @submit.prevent="save">
-        <n-form-item :label="t.manufacturers.fieldName">
-          <n-input v-model:value="form.name" autofocus :disabled="saving" />
-        </n-form-item>
-      </n-form>
-    </div>
+    <n-spin :show="loading" style="flex: 1; min-height: 0; display: flex; flex-direction: column">
+      <div class="aside-body">
+        <n-form label-placement="top" size="small" @submit.prevent="save">
+          <n-form-item :label="t.manufacturers.fieldName">
+            <n-input v-model:value="form.name" autofocus :disabled="saving" />
+          </n-form-item>
+        </n-form>
+      </div>
+    </n-spin>
 
     <div class="aside-foot">
       <n-button size="small" @click="$emit('close')">{{ t.common.cancel }}</n-button>
-      <n-button size="small" type="primary" :loading="saving" @click="save">{{ t.common.save }}</n-button>
+      <n-button
+          size="small"
+          type="primary"
+          :loading="saving"
+          :disabled="!isDirty || !form.name.trim() || saving"
+          @click="save"
+      >
+        {{ t.common.save }}
+      </n-button>
     </div>
   </aside>
 </template>
 
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { NButton, NIcon, NForm, NFormItem, NInput, useMessage } from 'naive-ui'
+import { NButton, NIcon, NSpin, NForm, NFormItem, NInput, useMessage } from 'naive-ui'
 import { CloseOutline } from '@vicons/ionicons5'
 import { catalogApi } from '@/api/catalog'
 import { useI18n } from '@/composables/useI18n'
 
 const props = defineProps({
-  manufacturer: Object
+  manufacturer: Object,
+  manufacturerId: [Number, String, null]
 })
 const emit = defineEmits(['close', 'saved'])
 
 const { t } = useI18n()
 const message = useMessage()
 
-const isNew = computed(() => !props.manufacturer?.id)
+const isNew = computed(() => !props.manufacturerId && !props.manufacturer?.id)
+const loading = ref(false)
 const saving = ref(false)
 const form = ref({ id: null, name: '' })
+const savedName = ref('')
+
+const isDirty = computed(() => form.value.name.trim() !== savedName.value)
 
 watch(
-    () => props.manufacturer,
-    (val) => {
-      form.value = val ? { id: val.id, name: val.name } : { id: null, name: '' }
+    () => [props.manufacturerId, props.manufacturer],
+    async ([id, obj]) => {
+      if (obj) {
+        form.value = { id: obj.id, name: obj.name || '' }
+        savedName.value = (obj.name || '').trim()
+        return
+      }
+      if (!id) {
+        form.value = { id: null, name: '' }
+        savedName.value = ''
+        return
+      }
+      loading.value = true
+      try {
+        const res = await catalogApi.getManufacturer(id)
+        form.value = { id: res.id, name: res.name || '' }
+        savedName.value = (res.name || '').trim()
+      } catch (err) {
+        message.error(err.message)
+      } finally {
+        loading.value = false
+      }
     },
     { immediate: true }
 )
 
 const save = async () => {
   const name = form.value.name.trim()
-  if (!name) return
+  if (!name || !isDirty.value) return
 
   saving.value = true
   try {
@@ -67,6 +104,8 @@ const save = async () => {
         ? await catalogApi.resolveManufacturer(name)
         : await catalogApi.updateManufacturer(form.value.id, { name })
 
+    if (saved?.id) form.value.id = saved.id
+    savedName.value = name
     message.success(t.value.manufacturers.savedMsg)
     emit('saved', saved)
   } catch (err) {
@@ -76,3 +115,4 @@ const save = async () => {
   }
 }
 </script>
+

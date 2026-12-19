@@ -2,10 +2,12 @@ package v1
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 
 	pkgErr "github.com/mlplabs/common-go-pkg/pkg/http/errors/custom"
 	"github.com/mlplabs/lynway-wms/internal/model"
@@ -107,6 +109,101 @@ func (h *ServiceHandler) listManufacturers(w http.ResponseWriter, r *http.Reques
 	return res, nil
 }
 
+// searchItems godoc
+// @Summary      Поиск номенклатуры
+// @Description  Глобальный поиск номенклатуры по названию, артикулу и описанию
+// @Tags         Catalog
+// @Produce      json
+// @Param        q query string true "поисковая строка"
+// @Param        l query int false "количество результатов, по-умолчанию 10"
+// @Success      200 {object} wrapper.Data{data=[]dto.SearchHit} "результаты поиска"
+// @Router       /api/v1/items/search [get]
+func (h *ServiceHandler) searchItems(w http.ResponseWriter, r *http.Request) (any, error) {
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	if q == "" {
+		return nil, pkgErr.NewBadRequest(errors.New("query parameter q is required"))
+	}
+
+	limit := 10
+	if rawL := r.URL.Query().Get("l"); rawL != "" {
+		parsed, err := strconv.Atoi(rawL)
+		if err != nil || parsed <= 0 {
+			return nil, pkgErr.NewBadRequest(errors.New("invalid query parameter l"))
+		}
+		limit = parsed
+	}
+
+	hits, err := h.service.SearchItems(r.Context(), q, limit)
+	if err != nil {
+		return nil, err
+	}
+
+	return searchHitsToDTO(hits), nil
+}
+
+// searchItemsByBarcode godoc
+// @Summary      Поиск номенклатуры по штрихкоду
+// @Description  Глобальный поиск номенклатуры по штрихкоду и точному артикулу
+// @Tags         Catalog
+// @Produce      json
+// @Param        q query string true "поисковая строка"
+// @Param        l query int false "количество результатов, по-умолчанию 10"
+// @Success      200 {object} wrapper.Data{data=[]dto.SearchHit} "результаты поиска"
+// @Router       /api/v1/items/barcodes/search [get]
+func (h *ServiceHandler) searchItemsByBarcode(w http.ResponseWriter, r *http.Request) (any, error) {
+	q, limit, err := parseSearchParams(r)
+	if err != nil {
+		return nil, err
+	}
+	hits, err := h.service.SearchItemsByBarcode(r.Context(), q, limit)
+	if err != nil {
+		return nil, err
+	}
+	return searchHitsToDTO(hits), nil
+}
+
+// searchItemsByTag godoc
+// @Summary      Поиск тегов номенклатуры
+// @Description  Глобальный поиск по тегам номенклатуры
+// @Tags         Catalog
+// @Produce      json
+// @Param        q query string true "поисковая строка"
+// @Param        l query int false "количество результатов, по-умолчанию 10"
+// @Success      200 {object} wrapper.Data{data=[]dto.SearchHit} "результаты поиска"
+// @Router       /api/v1/items/tags/search [get]
+func (h *ServiceHandler) searchItemsByTag(w http.ResponseWriter, r *http.Request) (any, error) {
+	q, limit, err := parseSearchParams(r)
+	if err != nil {
+		return nil, err
+	}
+	hits, err := h.service.SearchItemsByTag(r.Context(), q, limit)
+	if err != nil {
+		return nil, err
+	}
+	return searchHitsToDTO(hits), nil
+}
+
+// searchManufacturers godoc
+// @Summary      Поиск производителей
+// @Description  Глобальный поиск производителей по наименованию
+// @Tags         Catalog
+// @Produce      json
+// @Param        q query string true "поисковая строка"
+// @Param        l query int false "количество результатов, по-умолчанию 10"
+// @Success      200 {object} wrapper.Data{data=[]dto.SearchHit} "результаты поиска"
+// @Router       /api/v1/manufacturers/search [get]
+func (h *ServiceHandler) searchManufacturers(w http.ResponseWriter, r *http.Request) (any, error) {
+	q, limit, err := parseSearchParams(r)
+	if err != nil {
+		return nil, err
+	}
+	hits, err := h.service.SearchManufacturers(r.Context(), q, limit)
+	if err != nil {
+		return nil, err
+	}
+	return searchHitsToDTO(hits), nil
+}
+
 // itemsSuggest
 // @Tags Catalog
 // @Summary поиск номенклатуры для автокомплита
@@ -123,7 +220,7 @@ func (h *ServiceHandler) itemsSuggest(w http.ResponseWriter, r *http.Request) (a
 		return nil, err
 	}
 
-	res, err := h.service.SearchItems(r.Context(), search, limit)
+	res, err := h.service.ItemsSuggest(r.Context(), search, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -147,7 +244,7 @@ func (h *ServiceHandler) manufacturersSuggest(w http.ResponseWriter, r *http.Req
 		return nil, err
 	}
 
-	res, err := h.service.SearchManufacturers(r.Context(), search, limit)
+	res, err := h.service.ManufacturersSuggest(r.Context(), search, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -303,7 +400,7 @@ func (h *ServiceHandler) manufacturersResolve(w http.ResponseWriter, r *http.Req
 // @Tags Catalog
 // @Summary поиск тегов для автокомплита
 // @Description возвращает уникальные теги из существующей номенклатуры
-// @Router /api/v1/tags/suggest [get]
+// @Router /api/v1/items/tags/suggest [get]
 // @Param q query string false "поисковая строка"
 // @Param l query int false "количество результатов, по-умолчанию 20"
 // @Success 200 {object} wrapper.Data{data=[]string} "список тегов"

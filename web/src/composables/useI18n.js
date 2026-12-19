@@ -3,11 +3,19 @@ import { ruRU, enUS } from 'naive-ui'
 import en from '../locales/en'
 import ru from '../locales/ru'
 
-const saved = localStorage.getItem('lynway_lang')
+const STORAGE_KEY = 'lynway_lang'
+const saved = localStorage.getItem(STORAGE_KEY)
 export const currentLang = ref(saved === 'en' || saved === 'ru' ? saved : 'ru')
 
 /** @type {Record<'en' | 'ru', typeof en>} */
 const messages = { en, ru }
+
+export function applyDefaultLang(lang) {
+    if (localStorage.getItem(STORAGE_KEY)) return
+    if (lang === 'en' || lang === 'ru') {
+        currentLang.value = lang
+    }
+}
 
 export function useI18n() {
     /** @type {import('vue').ComputedRef<typeof en>} */
@@ -17,7 +25,7 @@ export function useI18n() {
 
     const toggleLang = () => {
         currentLang.value = currentLang.value === 'en' ? 'ru' : 'en'
-        localStorage.setItem('lynway_lang', currentLang.value)
+        localStorage.setItem(STORAGE_KEY, currentLang.value)
     }
 
     return { currentLang, t, naiveLocale, toggleLang }

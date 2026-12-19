@@ -19,7 +19,7 @@ export default defineConfig({
                         {
                             name: 'naive-ui',
                             test: /node_modules[\\/]naive-ui/,
-                            minSize: 300000,  // не дробить на файлы меньше ~300 КБ (до сжатия)
+                           // minSize: 300000,  // не дробить на файлы меньше ~300 КБ (до сжатия)
                             maxSize: 1200000, // резать только если кусок превысил ~1.2 МБ (это даст ~350–400 КБ после сжатия)
                             priority: 20,
                         },
@@ -37,7 +37,7 @@ export default defineConfig({
         port: 5173,
         proxy: {
             '/api': {
-                target: 'http://localhost:8080',
+                target: 'http://localhost:8128',
                 changeOrigin: true
             }
         }

@@ -113,7 +113,9 @@ func (s *Service) ExecuteIdempotent(
 
 func (s *Service) GetSystemInfo() model.SystemInfo {
 	return model.SystemInfo{
-		Version:         "1.0-alpha",
+		Version:         "v0.0.1-alpha",
+		DefaultLang:     s.cfg.DefaultLang,
+		DefaultTheme:    s.cfg.DefaultTheme,
 		AuthMode:        s.cfg.Auth.Mode,
 		RequirePassword: s.cfg.Auth.Mode == "local" && s.cfg.RequirePassword,
 		InstanceName:    s.cfg.InstanceName,
