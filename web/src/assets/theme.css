@@ -258,12 +258,76 @@ input:-webkit-autofill:active {
     background: var(--bg-elevated);
 }
 
+/* === Чёткая рамка в покое для селектов и инпутов во всех темах === */
+.n-base-selection .n-base-selection__border,
+.n-input .n-input__border {
+    border-color: var(--border-strong) !important;
+}
+
+.n-base-selection:not(.n-base-selection--disabled):hover .n-base-selection__border,
+.n-base-selection--focus .n-base-selection__border,
+.n-base-selection--active .n-base-selection__border,
+.n-input:not(.n-input--disabled):hover .n-input__border,
+.n-input--focus .n-input__border {
+    border-color: var(--accent-primary) !important;
+}
+
 /* Активная строка в таблице */
 .n-data-table-tr.row-selected td {
     background: rgba(184, 115, 20, 0.09) !important;
 }
 .n-data-table-tr.row-selected td:first-child {
     box-shadow: inset 3px 0 0 var(--accent-primary);
+}
+
+/* === Обрезка списка тегов в одну строку с многоточием === */
+.table-tags-ellipsis {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 4px;
+    width: 100%;
+    max-width: 180px;
+    overflow: hidden;
+    white-space: nowrap;
+}
+.table-tags-ellipsis .n-tag {
+    flex-shrink: 0;
+}
+/* === Обрезка списка тегов в одну строку с гарантированным ... === */
+.table-tags-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 4px;
+    max-width: 185px;
+    overflow: hidden;
+    white-space: nowrap;
+}
+.table-tags-wrap .n-tag {
+    flex-shrink: 0;
+}
+.table-tags-wrap.has-overflow {
+    padding-right: 18px;
+}
+.table-tags-wrap.has-overflow::after {
+    content: '...';
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    padding-left: 6px;
+    background: linear-gradient(90deg, transparent, var(--bg-surface) 35%);
+    color: var(--text-secondary);
+    font-weight: 600;
+    pointer-events: none;
+}
+.n-data-table-tr:hover .table-tags-wrap.has-overflow::after,
+.n-data-table-tr.row-selected .table-tags-wrap.has-overflow::after {
+    background: var(--bg-elevated);
 }
 
 /* === Закрепление пунктов меню === */
@@ -362,26 +426,6 @@ input:-webkit-autofill:active {
     color: var(--accent-primary);
 }
 
-/* === Топология и конструктор ячеек === */
-.zone-tabs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.zone-tab {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 12px;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-subtle);
-    border-radius: 6px;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: border-color 0.15s;
-}
-.zone-tab:hover { border-color: var(--border-strong); }
-.zone-tab.active {
-    border-color: var(--accent-primary);
-    background: rgba(184, 115, 20, 0.1);
-}
 .axes-grid {
     display: grid;
     grid-template-columns: minmax(120px, 1fr) 68px 68px 112px;
@@ -393,6 +437,9 @@ input:-webkit-autofill:active {
     .axes-grid { grid-template-columns: 1fr 76px 76px 105px; gap: 6px; }
 }
 
+.search-row.active {
+    background: rgba(184, 115, 20, 0.14) !important;
+}
 
 /* === Адаптация под мобильные экраны === */
 .mobile-only { display: none !important; }

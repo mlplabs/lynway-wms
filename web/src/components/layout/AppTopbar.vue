@@ -4,10 +4,10 @@
       <n-button quaternary circle size="small" class="mobile-only" @click="store.mobileMenuOpen = true">
         <template #icon><n-icon><MenuOutline /></n-icon></template>
       </n-button>
-      <GlobalSearchInput />
     </div>
 
     <div class="topbar-group">
+      <GlobalSearchInput />
       <WarehouseRenameChip />
 
       <n-button quaternary size="small" class="mono" @click="toggleLang">{{ currentLang.toUpperCase() }}</n-button>

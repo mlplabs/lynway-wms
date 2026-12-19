@@ -232,3 +232,37 @@ func encodeIDCursor(id int) string {
 	}
 	return base64.RawURLEncoding.EncodeToString([]byte(strconv.Itoa(id)))
 }
+
+func searchHitsToDTO(items []model.SearchHit) []dto.SearchHit {
+	res := make([]dto.SearchHit, 0, len(items))
+	for _, it := range items {
+		attr := it.Attr
+		if len(attr) == 0 {
+			attr = json.RawMessage(`{}`)
+		}
+		res = append(res, dto.SearchHit{
+			ID:   it.ID,
+			Type: it.Type,
+			Name: it.Name,
+			Attr: attr,
+		})
+	}
+	return res
+}
+
+func parseSearchParams(r *http.Request) (string, int, error) {
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	if q == "" {
+		return "", 0, pkgErr.NewBadRequest(errors.New("query parameter q is required"))
+	}
+
+	limit := 10
+	if rawL := r.URL.Query().Get("l"); rawL != "" {
+		parsed, err := strconv.Atoi(rawL)
+		if err != nil || parsed <= 0 {
+			return "", 0, pkgErr.NewBadRequest(errors.New("invalid query parameter l"))
+		}
+		limit = parsed
+	}
+	return q, limit, nil
+}

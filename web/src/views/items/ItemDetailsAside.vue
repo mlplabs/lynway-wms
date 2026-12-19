@@ -2,8 +2,11 @@
   <aside class="split-aside">
     <div class="aside-head">
       <div style="min-width: 0">
-        <div style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">
-          {{ isNew ? t.items.newItem : form.name }}
+        <div style="display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600">
+          <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">
+            {{ isNew ? t.items.newItem : form.name }}
+          </span>
+          <span v-if="isDirty" class="dot warning" style="flex-shrink: 0" />
         </div>
         <div v-if="!isNew && form.sku" class="mono" style="font-size: 12px; color: var(--accent-primary)">
           {{ form.sku }}
@@ -28,7 +31,13 @@
         <n-tab-pane name="general" :tab="t.items.tabGeneral">
           <n-form label-placement="top" size="small">
             <n-form-item :label="t.items.fieldName">
-              <n-input v-model:value="form.name" />
+              <n-auto-complete
+                  v-model:value="form.name"
+                  :options="nameOptions"
+                  :loading="searchingName"
+                  clearable
+                  @update:value="onNameInput"
+              />
             </n-form-item>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
@@ -52,7 +61,22 @@
             </n-form-item>
 
             <n-form-item :label="t.items.fieldTags">
-              <n-dynamic-tags v-model:value="form.tags" />
+              <n-dynamic-tags v-model:value="form.tags">
+                <template #input="{ submit, deactivate }">
+                  <n-auto-complete
+                      ref="tagInputRef"
+                      v-model:value="tagInputValue"
+                      size="small"
+                      style="width: 150px"
+                      :options="tagOptions"
+                      :get-show="() => tagOptions.length > 0"
+                      @update:value="onTagInput"
+                      @select="(val) => onTagSelect(val, submit)"
+                      @keyup.enter="onTagEnter(submit)"
+                      @blur="deactivate"
+                  />
+                </template>
+              </n-dynamic-tags>
             </n-form-item>
 
             <n-form-item :label="t.items.fieldDescription">
@@ -119,16 +143,24 @@
 
     <div class="aside-foot">
       <n-button size="small" @click="$emit('close')">{{ t.common.cancel }}</n-button>
-      <n-button size="small" type="primary" :loading="saving" @click="saveItem">{{ t.common.save }}</n-button>
+      <n-button
+          size="small"
+          type="primary"
+          :loading="saving"
+          :disabled="!isDirty || !form.name.trim() || saving"
+          @click="saveItem"
+      >
+        {{ t.common.save }}
+      </n-button>
     </div>
   </aside>
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import {
   NButton, NIcon, NSpin, NTabs, NTabPane, NForm, NFormItem,
-  NInput, NAutoComplete, NDynamicTags, useMessage
+  NInput, NAutoComplete, NDynamicTags, NImageGroup, useMessage
 } from 'naive-ui'
 import { CloseOutline } from '@vicons/ionicons5'
 import { catalogApi } from '@/api/catalog'
@@ -148,8 +180,21 @@ const isNew = computed(() => !props.itemId)
 const loadingDetails = ref(false)
 const saving = ref(false)
 const uploading = ref(false)
+
+// Подсказки производителя
 const searchingMfg = ref(false)
 const mfgList = ref([])
+
+// Подсказки наименования
+const searchingName = ref(false)
+const nameSuggestions = ref([])
+let nameTimer = null
+
+// Подсказки тегов
+const tagInputRef = ref(null)
+const tagInputValue = ref('')
+const tagSuggestions = ref([])
+let tagTimer = null
 
 const emptyForm = () => ({
   id: null,
@@ -167,6 +212,19 @@ const emptyForm = () => ({
 })
 
 const form = ref(emptyForm())
+const savedSnapshot = ref('')
+
+const buildSnapshot = (f) =>
+    JSON.stringify({
+      name: (f.name || '').trim(),
+      sku: (f.sku || '').trim(),
+      barcode: (f.barcode || '').trim(),
+      description: (f.description || '').trim(),
+      manufacturer_name: (f.manufacturer_name || '').trim(),
+      tags: Array.isArray(f.tags) ? [...f.tags] : []
+    })
+
+const isDirty = computed(() => buildSnapshot(form.value) !== savedSnapshot.value)
 
 watch(
     () => props.itemId,
@@ -174,6 +232,8 @@ watch(
       if (!id) {
         form.value = emptyForm()
         mfgList.value = []
+        nameSuggestions.value = []
+        savedSnapshot.value = buildSnapshot(form.value)
         return
       }
       loadingDetails.value = true
@@ -183,6 +243,7 @@ watch(
           ...emptyForm(),
           ...details,
           description: details.description || '',
+          manufacturer_name: details.manufacturer_name || '',
           tags: details.tags || [],
           attributes: details.attributes && !Array.isArray(details.attributes) ? details.attributes : {},
           images: details.images || [],
@@ -192,6 +253,7 @@ watch(
             details.manufacturer_id && details.manufacturer_name
                 ? [{ id: details.manufacturer_id, name: details.manufacturer_name }]
                 : []
+        savedSnapshot.value = buildSnapshot(form.value)
       } catch (err) {
         message.error(err.message)
       } finally {
@@ -201,6 +263,85 @@ watch(
     { immediate: true }
 )
 
+// === Подсказки для поля "Наименование" ===
+const nameOptions = computed(() =>
+    nameSuggestions.value
+        .filter((item) => item.id !== form.value.id)
+        .map((item) => ({
+          label: item.sku ? `${item.name} (${item.sku})` : item.name,
+          value: item.name
+        }))
+)
+
+const onNameInput = (val) => {
+  clearTimeout(nameTimer)
+  const q = (val || '').trim()
+  if (!q) {
+    nameSuggestions.value = []
+    return
+  }
+  nameTimer = setTimeout(async () => {
+    searchingName.value = true
+    try {
+      nameSuggestions.value = await catalogApi.suggestItems(q, 10)
+    } catch {
+      nameSuggestions.value = []
+    } finally {
+      searchingName.value = false
+    }
+  }, 200)
+}
+
+// === Подсказки для поля "Теги" ===
+const tagOptions = computed(() => {
+  const existing = new Set((form.value.tags || []).map((tag) => tag.toLowerCase()))
+  return tagSuggestions.value
+      .map((item) => (typeof item === 'string' ? item : item?.name || item?.tag || ''))
+      .filter((tag) => tag && !existing.has(tag.toLowerCase()))
+      .map((tag) => ({ label: tag, value: tag }))
+})
+
+const fetchTagSuggestions = async (q) => {
+  const query = (q || '').trim()
+  if (!query) {
+    tagSuggestions.value = []
+    return
+  }
+  try {
+    tagSuggestions.value = await catalogApi.suggestTags(query, 10)
+  } catch {
+    tagSuggestions.value = []
+  }
+}
+
+watch(tagInputRef, (el) => {
+  if (el) {
+    tagInputValue.value = ''
+    tagSuggestions.value = []
+    nextTick(() => el.focus?.())
+  }
+})
+
+const onTagInput = (val) => {
+  clearTimeout(tagTimer)
+  tagTimer = setTimeout(() => {
+    fetchTagSuggestions(val)
+  }, 150)
+}
+
+const onTagSelect = (val, submit) => {
+  const clean = (val || '').trim()
+  if (clean) submit(clean)
+  tagInputValue.value = ''
+}
+
+const onTagEnter = (submit) => {
+  const clean = (tagInputValue.value || '').trim()
+  if (clean) submit(clean)
+  tagInputValue.value = ''
+}
+
+// === Подсказки для поля "Производитель" ===
 const manufacturerOptions = computed(() =>
     mfgList.value.map((m) => ({ label: m.name, value: m.name, id: m.id }))
 )
@@ -214,8 +355,7 @@ const onManufacturerInput = async (val) => {
   }
   searchingMfg.value = true
   try {
-    const res = await catalogApi.suggestManufacturers(q, 15)
-    mfgList.value = Array.isArray(res) ? res : []
+    mfgList.value = await catalogApi.suggestManufacturers(q, 10)
     const exact = mfgList.value.find((m) => m.name.toLowerCase() === q.toLowerCase())
     if (exact) form.value.manufacturer_id = exact.id
   } finally {
@@ -229,7 +369,7 @@ const onManufacturerSelect = (val) => {
 }
 
 const saveItem = async () => {
-  if (!form.value.name.trim()) return
+  if (!form.value.name.trim() || !isDirty.value) return
   saving.value = true
   try {
     let manufacturerId = form.value.manufacturer_id || null
@@ -255,6 +395,8 @@ const saveItem = async () => {
         ? await catalogApi.createItem(payload)
         : await catalogApi.updateItem(form.value.id, payload)
 
+    if (saved?.id) form.value.id = saved.id
+    savedSnapshot.value = buildSnapshot(form.value)
     message.success(t.value.items.savedMsg)
     emit('saved', saved)
   } catch (err) {
@@ -289,4 +431,9 @@ const removeImage = async (imgId) => {
     message.error(err.message)
   }
 }
+
+onBeforeUnmount(() => {
+  clearTimeout(nameTimer)
+  clearTimeout(tagTimer)
+})
 </script>

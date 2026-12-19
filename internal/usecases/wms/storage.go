@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -460,6 +461,18 @@ func (s *Service) DispatchContainerTx(ctx context.Context, txRepo repository.PgR
 		return uuid.Nil, err
 	}
 	return s.MoveContainerTx(ctx, txRepo, from, dispatchLoc, containerID)
+}
+
+func (s *Service) StorageSearch(ctx context.Context, query string, limit int) ([]model.SearchHit, error) {
+	q := strings.TrimSpace(query)
+	if q == "" {
+		return []model.SearchHit{}, nil
+	}
+	if limit <= 0 || limit > 50 {
+		limit = 10
+	}
+	
+	return s.whs.StorageSearch(ctx, q, limit)
 }
 
 // --- Внутренние хелперы ---

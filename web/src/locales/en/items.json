@@ -18,6 +18,7 @@
     "fieldManufacturer": "Manufacturer",
     "fieldTags": "Tags",
     "fieldBarcodes": "Barcodes",
+    "fieldDescription": "Description",
     "addBarcodePlaceholder": "Enter or scan barcode...",
     "printLabel": "Print label",
     "savedMsg": "Item saved",

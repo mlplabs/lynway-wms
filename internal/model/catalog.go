@@ -14,6 +14,13 @@ const (
 	ActionCreated ResolveAction = "CREATED"
 )
 
+type SearchHit struct {
+	ID   int
+	Type string
+	Name string
+	Attr json.RawMessage
+}
+
 type ListItemsFilter struct {
 	Limit          int
 	CursorID       int

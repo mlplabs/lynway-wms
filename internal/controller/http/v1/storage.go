@@ -204,6 +204,27 @@ func (h *ServiceHandler) unnestContainer(w http.ResponseWriter, r *http.Request)
 	return &dto.StorageOperationResponse{RowID: rowID.String()}, nil
 }
 
+// SearchStorage godoc
+// @Summary      Поиск по складу
+// @Description  Глобальный поиск по ячейкам и контейнерам склада
+// @Tags         Storage
+// @Produce      json
+// @Param        q query string true "поисковая строка"
+// @Param        l query int false "количество результатов, по-умолчанию 10"
+// @Success      200 {object} wrapper.Data{data=[]dto.SearchHit} "результаты поиска"
+// @Router       /api/v1/storage/search [get]
+func (h *ServiceHandler) storageSearch(w http.ResponseWriter, r *http.Request) (any, error) {
+	q, limit, err := parseSearchParams(r)
+	if err != nil {
+		return nil, err
+	}
+	hits, err := h.service.StorageSearch(r.Context(), q, limit)
+	if err != nil {
+		return nil, err
+	}
+	return searchHitsToDTO(hits), nil
+}
+
 func mapStorageError(err error) error {
 	switch {
 	case errors.Is(err, sql.ErrNoRows):

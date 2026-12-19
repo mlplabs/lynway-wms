@@ -10,6 +10,72 @@ import (
 	"github.com/mlplabs/lynway-wms/internal/model"
 )
 
+func (r *pgRepository) StorageSearch(ctx context.Context, query string, limit int) ([]model.SearchHit, error) {
+	if limit <= 0 {
+		limit = 10
+	}
+
+	const q = `
+		(
+			SELECT
+				c.id AS id,
+				'cell' AS type,
+				c.name AS name,
+				jsonb_strip_nulls(
+					jsonb_build_object(
+						'zone_id', c.zone_id,
+						'zone_name', z.name
+					)
+				) AS attr,
+				(LOWER(c.name) = LOWER($1)) AS exact_match,
+				(c.name ILIKE $1 || '%') AS prefix_match
+			FROM cells c
+			LEFT JOIN zones z ON z.id = c.zone_id
+			WHERE c.name ILIKE '%' || $1 || '%'
+		)
+		UNION ALL
+		(
+			SELECT
+				cnt.id AS id,
+				'container' AS type,
+				cnt.name AS name,
+				jsonb_strip_nulls(
+					jsonb_build_object(
+						'cell_id', cnt.cell_id,
+						'cell_name', c.name,
+						'zone_id', COALESCE(c.zone_id, cnt.zone_id),
+						'zone_name', z.name
+					)
+				) AS attr,
+				(LOWER(cnt.name) = LOWER($1)) AS exact_match,
+				(cnt.name ILIKE $1 || '%') AS prefix_match
+			FROM containers cnt
+			LEFT JOIN cells c ON c.id = cnt.cell_id
+			LEFT JOIN zones z ON z.id = COALESCE(c.zone_id, cnt.zone_id)
+			WHERE cnt.name ILIKE '%' || $1 || '%'
+		)
+		ORDER BY exact_match DESC, prefix_match DESC, name ASC
+		LIMIT $2
+	`
+
+	rows, err := r.conn.QueryContext(ctx, q, query, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var hits []model.SearchHit
+	for rows.Next() {
+		var h model.SearchHit
+		var exact, prefix bool
+		if err := rows.Scan(&h.ID, &h.Type, &h.Name, &h.Attr, &exact, &prefix); err != nil {
+			return nil, err
+		}
+		hits = append(hits, h)
+	}
+	return hits, rows.Err()
+}
+
 func (r *pgRepository) GetZoneMeta(ctx context.Context, zoneID int) (model.ZoneMeta, error) {
 	var m model.ZoneMeta
 

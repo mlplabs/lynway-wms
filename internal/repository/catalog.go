@@ -18,13 +18,148 @@ var (
 	ErrBarcodeAlreadyExists = errors.New("barcode already assigned to another item")
 )
 
+func (r *pgRepository) SearchItems(ctx context.Context, query string, limit int) ([]model.SearchHit, error) {
+	if limit <= 0 {
+		limit = 10
+	}
+
+	const q = `
+		SELECT
+			id,
+			'item' AS type,
+			name,
+			jsonb_strip_nulls(
+				jsonb_build_object(
+					'sku', NULLIF(sku, ''),
+					'barcode', NULLIF(barcode, '')
+				)
+			) AS attr
+		FROM items
+		WHERE
+			sku ILIKE $1 || '%'
+			OR name ILIKE '%' || $1 || '%'
+			OR name % $1
+			OR COALESCE(description, '') ILIKE '%' || $1 || '%'
+		ORDER BY
+			(LOWER(sku) = LOWER($1)) DESC,
+			(sku ILIKE $1 || '%') DESC,
+			similarity(name, $1) DESC,
+			id ASC
+		LIMIT $2
+	`
+
+	rows, err := r.conn.QueryContext(ctx, q, query, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var hits []model.SearchHit
+	for rows.Next() {
+		var h model.SearchHit
+		if err := rows.Scan(&h.ID, &h.Type, &h.Name, &h.Attr); err != nil {
+			return nil, err
+		}
+		hits = append(hits, h)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return hits, nil
+}
+
+func (r *pgRepository) SearchItemsByBarcode(ctx context.Context, query string, limit int) ([]model.SearchHit, error) {
+	if limit <= 0 {
+		limit = 10
+	}
+
+	const q = `
+		SELECT
+			id,
+			'barcode' AS type,
+			name,
+			jsonb_strip_nulls(
+				jsonb_build_object(
+					'barcode', NULLIF(barcode, ''),
+					'sku', NULLIF(sku, '')
+				)
+			) AS attr
+		FROM items
+		WHERE
+			(barcode <> '' AND (LOWER(barcode) = LOWER($1) OR barcode ILIKE $1 || '%'))
+			OR (sku <> '' AND LOWER(sku) = LOWER($1))
+		ORDER BY
+			(LOWER(barcode) = LOWER($1)) DESC,
+			(barcode ILIKE $1 || '%') DESC,
+			id ASC
+		LIMIT $2
+	`
+
+	return r.querySearchHits(ctx, q, query, limit)
+}
+
+func (r *pgRepository) SearchItemsByTag(ctx context.Context, query string, limit int) ([]model.SearchHit, error) {
+	if limit <= 0 {
+		limit = 10
+	}
+
+	const q = `
+		SELECT
+			0 AS id,
+			'tag' AS type,
+			tag AS name,
+			'{}'::jsonb AS attr
+		FROM (
+			SELECT DISTINCT unnest(tags) AS tag
+			FROM items
+			WHERE tags IS NOT NULL
+		) t
+		WHERE tag ILIKE '%' || $1 || '%'
+		ORDER BY
+			(LOWER(tag) = LOWER($1)) DESC,
+			(tag ILIKE $1 || '%') DESC,
+			tag ASC
+		LIMIT $2
+	`
+
+	return r.querySearchHits(ctx, q, query, limit)
+}
+
+func (r *pgRepository) querySearchHits(ctx context.Context, sqlQuery, search string, limit int) ([]model.SearchHit, error) {
+	rows, err := r.conn.QueryContext(ctx, sqlQuery, search, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var hits []model.SearchHit
+	for rows.Next() {
+		var h model.SearchHit
+		if err := rows.Scan(&h.ID, &h.Type, &h.Name, &h.Attr); err != nil {
+			return nil, err
+		}
+		hits = append(hits, h)
+	}
+	return hits, rows.Err()
+}
+
 func (r *pgRepository) ListItems(ctx context.Context, f model.ListItemsFilter) ([]model.Item, bool, error) {
 	query := `
 			SELECT i.id, i.name, i.manufacturer_id, COALESCE(m.name, ''), i.sku, i.barcode, i.description, i.tags, i.attributes, i.created_at, i.updated_at
 			FROM items i
 			LEFT JOIN manufacturers m ON m.id = i.manufacturer_id
 			WHERE ($1 = 0 OR i.id < $1)
-			  AND ($2 = '' OR i.name ILIKE '%' || $2 || '%' OR i.sku ILIKE '%' || $2 || '%' OR i.barcode = $2)
+			  AND (
+				$2 = ''
+				OR i.name ILIKE '%' || $2 || '%'
+				OR i.sku ILIKE '%' || $2 || '%'
+				OR i.barcode = $2
+				OR EXISTS (
+				  SELECT 1
+				  FROM unnest(i.tags) AS tag
+				  WHERE tag ILIKE '%' || $2 || '%'
+				)
+			  )
 			  AND ($3 = '' OR $3 = ANY(i.tags))
 			  AND ($4 = 0 OR i.manufacturer_id = $4)
 			  AND (
@@ -106,8 +241,8 @@ func (r *pgRepository) ListManufacturers(ctx context.Context, f model.ListManufa
 	return list, hasMore, nil
 }
 
-// SearchManufacturers - поиск производителя
-func (r *pgRepository) SearchManufacturers(ctx context.Context, query string, limit int) ([]model.Manufacturer, error) {
+// ManufacturersSuggest - поиск производителя
+func (r *pgRepository) ManufacturersSuggest(ctx context.Context, query string, limit int) ([]model.Manufacturer, error) {
 	var rows *sql.Rows
 
 	var err error
@@ -147,6 +282,46 @@ func (r *pgRepository) SearchManufacturers(ctx context.Context, query string, li
 	}
 
 	return res, nil
+}
+
+func (r *pgRepository) SearchManufacturers(ctx context.Context, query string, limit int) ([]model.SearchHit, error) {
+	if limit <= 0 {
+		limit = 10
+	}
+
+	const q = `
+		SELECT
+			id,
+			'manufacturer' AS type,
+			name,
+			'{}'::jsonb AS attr
+		FROM manufacturers
+		WHERE
+			name ILIKE '%' || $1 || '%'
+			OR name % $1
+		ORDER BY
+			(LOWER(name) = LOWER($1)) DESC,
+			(name ILIKE $1 || '%') DESC,
+			similarity(name, $1) DESC,
+			id ASC
+		LIMIT $2
+	`
+
+	rows, err := r.conn.QueryContext(ctx, q, query, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var hits []model.SearchHit
+	for rows.Next() {
+		var h model.SearchHit
+		if err := rows.Scan(&h.ID, &h.Type, &h.Name, &h.Attr); err != nil {
+			return nil, err
+		}
+		hits = append(hits, h)
+	}
+	return hits, rows.Err()
 }
 
 func (r *pgRepository) GetManufacturerById(ctx context.Context, baseID int) (*model.Manufacturer, error) {
@@ -195,8 +370,8 @@ func (r *pgRepository) CreateManufacturer(ctx context.Context, p *dbo.CreateManu
 	return &res, nil
 }
 
-// SearchItems - поиск номенклатуры
-func (r *pgRepository) SearchItems(ctx context.Context, query string, limit int) ([]model.Item, error) {
+// ItemsSuggest - поиск номенклатуры
+func (r *pgRepository) ItemsSuggest(ctx context.Context, query string, limit int) ([]model.Item, error) {
 	var rows *sql.Rows
 
 	var err error
@@ -365,7 +540,7 @@ func (r *pgRepository) UpdateItem(ctx context.Context, p dbo.UpdateItemParams) e
 		    attributes      = $7,
 		    updated_at      = now(),
 		    updated_by      = $8
-		WHERE id = $8`,
+		WHERE id = $9`,
 		p.Name, p.ManufacturerID, p.SKU, p.Barcode, p.Description, pq.Array(p.Tags), p.Attributes, p.UpdatedBy, p.ID,
 	)
 

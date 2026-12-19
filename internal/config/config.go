@@ -12,6 +12,8 @@ type (
 	Config struct {
 		InstanceName string `env:"INSTANCE_NAME" envDefault:""`
 		PublicURL    string `env:"PUBLIC_URL" envDefault:""`
+		DefaultLang  string `env:"DEFAULT_LANG" envDefault:"en"`
+		DefaultTheme string `env:"DEFAULT_THEME" envDefault:"light"`
 		HTTP         `envPrefix:"HTTP_"`
 		Log
 		PgDb    `envPrefix:"DB_"`
@@ -25,7 +27,7 @@ type (
 	}
 	HTTP struct {
 		Host string `env:"HOST" envDefault:"127.0.0.1"`
-		Port string `env:"PORT" envDefault:"8080"`
+		Port string `env:"PORT" envDefault:"8128"`
 	}
 	PgDb struct {
 		PoolMax  int    `env:"POOL_MAX"             envDefault:"3"`

@@ -14,6 +14,30 @@ const (
 	ActionUpdated ResolveAction = "UPDATED"
 )
 
+type SearchHit struct {
+	ID   int             `json:"id"`
+	Type string          `json:"type"`
+	Name string          `json:"name"`
+	Attr json.RawMessage `json:"attr" swaggertype:"object"`
+}
+
+//func SearchHitsToDTO(items []model.SearchHit) []SearchHit {
+//	res := make([]SearchHit, 0, len(items))
+//	for _, it := range items {
+//		attr := it.Attr
+//		if len(attr) == 0 {
+//			attr = json.RawMessage(`{}`)
+//		}
+//		res = append(res, SearchHit{
+//			ID:   it.ID,
+//			Type: it.Type,
+//			Name: it.Name,
+//			Attr: attr,
+//		})
+//	}
+//	return res
+//}
+
 type ItemsListResponse struct {
 	Items      []ItemResponse `json:"items"`
 	NextCursor string         `json:"next_cursor"`

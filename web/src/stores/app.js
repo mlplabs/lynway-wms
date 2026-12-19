@@ -1,7 +1,8 @@
-// web/src/stores/app.js
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { api, tokenStorage } from '@/api/client'
+import { applyDefaultLang } from '@/composables/useI18n'
+import { applyDefaultTheme } from '@/composables/useTheme'
 
 export const useAppStore = defineStore('app', () => {
     const initialized = ref(false)
@@ -16,6 +17,8 @@ export const useAppStore = defineStore('app', () => {
         audience: '',
         carry_enabled: false,
         dimensions_enabled: false,
+        default_lang: '',        // 'ru' | 'en'
+        default_theme: '',       // 'dark' | 'light'
         connect_uri: ''
     })
 
@@ -36,6 +39,9 @@ export const useAppStore = defineStore('app', () => {
         try {
             const info = await api.get('/system/info', { skipAuthRedirect: true })
             systemInfo.value = { ...systemInfo.value, ...info }
+
+            applyDefaultLang(info?.default_lang)
+            applyDefaultTheme(info?.default_theme)
         } catch {
             // Если бэкенд временно недоступен, оставляем дефолты
         }
@@ -45,6 +51,7 @@ export const useAppStore = defineStore('app', () => {
         }
         initialized.value = true
     }
+
 
     async function loadSessionData() {
         try {

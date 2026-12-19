@@ -26,6 +26,8 @@ func (h *ServiceHandler) getSystemInfo(w http.ResponseWriter, r *http.Request) (
 
 	return &dto.SystemInfoResponse{
 		Version:         si.Version,
+		DefaultLang:     si.DefaultLang,
+		DefaultTheme:    si.DefaultTheme,
 		AuthMode:        si.AuthMode,
 		RequirePassword: si.RequirePassword,
 		InstanceName:    si.InstanceName,

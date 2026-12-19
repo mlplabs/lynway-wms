@@ -2,18 +2,19 @@
   <div class="split-page">
     <!-- Заголовок и панель зон склада -->
     <div class="split-toolbar">
-      <div class="zone-tabs">
-        <h1 style="font-size: 20px; font-weight: 700; margin-right: 6px">{{ t.topology.title }}</h1>
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+        <h1 style="font-size: 20px; font-weight: 700; margin-right: 4px">{{ t.topology.title }}</h1>
 
-        <div
-            v-for="z in zones"
-            :key="z.id"
-            :class="['zone-tab', { active: activeZone?.id === z.id }]"
-            @click="selectZone(z)"
-        >
-          <span>{{ z.name }}</span>
-          <span class="type-pill mono" style="font-size: 10px">{{ z.type }}</span>
-        </div>
+        <n-select
+            :value="activeZone?.id ?? null"
+            size="small"
+            filterable
+            style="width: 280px"
+            :placeholder="t.topology.selectZonePlaceholder"
+            :options="zoneSelectOptions"
+            :render-label="renderZoneOption"
+            @update:value="onZoneSelectChange"
+        />
 
         <n-button size="small" secondary @click="openZoneForm(null)">
           <template #icon><n-icon><AddOutline /></n-icon></template>
@@ -42,17 +43,13 @@
           <n-input v-model:value="zoneForm.name" size="small" />
         </div>
 
-        <div style="width: 160px">
+        <div style="width: 190px">
           <div style="font-size: 11px; color: var(--text-secondary); margin-bottom: 4px">{{ t.topology.zoneType }}</div>
           <n-select
               v-model:value="zoneForm.type"
               size="small"
               :disabled="Boolean(zoneForm.id)"
-              :options="[
-              { label: 'STORAGE', value: 'STORAGE' },
-              { label: 'RECEIVING', value: 'RECEIVING' },
-              { label: 'DISPATCH', value: 'DISPATCH' }
-            ]"
+              :options="zoneTypeOptions"
           />
         </div>
 
@@ -143,8 +140,6 @@
 </template>
 
 
-
-
 <script setup>
 import { ref, computed, h, watch } from 'vue'
 import { NButton, NIcon, NInput, NSelect, NSwitch, NDataTable, NTag, useMessage } from 'naive-ui'
@@ -161,6 +156,11 @@ const store = useAppStore()
 const { t } = useI18n()
 const message = useMessage()
 
+const UNIQUE_ZONE_TYPES = ['RECEIVING', 'DISPATCH', 'QUARANTINE']
+const ALL_ZONE_TYPES = ['STORAGE', 'RECEIVING', 'DISPATCH', 'QUARANTINE']
+
+const getZoneTypeLabel = (type) => t.value.topology.zoneTypes?.[type] || type
+
 const zones = ref([])
 const activeZone = ref(null)
 const zoneFormOpen = ref(false)
@@ -175,6 +175,44 @@ const activeCell = ref(null)
 const showGenerator = ref(false)
 
 const activeCellId = computed(() => activeCell.value?.id ?? null)
+
+// Опции селекта зон в шапке
+const zoneSelectOptions = computed(() =>
+    zones.value.map((z) => ({
+      label: z.name,
+      value: z.id,
+      type: z.type
+    }))
+)
+
+const renderZoneOption = (option) =>
+    h(
+        'div',
+        { style: 'display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%' },
+        [
+          h('span', { style: 'overflow: hidden; text-overflow: ellipsis; white-space: nowrap' }, option.label),
+          h('span', { class: 'type-pill', style: 'font-size: 10px' }, getZoneTypeLabel(option.type))
+        ]
+    )
+
+const onZoneSelectChange = async (zoneId) => {
+  const found = zones.value.find((z) => z.id === zoneId)
+  if (found) await selectZone(found)
+}
+
+// Опции типов зон с блокировкой уже существующих уникальных типов
+const zoneTypeOptions = computed(() =>
+    ALL_ZONE_TYPES.map((type) => {
+      const alreadyExists =
+          UNIQUE_ZONE_TYPES.includes(type) &&
+          zones.value.some((z) => z.type === type && z.id !== zoneForm.value.id)
+      return {
+        label: getZoneTypeLabel(type),
+        value: type,
+        disabled: type === 'QUARANTINE' || alreadyExists
+      }
+    })
+)
 
 const loadZones = async () => {
   if (!store.warehouse.id) return
@@ -239,7 +277,8 @@ const saveZone = async () => {
         name: zoneForm.value.name.trim(),
         type: zoneForm.value.type,
         has_cells: zoneForm.value.has_cells,
-        allow_carry: zoneForm.value.allow_carry
+        allow_carry: zoneForm.value.allow_carry,
+        is_system: zoneForm.value.type === 'QUARANTINE'
       })
       await loadZones()
       if (created) await selectZone(created)

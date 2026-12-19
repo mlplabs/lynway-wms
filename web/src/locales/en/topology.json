@@ -58,6 +58,14 @@
     "dimVolume": "Volume (m³)",
     "dimWeight": "Max weight (kg)",
     "isSizeFree": "Ignore size limits",
-    "isWeightFree": "Ignore weight limits"
+    "isWeightFree": "Ignore weight limits",
+    "selectZonePlaceholder": "Select zone",
+    "zoneTypes": {
+      "STORAGE": "Storage",
+      "RECEIVING": "Receiving",
+      "DISPATCH": "Dispatch",
+      "QUARANTINE": "Quarantine"
+    }
+
   }
 }
