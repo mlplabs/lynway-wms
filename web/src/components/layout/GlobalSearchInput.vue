@@ -1,6 +1,6 @@
 <template>
   <n-popover
-      :show="expanded"
+      :show="expanded && Boolean(query.trim())"
       trigger="manual"
       placement="bottom-end"
       :show-arrow="false"
@@ -11,7 +11,7 @@
     <template #trigger>
       <div style="display: inline-flex; align-items: center; justify-content: flex-end">
         <button
-            v-if="!expanded"
+            v-show="!expanded"
             type="button"
             class="chip-btn"
             style="width: 30px; height: 30px; padding: 0; justify-content: center; color: var(--text-secondary)"
@@ -21,7 +21,7 @@
         </button>
 
         <n-input
-            v-else
+            v-show="expanded"
             ref="inputRef"
             v-model:value="query"
             size="small"
@@ -41,10 +41,7 @@
     </template>
 
     <div class="search-dropdown">
-      <div v-if="!query.trim()" style="padding: 16px; text-align: center; color: var(--text-muted); font-size: 13px">
-        {{ t.search.hint }}
-      </div>
-      <div v-else-if="loading" style="padding: 16px; text-align: center; color: var(--text-muted); font-size: 13px">
+      <div v-if="loading" style="padding: 16px; text-align: center; color: var(--text-muted); font-size: 13px">
         ...
       </div>
       <div v-else-if="!results.length" style="padding: 16px; text-align: center; color: var(--text-muted); font-size: 13px">
@@ -67,6 +64,7 @@
     </div>
   </n-popover>
 </template>
+
 
 <script setup>
 import { ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
@@ -114,12 +112,13 @@ const resetSearch = () => {
 const expandSearch = async () => {
   expanded.value = true
   await nextTick()
-  inputRef.value?.focus()
+  inputRef.value?.focus?.()
 }
 
 const collapseSearch = () => {
   expanded.value = false
   resetSearch()
+  inputRef.value?.blur?.()
 }
 
 const onQueryInput = (val) => {
@@ -186,7 +185,9 @@ const move = (d) => {
 }
 
 const selectActive = () => {
-  if (results.value[activeIdx.value]) choose(results.value[activeIdx.value])
+  if (results.value[activeIdx.value]) {
+    choose(results.value[activeIdx.value])
+  }
 }
 
 const onInputKeydown = (e) => {
@@ -205,35 +206,46 @@ const onInputKeydown = (e) => {
   }
 }
 
-const choose = (hit) => {
-  collapseSearch()
-
+const resolveRoute = (hit) => {
   if (hit.type === 'item' || hit.type === 'barcode') {
-    router.push({
+    return {
       path: '/items',
       query: { focus: hit.id, q: hit.attr?.sku || hit.name }
-    })
-  } else if (hit.type === 'tag') {
-    router.push({ path: '/items', query: { tag: hit.name } })
-  } else if (hit.type === 'manufacturer') {
-    router.push({
+    }
+  }
+  if (hit.type === 'tag') {
+    return { path: '/items', query: { tag: hit.name } }
+  }
+  if (hit.type === 'manufacturer') {
+    return {
       path: '/manufacturers',
       query: { focus: hit.id, q: hit.name }
-    })
-  } else if (hit.type === 'cell') {
-    router.push({
+    }
+  }
+  if (hit.type === 'cell') {
+    return {
       path: '/topology',
       query: {
         ...(hit.attr?.zone_id ? { zone_id: hit.attr.zone_id } : {}),
         focus: hit.id,
         q: hit.name
       }
-    })
-  } else if (hit.type === 'container') {
-    router.push({
+    }
+  }
+  if (hit.type === 'container') {
+    return {
       path: '/containers',
       query: { focus: hit.id, q: hit.name }
-    })
+    }
+  }
+  return null
+}
+
+const choose = async (hit) => {
+  const target = resolveRoute(hit)
+  collapseSearch()
+  if (target) {
+    await router.push(target)
   }
 }
 

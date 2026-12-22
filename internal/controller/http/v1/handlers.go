@@ -63,7 +63,16 @@ func NewServiceHandler(router *chi.Mux,
 			r.Route("/cells", func(r chi.Router) {
 				r.Get("/", wrap.Data(h.listCells))
 				r.Get("/{id}", wrap.Data(h.getCellById))
+				r.Patch("/{id}", wrap.Data(h.updateCell))
+
+				r.Post("/generate", wrap.Data(h.generateCells))
+				r.Post("/batch-print", wrap.Data(h.batchPrintCellsByAxes))
+				r.Post("/batch-delete-axes", wrap.Data(h.batchDeleteCellsByAxes))
+				r.Post("/batch-delete", wrap.Data(h.batchDeleteCells))
 			})
+			r.Get("/topology/tree", wrap.Data(h.getTopologyTree))
+			r.Get("/topology/cells", wrap.Data(h.listTopologyCells))
+
 			r.Route("/containers", func(r chi.Router) {
 				r.Post("/", wrap.Data(h.createContainer))
 				r.Get("/{id}", wrap.Data(h.getContainerById))

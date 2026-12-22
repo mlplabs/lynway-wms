@@ -1,4 +1,4 @@
-import { ref, watch } from 'vue'
+import { ref, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useTableKeyboard } from './useTableKeyboard'
 
@@ -51,7 +51,7 @@ export function useMasterDetail({
     // Переход из глобального поиска (?focus=ID&q=...)
     watch(
         () => route.query.focus,
-        (focusId) => {
+        async (focusId) => {
             if (!focusId) return
             const targetId = Number(focusId) || focusId
             openDetail(targetId)
@@ -64,7 +64,11 @@ export function useMasterDetail({
                 }
             }
 
-            router.replace({ query: { ...route.query, focus: undefined, q: undefined } })
+            await nextTick()
+            const nextQuery = { ...route.query }
+            delete nextQuery.focus
+            delete nextQuery.q
+            router.replace({ query: nextQuery })
         },
         { immediate: true }
     )

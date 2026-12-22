@@ -16,6 +16,7 @@
           clearable
           style="width: 280px"
           :placeholder="t.manufacturers.searchPlaceholder"
+          @clear="filters.q = ''"
       />
     </template>
 

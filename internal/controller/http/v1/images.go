@@ -17,8 +17,9 @@ const maxUploadImageSize = 10 << 20 // 10 МБ
 // @Param id path int true "ID товара"
 // @Param file formData file true "Изображение (JPEG, PNG, WebP)"
 // @Success 201 {object} dto.ItemImageDTO
-// @Failure 400 {object} ErrorResponse
 // @Router /api/v1/items/{id}/images [post]
+
+// Failure 400 {object} ErrorResponse
 func (h *ServiceHandler) uploadItemImage(w http.ResponseWriter, r *http.Request) (any, error) {
 	itemID, err := getIdParam(r)
 	if err != nil || itemID <= 0 {
@@ -55,8 +56,9 @@ func (h *ServiceHandler) uploadItemImage(w http.ResponseWriter, r *http.Request)
 // @Param id path int true "ID товара"
 // @Param imageId path int true "ID изображения"
 // @Success 200 {file} binary
-// @Failure 404 {object} ErrorResponse
 // @Router /api/v1/items/{id}/images/{imageId}/file [get]
+
+// Failure 404 {object} ErrorResponse
 func (h *ServiceHandler) getItemImageFile(w http.ResponseWriter, r *http.Request) error {
 	itemID, err := getIdParam(r)
 	if err != nil {
@@ -89,8 +91,9 @@ func (h *ServiceHandler) getItemImageFile(w http.ResponseWriter, r *http.Request
 // @Param id path int true "ID товара"
 // @Param imageId path int true "ID изображения"
 // @Success 204
-// @Failure 404 {object} ErrorResponse
 // @Router /api/v1/items/{id}/images/{imageId} [delete]
+
+// Failure 404 {object} ErrorResponse
 func (h *ServiceHandler) deleteItemImage(w http.ResponseWriter, r *http.Request) error {
 	itemID, err := getIdParam(r)
 	if err != nil {

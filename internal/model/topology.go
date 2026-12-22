@@ -27,4 +27,7 @@ type Cell struct {
 	Number        int
 	NotAllowedIn  bool
 	NotAllowedOut bool
+	IsService     bool
+	IsSizeFree    bool
+	IsWeightFree  bool
 }

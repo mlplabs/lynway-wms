@@ -24,6 +24,9 @@ type Cell struct {
 	SectionID     int
 	Floor         int
 	Number        int
+	IsService     bool
+	IsSizeFree    bool
+	IsWeightFree  bool
 	NotAllowedIn  bool
 	NotAllowedOut bool
 }

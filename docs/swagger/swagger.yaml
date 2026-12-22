@@ -13,6 +13,87 @@ definitions:
         description: Версия агента (в разработке)
         type: string
     type: object
+  dto.AxisRange:
+    properties:
+      from:
+        minimum: 0
+        type: integer
+      parity:
+        description: '"all" | "even" | "odd"'
+        type: string
+      to:
+        minimum: 0
+        type: integer
+    type: object
+  dto.BatchDeleteCellsByAxesRequest:
+    properties:
+      axes:
+        $ref: '#/definitions/dto.CellAxes'
+      whs_id:
+        minimum: 1
+        type: integer
+      zone_id:
+        minimum: 1
+        type: integer
+    required:
+    - axes
+    - whs_id
+    - zone_id
+    type: object
+  dto.BatchDeleteCellsRequest:
+    properties:
+      cell_ids:
+        items:
+          type: integer
+        minItems: 1
+        type: array
+    required:
+    - cell_ids
+    type: object
+  dto.BatchDeleteCellsResponse:
+    properties:
+      deleted:
+        type: integer
+    type: object
+  dto.BatchPrintCellsByAxesRequest:
+    properties:
+      axes:
+        $ref: '#/definitions/dto.CellAxes'
+      printer_id:
+        minimum: 1
+        type: integer
+      whs_id:
+        minimum: 1
+        type: integer
+      zone_id:
+        minimum: 1
+        type: integer
+    required:
+    - axes
+    - printer_id
+    - whs_id
+    - zone_id
+    type: object
+  dto.BatchPrintCellsResponse:
+    properties:
+      cells_count:
+        type: integer
+      job_id:
+        type: integer
+    type: object
+  dto.CellAxes:
+    properties:
+      floor:
+        $ref: '#/definitions/dto.AxisRange'
+      number:
+        $ref: '#/definitions/dto.AxisRange'
+      passage:
+        $ref: '#/definitions/dto.AxisRange'
+      rack:
+        $ref: '#/definitions/dto.AxisRange'
+      section:
+        $ref: '#/definitions/dto.AxisRange'
+    type: object
   dto.CellDetailsResponse:
     properties:
       containers:
@@ -195,6 +276,47 @@ definitions:
     - EntityTypeIdProduct
     - EntityTypeIdContainer
     - EntityTypeIdTypeCell
+  dto.GenerateCellsRequest:
+    properties:
+      axes:
+        $ref: '#/definitions/dto.CellAxes'
+      is_size_free:
+        type: boolean
+      is_weight_free:
+        type: boolean
+      mode:
+        description: '"create_only" | "upsert" | "update_only"'
+        type: string
+      sz_height:
+        type: number
+      sz_length:
+        type: number
+      sz_volume:
+        type: number
+      sz_weight:
+        type: number
+      sz_width:
+        type: number
+      whs_id:
+        minimum: 1
+        type: integer
+      zone_id:
+        minimum: 1
+        type: integer
+    required:
+    - axes
+    - whs_id
+    - zone_id
+    type: object
+  dto.GenerateCellsResponse:
+    properties:
+      created:
+        type: integer
+      skipped:
+        type: integer
+      updated:
+        type: integer
+    type: object
   dto.GetPrintTaskResponse:
     properties:
       data:
@@ -236,8 +358,14 @@ definitions:
         type: string
       created_at:
         type: string
+      description:
+        type: string
       id:
         type: integer
+      images:
+        items:
+          $ref: '#/definitions/dto.ItemImageDTO'
+        type: array
       locations:
         items:
           $ref: '#/definitions/dto.ItemStockLocation'
@@ -259,6 +387,15 @@ definitions:
       updated_at:
         type: string
     type: object
+  dto.ItemImageDTO:
+    properties:
+      id:
+        type: integer
+      sort_order:
+        type: integer
+      url:
+        type: string
+    type: object
   dto.ItemResponse:
     properties:
       attributes:
@@ -268,6 +405,8 @@ definitions:
       barcode:
         type: string
       created_at:
+        type: string
+      description:
         type: string
       id:
         type: integer
@@ -298,6 +437,10 @@ definitions:
         type: string
       quantity:
         type: integer
+      whs_id:
+        type: integer
+      whs_name:
+        type: string
       zone_id:
         type: integer
       zone_name:
@@ -332,6 +475,17 @@ definitions:
       updated_at:
         type: string
     type: object
+  dto.ItemsListResponse:
+    properties:
+      has_more:
+        type: boolean
+      items:
+        items:
+          $ref: '#/definitions/dto.ItemResponse'
+        type: array
+      next_cursor:
+        type: string
+    type: object
   dto.LocationDTO:
     properties:
       cell_id:
@@ -364,6 +518,17 @@ definitions:
       id:
         type: integer
       name:
+        type: string
+    type: object
+  dto.ManufacturersListResponse:
+    properties:
+      has_more:
+        type: boolean
+      items:
+        items:
+          $ref: '#/definitions/dto.ManufacturerResponse'
+        type: array
+      next_cursor:
         type: string
     type: object
   dto.MoveContainerRequest:
@@ -445,11 +610,13 @@ definitions:
     - FOUND
     - CLONED
     - CREATED
+    - UPDATED
     type: string
     x-enum-varnames:
     - ActionFound
     - ActionCloned
     - ActionCreated
+    - ActionUpdated
   dto.ResolveItemRequest:
     properties:
       attributes:
@@ -517,6 +684,17 @@ definitions:
       type:
         $ref: '#/definitions/dto.ScanEntityType'
     type: object
+  dto.SearchHit:
+    properties:
+      attr:
+        type: object
+      id:
+        type: integer
+      name:
+        type: string
+      type:
+        type: string
+    type: object
   dto.StockItemEntry:
     properties:
       barcode:
@@ -546,6 +724,10 @@ definitions:
       carry_enabled:
         type: boolean
       connect_uri:
+        type: string
+      default_lang:
+        type: string
+      default_theme:
         type: string
       instance_name:
         type: string
@@ -591,6 +773,8 @@ definitions:
         type: array
       barcode:
         type: string
+      description:
+        type: string
       manufacturer_id:
         type: integer
       name:
@@ -623,6 +807,11 @@ definitions:
       name:
         type: string
       password:
+        type: string
+    type: object
+  dto.UpdateWarehouseRequest:
+    properties:
+      name:
         type: string
     type: object
   dto.User:
@@ -676,6 +865,17 @@ definitions:
         type: string
       user:
         $ref: '#/definitions/dto.LoginUserDTO'
+    type: object
+  github_com_mlplabs_lynway-wms_pkg_dto.MeResponse:
+    properties:
+      id:
+        type: integer
+      is_active:
+        type: boolean
+      login:
+        type: string
+      name:
+        type: string
     type: object
   wrapper.Data:
     properties:
@@ -748,10 +948,25 @@ paths:
       summary: Локальная авторизация пользователя
       tags:
       - auth
+  /api/v1/auth/me:
+    get:
+      responses:
+        "200":
+          description: профиль пользователя
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_mlplabs_lynway-wms_pkg_dto.MeResponse'
+              type: object
+      summary: возвращает профиль текущего пользователя
+      tags:
+      - auth
   /api/v1/cells:
     get:
-      description: возвращает рабочие ячейки зоны в порядке маршрута обхода (`passage_id,
-        rack_id, section_id, floor, number, name, id`)
+      description: возвращает рабочие ячейки зоны в порядке маршрута обхода (`section_id,
+        passage_id, rack_id, floor, number, name, id`)
       parameters:
       - description: идентификатор зоны
         in: query
@@ -792,6 +1007,94 @@ paths:
                   $ref: '#/definitions/dto.CellDetailsResponse'
               type: object
       summary: детальный просмотр содержимого ячейки (1 уровень вложенности)
+      tags:
+      - Topology
+  /api/v1/cells/batch-delete:
+    post:
+      parameters:
+      - description: список ID ячеек
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.BatchDeleteCellsRequest'
+      responses:
+        "200":
+          description: количество удалённых ячеек
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.BatchDeleteCellsResponse'
+              type: object
+      summary: массовое удаление ячеек по списку ID
+      tags:
+      - Topology
+  /api/v1/cells/batch-delete-axes:
+    post:
+      parameters:
+      - description: диапазон осей для удаления
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.BatchDeleteCellsByAxesRequest'
+      responses:
+        "200":
+          description: количество удалённых ячеек
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.BatchDeleteCellsResponse'
+              type: object
+      summary: массовое удаление ячеек по диапазону осей
+      tags:
+      - Topology
+  /api/v1/cells/batch-print:
+    post:
+      parameters:
+      - description: параметры печати
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.BatchPrintCellsByAxesRequest'
+      responses:
+        "200":
+          description: задание печати
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.BatchPrintCellsResponse'
+              type: object
+      summary: массовая печать этикеток ячеек по диапазону осей
+      tags:
+      - Topology
+  /api/v1/cells/generate:
+    post:
+      parameters:
+      - description: параметры генерации ячеек
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.GenerateCellsRequest'
+      responses:
+        "200":
+          description: результат генерации
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.GenerateCellsResponse'
+              type: object
+      summary: генерация или массовое обновление ячеек по диапазону осей
       tags:
       - Topology
   /api/v1/containers:
@@ -838,6 +1141,46 @@ paths:
       summary: детальный просмотр / рентген содержимого контейнера (1 уровень вложенности)
       tags:
       - Storage
+  /api/v1/items:
+    get:
+      parameters:
+      - description: количество записей (по умолчанию 50, макс 200)
+        in: query
+        name: limit
+        type: integer
+      - description: курсор пагинации
+        in: query
+        name: cursor
+        type: string
+      - description: поиск по названию, артикулу или штрихкоду
+        in: query
+        name: q
+        type: string
+      - description: фильтр по тегу
+        in: query
+        name: tag
+        type: string
+      - description: фильтр по производителю
+        in: query
+        name: manufacturer_id
+        type: integer
+      - description: только товары с остатком в зонах хранения
+        in: query
+        name: in_stock_only
+        type: boolean
+      responses:
+        "200":
+          description: список номенклатуры
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.ItemsListResponse'
+              type: object
+      summary: список номенклатуры (бесконечный скролл)
+      tags:
+      - Catalog
   /api/v1/items/{id}:
     get:
       parameters:
@@ -906,6 +1249,36 @@ paths:
       summary: возвращает карточку товара с остатками по локациям
       tags:
       - Catalog
+  /api/v1/items/barcodes/search:
+    get:
+      description: Глобальный поиск номенклатуры по штрихкоду и точному артикулу
+      parameters:
+      - description: поисковая строка
+        in: query
+        name: q
+        required: true
+        type: string
+      - description: количество результатов, по-умолчанию 10
+        in: query
+        name: l
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: результаты поиска
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.SearchHit'
+                  type: array
+              type: object
+      summary: Поиск номенклатуры по штрихкоду
+      tags:
+      - Catalog
   /api/v1/items/resolve:
     post:
       description: |-
@@ -930,6 +1303,36 @@ paths:
                   $ref: '#/definitions/dto.ResolveItemResponse'
               type: object
       summary: обновляет или создает новый элемент номенклатуры
+      tags:
+      - Catalog
+  /api/v1/items/search:
+    get:
+      description: Глобальный поиск номенклатуры по названию, артикулу и описанию
+      parameters:
+      - description: поисковая строка
+        in: query
+        name: q
+        required: true
+        type: string
+      - description: количество результатов, по-умолчанию 10
+        in: query
+        name: l
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: результаты поиска
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.SearchHit'
+                  type: array
+              type: object
+      summary: Поиск номенклатуры
       tags:
       - Catalog
   /api/v1/items/suggest:
@@ -959,6 +1362,91 @@ paths:
                   type: array
               type: object
       summary: поиск номенклатуры для автокомплита
+      tags:
+      - Catalog
+  /api/v1/items/tags/search:
+    get:
+      description: Глобальный поиск по тегам номенклатуры
+      parameters:
+      - description: поисковая строка
+        in: query
+        name: q
+        required: true
+        type: string
+      - description: количество результатов, по-умолчанию 10
+        in: query
+        name: l
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: результаты поиска
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.SearchHit'
+                  type: array
+              type: object
+      summary: Поиск тегов номенклатуры
+      tags:
+      - Catalog
+  /api/v1/items/tags/suggest:
+    get:
+      description: возвращает уникальные теги из существующей номенклатуры
+      parameters:
+      - description: поисковая строка
+        in: query
+        name: q
+        type: string
+      - description: количество результатов, по-умолчанию 20
+        in: query
+        name: l
+        type: integer
+      responses:
+        "200":
+          description: список тегов
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  items:
+                    type: string
+                  type: array
+              type: object
+      summary: поиск тегов для автокомплита
+      tags:
+      - Catalog
+  /api/v1/manufacturers:
+    get:
+      parameters:
+      - description: количество записей (по умолчанию 50, макс 200)
+        in: query
+        name: limit
+        type: integer
+      - description: курсор пагинации
+        in: query
+        name: cursor
+        type: string
+      - description: поиск по названию
+        in: query
+        name: q
+        type: string
+      responses:
+        "200":
+          description: список производителей
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.ManufacturersListResponse'
+              type: object
+      summary: список производителей (бесконечный скролл)
       tags:
       - Catalog
   /api/v1/manufacturers/{id}:
@@ -1032,6 +1520,36 @@ paths:
                   $ref: '#/definitions/dto.ResolveManufacturerResponse'
               type: object
       summary: обновляет или создает новый элемент производителя
+      tags:
+      - Catalog
+  /api/v1/manufacturers/search:
+    get:
+      description: Глобальный поиск производителей по наименованию
+      parameters:
+      - description: поисковая строка
+        in: query
+        name: q
+        required: true
+        type: string
+      - description: количество результатов, по-умолчанию 10
+        in: query
+        name: l
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: результаты поиска
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.SearchHit'
+                  type: array
+              type: object
+      summary: Поиск производителей
       tags:
       - Catalog
   /api/v1/manufacturers/suggest:
@@ -1349,6 +1867,36 @@ paths:
       summary: приемка товара в зону, ячейку или контейнер
       tags:
       - Storage
+  /api/v1/storage/search:
+    get:
+      description: Глобальный поиск по ячейкам и контейнерам склада
+      parameters:
+      - description: поисковая строка
+        in: query
+        name: q
+        required: true
+        type: string
+      - description: количество результатов, по-умолчанию 10
+        in: query
+        name: l
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: результаты поиска
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.SearchHit'
+                  type: array
+              type: object
+      summary: Поиск по складу
+      tags:
+      - Storage
   /api/v1/system/connect-qr:
     get:
       description: Генерирует PNG-изображение QR-кода со строкой подключения `wms://connect?url=...&name=...&aud=...`.
@@ -1464,6 +2012,33 @@ paths:
                   type: array
               type: object
       summary: список складов
+      tags:
+      - Topology
+  /api/v1/warehouses/{id}:
+    patch:
+      parameters:
+      - description: идентификатор склада
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: данные склада
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateWarehouseRequest'
+      responses:
+        "200":
+          description: обновленный склад
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.WarehouseResponse'
+              type: object
+      summary: обновляет данные (название) склада
       tags:
       - Topology
   /api/v1/zones:

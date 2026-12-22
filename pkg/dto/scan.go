@@ -85,6 +85,18 @@ type CellDetailsResponse struct {
 	ZoneID        int                    `json:"zone_id"`
 	ZoneName      string                 `json:"zone_name"`
 	ZoneType      string                 `json:"zone_type"`
+	PassageID     int                    `json:"passage_id"`
+	RackID        int                    `json:"rack_id"`
+	SectionID     int                    `json:"section_id"`
+	Floor         int                    `json:"floor"`
+	Number        int                    `json:"number"`
+	SzLength      int                    `json:"sz_length"`
+	SzWidth       int                    `json:"sz_width"`
+	SzHeight      int                    `json:"sz_height"`
+	SzVolume      float64                `json:"sz_volume"`
+	SzWeight      float64                `json:"sz_weight"`
+	IsSizeFree    bool                   `json:"is_size_free"`
+	IsWeightFree  bool                   `json:"is_weight_free"`
 	NotAllowedIn  bool                   `json:"not_allowed_in"`
 	NotAllowedOut bool                   `json:"not_allowed_out"`
 	IsService     bool                   `json:"is_service"`

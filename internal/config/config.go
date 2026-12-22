@@ -10,11 +10,12 @@ import (
 
 type (
 	Config struct {
-		InstanceName string `env:"INSTANCE_NAME" envDefault:""`
-		PublicURL    string `env:"PUBLIC_URL" envDefault:""`
-		DefaultLang  string `env:"DEFAULT_LANG" envDefault:"en"`
-		DefaultTheme string `env:"DEFAULT_THEME" envDefault:"light"`
-		HTTP         `envPrefix:"HTTP_"`
+		InstanceName     string `env:"INSTANCE_NAME" envDefault:""`
+		PublicURL        string `env:"PUBLIC_URL" envDefault:""`
+		DefaultLang      string `env:"DEFAULT_LANG" envDefault:"en"`
+		DefaultTheme     string `env:"DEFAULT_THEME" envDefault:"light"`
+		CellNameTemplate string `env:"CELL_NAME_TEMPLATE" envDefault:"%02d-%02d-%02d-%02d-%02d"`
+		HTTP             `envPrefix:"HTTP_"`
 		Log
 		PgDb    `envPrefix:"DB_"`
 		Auth    `envPrefix:"AUTH_"`

@@ -7,6 +7,7 @@ import (
 
 	"github.com/mlplabs/lynway-wms/internal/model"
 	"github.com/mlplabs/lynway-wms/internal/repository/dbo"
+	"github.com/mlplabs/lynway-wms/pkg/dto"
 )
 
 type DbTx interface {
@@ -85,6 +86,19 @@ type PgRepository interface {
 	GetItemImage(ctx context.Context, itemID, imageID int) (model.ItemImage, error)
 	AddItemImage(ctx context.Context, itemID int, filePath, mimeType string) (model.ItemImage, error)
 	DeleteItemImage(ctx context.Context, itemID, imageID int) (string, error)
+
+	UpsertGeneratedCells(
+		ctx context.Context,
+		p model.GenerateCellsParams,
+		coords []model.CellCoord,
+		userID *int,
+	) (model.GenerateCellsResult, error)
+	FindCellIDsByAxes(ctx context.Context, zoneID int, axes model.CellAxes) ([]int, error)
+	DeleteEmptyCells(ctx context.Context, cellIDs []int) (int, error)
+	UpdateCell(ctx context.Context, id int, req dto.UpdateCellRequest, updatedBy *int) (*dbo.Cell, error)
+
+	GetWarehouseTopologyTree(ctx context.Context, warehouseID, zoneID int) ([]model.ZoneTreeSummary, error)
+	ListCellsFiltered(ctx context.Context, f model.ListCellsFilter) ([]dbo.Cell, error)
 }
 
 type pgRepository struct {
