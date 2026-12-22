@@ -3,7 +3,8 @@
     "workstation": "Рабочее место (принтеры)",
     "themeLight": "Светлая тема",
     "themeDark": "Тёмная тема",
-    "logout": "Выйти"
+    "logout": "Выйти",
+    "connectApp": "Подключение приложения"
   },
   "workstation": {
     "title": "Настройка рабочего места",

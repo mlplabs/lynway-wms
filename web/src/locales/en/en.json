@@ -3,7 +3,8 @@
     "workstation": "Workstation (printers)",
     "themeLight": "Light theme",
     "themeDark": "Dark theme",
-    "logout": "Log out"
+    "logout": "Log out",
+    "connectApp": "Connect app"
   },
   "workstation": {
     "title": "Workstation Setup",

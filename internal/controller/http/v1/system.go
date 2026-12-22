@@ -1,6 +1,8 @@
 package v1
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -11,6 +13,8 @@ import (
 	"github.com/mlplabs/lynway-wms/pkg/dto"
 	"rsc.io/qr"
 )
+
+const secretSalt = "salt_qr"
 
 // getSystemInfo godoc
 //
@@ -100,15 +104,26 @@ func buildConnectURI(r *http.Request, publicURL, instanceName, audience string) 
 		baseURL = scheme + "://" + host
 	}
 
+	// Очищаем пробелы у параметров, чтобы хэш совпадал с клиентом
+	cleanName := strings.TrimSpace(instanceName)
+	cleanAud := strings.TrimSpace(audience)
+
+	// Считаем хэш от всех полей (даже если name или aud пустые)
+	raw := fmt.Sprintf("%s|%s|%s|%s", baseURL, cleanName, cleanAud, secretSalt)
+	hash := sha256.Sum256([]byte(raw))
+	sig := hex.EncodeToString(hash[:])[:8]
+
 	q := url.Values{}
+	q.Set("sig", sig)
+
 	q.Set("url", baseURL)
 
-	if instanceName != "" {
-		q.Set("name", instanceName)
+	if cleanName != "" {
+		q.Set("name", cleanName)
 	}
 
-	if audience != "" {
-		q.Set("aud", audience)
+	if cleanAud != "" {
+		q.Set("aud", cleanAud)
 	}
 
 	return "wms://connect?" + q.Encode()
