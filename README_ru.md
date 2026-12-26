@@ -10,7 +10,9 @@
 
 Платные редакции — **Business** и **Cloud** — разрабатываются в приватном репозитории и не публикуются на GitHub.
 
-* **Swagger UI:** http://localhost:8888/api/v1/docs/index.html
+* **Web UI:** http://localhost:8128/
+* **Swagger UI:** http://localhost:8128/api/v1/docs/index.html
+* **Документация:** https://docs.lynway.org
 
 ---
 
@@ -29,13 +31,31 @@
 
 1. Клонируйте репозиторий и поднимите базу данных в Docker:
    ```bash
-   sudo docker compose up -d
+   docker compose up -d
    ```
-2. Запустите сервис (при первом старте БД инициализируется автоматически):
+   Если Docker требует права root, используйте `sudo docker compose up -d`.
+
+2. Создайте файл `.env` в корне репозитория:
+   ```env
+   DB_HOST=localhost
+   DB_PORT=5001
+   DB_USERNAME=wms_user
+   DB_PASSWORD=wms_pass
+   DB_NAME=wms_db
+   ```
+
+3. Запустите сервис (при первом старте таблицы и начальные данные создаются автоматически):
    ```bash
    make run
+   # или: go run ./cmd/lynway-wms
    ```
    Учетная запись администратора по умолчанию: `admin` / `admin`.
+
+После запуска:
+
+* **Web UI:** http://localhost:8128/
+* **Swagger UI:** http://localhost:8128/api/v1/docs/index.html
+* **Проверка состояния:** http://localhost:8128/health
 
 ---
 
@@ -59,12 +79,11 @@
 
 ## 🗺 Статус разработки (v1.0-alpha)
 
-* [x] Проектирование архитектуры БД
-* [x] Автоматическое создание БД, встроенные миграции
+* [x] Автоматическое создание БД, встроенные миграции (`golang-migrate`) и начальные данные
 * [x] Движок складских проводок (`storage`) и проверка запретов зон/ячеек
 * [x] Математика тар (`containers`: вложение, извлечение, инспекция до товаров)
 * [x] Сервис номенклатуры («Find, Clone or Create» + `pg_trgm`)
-* [ ] REST API для Android-клиента, Vue 3 SPA и CUPS Print Agent
+* [ ] Стабилизировать REST API и завершить сценарии Android / Web UI / CUPS Print Agent
 
 
 ## Поддержать проект
