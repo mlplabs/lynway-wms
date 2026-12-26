@@ -33,5 +33,8 @@ export const catalogApi = {
         return api.post(`/items/${itemId}/images`, fd)
     },
     deleteImage: (itemId, imageId) => api.delete(`/items/${itemId}/images/${imageId}`),
-    getImageFileUrl: (itemId, imageId) => `/api/v1/items/${itemId}/images/${imageId}/file`
+    getImageFileUrl: (itemId, imageId) => `/api/v1/items/${itemId}/images/${imageId}/file`,
+
+    deleteItem: (id) => api.delete(`/items/${id}`),
+    deleteManufacturer: (id) => api.delete(`/manufacturers/${id}`),
 }

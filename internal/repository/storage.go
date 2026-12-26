@@ -79,9 +79,11 @@ func (r *pgRepository) StorageSearch(ctx context.Context, query string, limit in
 	for rows.Next() {
 		var h model.SearchHit
 		var exact, prefix bool
+
 		if err := rows.Scan(&h.ID, &h.Type, &h.Name, &h.Attr, &exact, &prefix); err != nil {
 			return nil, err
 		}
+
 		hits = append(hits, h)
 	}
 	return hits, rows.Err()

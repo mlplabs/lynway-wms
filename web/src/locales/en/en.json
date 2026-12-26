@@ -18,6 +18,7 @@
   "common": {
     "save": "Save",
     "cancel": "Cancel",
+    "confirmDelete": "Delete this record?",
     "inDevelopment": "Section in development"
   },
   "manufacturers": {

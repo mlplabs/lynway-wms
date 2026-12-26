@@ -2,12 +2,6 @@ package model
 
 type ScanEntityType string
 
-const (
-	ScanEntityItem      ScanEntityType = "ITEM"
-	ScanEntityCell      ScanEntityType = "CELL"
-	ScanEntityContainer ScanEntityType = "CONTAINER"
-)
-
 // StockItemEntry товар на остатках (в ячейке или контейнере)
 type StockItemEntry struct {
 	ItemID           int     `json:"item_id"`

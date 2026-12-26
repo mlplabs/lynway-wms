@@ -372,6 +372,30 @@ func (s *Service) UpdateItem(ctx context.Context, id int, in *model.UpdateItemRe
 	return updated, nil
 }
 
+func (s *Service) DeleteManufacturer(ctx context.Context, id int) error {
+	if id <= 0 {
+		return repository.ErrNotFound
+	}
+	return s.whs.DeleteManufacturer(ctx, id)
+}
+
+func (s *Service) DeleteItem(ctx context.Context, id int) error {
+	if id <= 0 {
+		return repository.ErrNotFound
+	}
+
+	imageIDs, err := s.whs.DeleteItem(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	for _, imageID := range imageIDs {
+		s.DeleteItemImage(ctx, id, imageID)
+	}
+
+	return nil
+}
+
 // --- Helpers ---
 
 func normalizeNullStr(s *string) *string {

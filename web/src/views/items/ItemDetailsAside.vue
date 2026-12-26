@@ -44,7 +44,7 @@
               <n-form-item :label="t.items.fieldSku">
                 <n-input v-model:value="form.sku" class="mono" />
               </n-form-item>
-              <n-form-item label="Barcode">
+              <n-form-item :label="t.items.fieldBarcode">
                 <n-input v-model:value="form.barcode" class="mono" />
               </n-form-item>
             </div>
@@ -142,6 +142,21 @@
     </n-spin>
 
     <div class="aside-foot">
+      <n-popconfirm
+          v-if="itemId"
+          :positive-text="t.common.delete"
+          :negative-text="t.common.cancel"
+          @positive-click="handleDelete"
+      >
+        <template #trigger>
+          <n-button size="small" type="error" secondary :loading="deleting" style="margin-right: auto">
+            <template #icon><n-icon><TrashOutline /></n-icon></template>
+            {{ t.common.delete }}
+          </n-button>
+        </template>
+        {{ t.common.confirmDelete }}
+      </n-popconfirm>
+
       <n-button size="small" @click="$emit('close')">{{ t.common.cancel }}</n-button>
       <n-button
           size="small"
@@ -153,16 +168,17 @@
         {{ t.common.save }}
       </n-button>
     </div>
+
   </aside>
 </template>
 
 <script setup>
 import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import {
-  NButton, NIcon, NSpin, NTabs, NTabPane, NForm, NFormItem,
+  NPopconfirm, NButton, NIcon, NSpin, NTabs, NTabPane, NForm, NFormItem,
   NInput, NAutoComplete, NDynamicTags, NImageGroup, useMessage
 } from 'naive-ui'
-import { CloseOutline } from '@vicons/ionicons5'
+import { CloseOutline, TrashOutline } from '@vicons/ionicons5'
 import { catalogApi } from '@/api/catalog'
 import { useI18n } from '@/composables/useI18n'
 import AuthImage from '@/components/common/AuthImage.vue'
@@ -171,7 +187,22 @@ const props = defineProps({
   itemId: [Number, String, null],
   initialManufacturers: Array
 })
-const emit = defineEmits(['close', 'saved'])
+
+const deleting = ref(false)
+const handleDelete = async () => {
+  if (!props.itemId) return
+  deleting.value = true
+  try {
+    await catalogApi.deleteItem(props.itemId)
+    emit('deleted', props.itemId)
+  } catch (err) {
+    message.error(t.value.errors?.[err.code] || err.message)
+  } finally {
+    deleting.value = false
+  }
+}
+
+const emit = defineEmits(['close', 'saved', 'deleted'])
 
 const { t } = useI18n()
 const message = useMessage()

@@ -1,29 +1,21 @@
 package model
 
+// ZoneType тип зоны
 type ZoneType string
 
-const (
-	// ZoneTypeDispatch тип зоны Отгрузка
-	ZoneTypeDispatch ZoneType = "DISPATCH"
-	// ZoneTypeStorage тип зоны Хранение
-	ZoneTypeStorage ZoneType = "STORAGE"
-	// ZoneTypeReceiving тип зоны Приемка
-	ZoneTypeReceiving ZoneType = "RECEIVING"
-)
-
-type LoginUserRequest struct {
-	Email    string
-	Password string
-}
+//type LoginUserRequest struct {
+//	Email    string
+//	Password string
+//}
 
 //type LoginUserResponse struct {
 //	AccessToken  string
 //	RefreshToken string
 //}
 
-type RefreshUserRequest struct {
-	RefreshToken string
-}
+//type RefreshUserRequest struct {
+//	RefreshToken string
+//}
 
 //type RefreshUserResponse struct {
 //	AccessToken  string

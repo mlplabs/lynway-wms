@@ -17,7 +17,7 @@ const docTemplate = `{
     "paths": {
         "/api/v1/auth/login": {
             "post": {
-                "description": "Выполняет вход по логину/табельному номеру (и паролю, если require_password=true) в режиме auth.mode=local и возвращает JWT-токен.",
+                "description": "Проверяет учетные данные (и пароль, если require_password=true) и возвращает JWT-токен. Проверка выполняется на стороне сервера.",
                 "consumes": [
                     "application/json"
                 ],
@@ -27,7 +27,7 @@ const docTemplate = `{
                 "tags": [
                     "auth"
                 ],
-                "summary": "Локальная авторизация пользователя",
+                "summary": "Авторизация пользователя",
                 "parameters": [
                     {
                         "description": "Учетные данные пользователя",
@@ -52,7 +52,7 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Некорректный запрос или локальный вход отключен",
+                        "description": "Некорректный запрос или авторизация отключена",
                         "schema": {
                             "type": "object",
                             "properties": {
@@ -91,6 +91,25 @@ const docTemplate = `{
                     },
                     "403": {
                         "description": "Учетная запись заблокирована",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string"
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "501": {
+                        "description": "Внешняя авторизация не реализована",
                         "schema": {
                             "type": "object",
                             "properties": {
@@ -371,6 +390,50 @@ const docTemplate = `{
                         }
                     }
                 }
+            },
+            "patch": {
+                "tags": [
+                    "Topology"
+                ],
+                "summary": "обновление параметров и названия ячейки",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID ячейки",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "параметры ячейки",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UpdateCellRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "обновлённая ячейка",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.CellResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
             }
         },
         "/api/v1/containers": {
@@ -451,8 +514,9 @@ const docTemplate = `{
         },
         "/api/v1/items": {
             "get": {
+                "description": "используется в Web клиенте",
                 "tags": [
-                    "Catalog"
+                    "Catalog (Web)"
                 ],
                 "summary": "список номенклатуры (бесконечный скролл)",
                 "parameters": [
@@ -911,6 +975,128 @@ const docTemplate = `{
                                     }
                                 }
                             ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/items/{id}/images": {
+            "post": {
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "items"
+                ],
+                "summary": "Загрузить фото товара (максимум 5)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID товара",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Изображение (JPEG, PNG, WebP)",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ItemImageDTO"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/errors.ResponseError"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/items/{id}/images/{imageId}": {
+            "delete": {
+                "tags": [
+                    "items"
+                ],
+                "summary": "Удалить фото товара",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID товара",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "ID изображения",
+                        "name": "imageId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/errors.ResponseError"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/items/{id}/images/{imageId}/file": {
+            "get": {
+                "produces": [
+                    "image/jpeg",
+                    "image/png",
+                    "image/webp"
+                ],
+                "tags": [
+                    "items"
+                ],
+                "summary": "Получить файл изображения товара",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID товара",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "ID изображения",
+                        "name": "imageId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/errors.ResponseError"
                         }
                     }
                 }
@@ -1747,7 +1933,7 @@ const docTemplate = `{
         },
         "/api/v1/system/info": {
             "get": {
-                "description": "Возвращает версию API, текущий режим авторизации (none, local, external) и необходимость ввода пароля при входе.",
+                "description": "Возвращает версию API, включена ли авторизация и требуется ли пароль при входе.",
                 "produces": [
                     "application/json"
                 ],
@@ -1765,6 +1951,114 @@ const docTemplate = `{
                                     "$ref": "#/definitions/dto.SystemInfoResponse"
                                 }
                             }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/topology/cells": {
+            "get": {
+                "description": "возвращает ячейки по warehouse_id / zone_id с опциональными фильтрами section_id, passage_id и строкой поиска q",
+                "tags": [
+                    "Topology"
+                ],
+                "summary": "список ячеек по фильтрам топологии",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "идентификатор склада",
+                        "name": "warehouse_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "идентификатор зоны",
+                        "name": "zone_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "фильтр по секции",
+                        "name": "section_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "фильтр по проезду",
+                        "name": "passage_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "поиск по коду ячейки",
+                        "name": "q",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "список ячеек",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.CellResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/topology/tree": {
+            "get": {
+                "description": "возвращает свёрнутую статистику ячеек по секциям и проездам для выбранного склада",
+                "tags": [
+                    "Topology"
+                ],
+                "summary": "дерево топологии склада (Зона -\u003e Секция -\u003e Проезд)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "идентификатор склада",
+                        "name": "warehouse_id",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "опциональный фильтр по зоне",
+                        "name": "zone_id",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "дерево топологии склада",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.WarehouseTreeResponse"
+                                        }
+                                    }
+                                }
+                            ]
                         }
                     }
                 }
@@ -2151,10 +2445,19 @@ const docTemplate = `{
                         "$ref": "#/definitions/dto.NestedContainerEntry"
                     }
                 },
+                "floor": {
+                    "type": "integer"
+                },
                 "id": {
                     "type": "integer"
                 },
                 "is_service": {
+                    "type": "boolean"
+                },
+                "is_size_free": {
+                    "type": "boolean"
+                },
+                "is_weight_free": {
                     "type": "boolean"
                 },
                 "items": {
@@ -2171,6 +2474,33 @@ const docTemplate = `{
                 },
                 "not_allowed_out": {
                     "type": "boolean"
+                },
+                "number": {
+                    "type": "integer"
+                },
+                "passage_id": {
+                    "type": "integer"
+                },
+                "rack_id": {
+                    "type": "integer"
+                },
+                "section_id": {
+                    "type": "integer"
+                },
+                "sz_height": {
+                    "type": "integer"
+                },
+                "sz_length": {
+                    "type": "integer"
+                },
+                "sz_volume": {
+                    "type": "number"
+                },
+                "sz_weight": {
+                    "type": "number"
+                },
+                "sz_width": {
+                    "type": "integer"
                 },
                 "whs_id": {
                     "type": "integer"
@@ -2198,6 +2528,15 @@ const docTemplate = `{
                 "id": {
                     "type": "integer"
                 },
+                "is_service": {
+                    "type": "boolean"
+                },
+                "is_size_free": {
+                    "type": "boolean"
+                },
+                "is_weight_free": {
+                    "type": "boolean"
+                },
                 "name": {
                     "type": "string"
                 },
@@ -2217,6 +2556,21 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "section_id": {
+                    "type": "integer"
+                },
+                "sz_height": {
+                    "type": "integer"
+                },
+                "sz_length": {
+                    "type": "integer"
+                },
+                "sz_volume": {
+                    "type": "number"
+                },
+                "sz_weight": {
+                    "type": "number"
+                },
+                "sz_width": {
                     "type": "integer"
                 },
                 "whs_id": {
@@ -2751,10 +3105,12 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "id": {
+                    "description": "ID пользователя",
                     "type": "integer",
                     "example": 4
                 },
                 "name": {
+                    "description": "Имя пользователя",
                     "type": "string",
                     "example": "Иван Сборщик"
                 }
@@ -2860,6 +3216,23 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "type": {
+                    "type": "integer"
+                }
+            }
+        },
+        "dto.PassageSummary": {
+            "type": "object",
+            "properties": {
+                "blocked_count": {
+                    "type": "integer"
+                },
+                "cells_count": {
+                    "type": "integer"
+                },
+                "passage_id": {
+                    "type": "integer"
+                },
+                "service_count": {
                     "type": "integer"
                 }
             }
@@ -3046,6 +3419,26 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.SectionSummary": {
+            "type": "object",
+            "properties": {
+                "blocked_count": {
+                    "type": "integer"
+                },
+                "cells_count": {
+                    "type": "integer"
+                },
+                "passages": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PassageSummary"
+                    }
+                },
+                "section_id": {
+                    "type": "integer"
+                }
+            }
+        },
         "dto.StockItemEntry": {
             "type": "object",
             "properties": {
@@ -3083,8 +3476,8 @@ const docTemplate = `{
                 "audience": {
                     "type": "string"
                 },
-                "auth_mode": {
-                    "type": "string"
+                "auth_enabled": {
+                    "type": "boolean"
                 },
                 "carry_enabled": {
                     "type": "boolean"
@@ -3144,6 +3537,44 @@ const docTemplate = `{
                 },
                 "to": {
                     "$ref": "#/definitions/dto.LocationDTO"
+                }
+            }
+        },
+        "dto.UpdateCellRequest": {
+            "type": "object",
+            "properties": {
+                "is_service": {
+                    "type": "boolean"
+                },
+                "is_size_free": {
+                    "type": "boolean"
+                },
+                "is_weight_free": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "not_allowed_in": {
+                    "type": "boolean"
+                },
+                "not_allowed_out": {
+                    "type": "boolean"
+                },
+                "sz_height": {
+                    "type": "integer"
+                },
+                "sz_length": {
+                    "type": "integer"
+                },
+                "sz_volume": {
+                    "type": "number"
+                },
+                "sz_weight": {
+                    "type": "number"
+                },
+                "sz_width": {
+                    "type": "integer"
                 }
             }
         },
@@ -3251,6 +3682,20 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.WarehouseTreeResponse": {
+            "type": "object",
+            "properties": {
+                "warehouse_id": {
+                    "type": "integer"
+                },
+                "zones": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ZoneTreeSummary"
+                    }
+                }
+            }
+        },
         "dto.ZoneResponse": {
             "type": "object",
             "properties": {
@@ -3277,14 +3722,72 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.ZoneTreeSummary": {
+            "type": "object",
+            "properties": {
+                "allow_carry": {
+                    "type": "boolean"
+                },
+                "blocked_count": {
+                    "type": "integer"
+                },
+                "cells_count": {
+                    "type": "integer"
+                },
+                "is_system": {
+                    "type": "boolean"
+                },
+                "sections": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.SectionSummary"
+                    }
+                },
+                "zone_id": {
+                    "type": "integer"
+                },
+                "zone_name": {
+                    "type": "string"
+                },
+                "zone_type": {
+                    "type": "string"
+                }
+            }
+        },
+        "errors.Response": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "data": {},
+                "message": {
+                    "type": "string"
+                },
+                "service": {
+                    "description": "Need for understanding to get name service with error",
+                    "type": "string"
+                }
+            }
+        },
+        "errors.ResponseError": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "$ref": "#/definitions/errors.Response"
+                }
+            }
+        },
         "github_com_mlplabs_lynway-wms_pkg_dto.LoginRequest": {
             "type": "object",
             "properties": {
                 "login": {
+                    "description": "Логин",
                     "type": "string",
                     "example": "picker_04"
                 },
                 "password": {
+                    "description": "Пароль",
                     "type": "string",
                     "example": "secret123"
                 }
@@ -3294,11 +3797,17 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "token": {
+                    "description": "Токен",
                     "type": "string",
                     "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
                 },
                 "user": {
-                    "$ref": "#/definitions/dto.LoginUserDTO"
+                    "description": "Данные пользователя",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.LoginUserDTO"
+                        }
+                    ]
                 }
             }
         },
@@ -3306,15 +3815,18 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "id": {
+                    "description": "ID пользователя",
                     "type": "integer"
                 },
                 "is_active": {
                     "type": "boolean"
                 },
                 "login": {
+                    "description": "Логин",
                     "type": "string"
                 },
                 "name": {
+                    "description": "Имя пользователя",
                     "type": "string"
                 }
             }

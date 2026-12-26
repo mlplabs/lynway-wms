@@ -57,7 +57,12 @@
       >
         <div style="display: flex; align-items: center; gap: 8px; min-width: 0">
           <span class="type-pill mono">{{ t.search.types[hit.type] || hit.type }}</span>
-          <span class="row-title">{{ hit.name }}</span>
+          <n-tooltip placement="left" :delay="400">
+            <template #trigger>
+              <span class="row-title">{{ hit.name }}</span>
+            </template>
+            {{ hit.name }}
+          </n-tooltip>
         </div>
         <span class="row-meta mono">{{ formatMeta(hit) }}</span>
       </div>
@@ -69,7 +74,7 @@
 <script setup>
 import { ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
-import { NPopover, NInput, NIcon } from 'naive-ui'
+import { NTooltip, NPopover, NInput, NIcon } from 'naive-ui'
 import { SearchOutline } from '@vicons/ionicons5'
 import { api } from '@/api/client'
 import { useI18n } from '@/composables/useI18n'

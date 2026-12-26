@@ -53,9 +53,9 @@ func (r *pgRepository) GetUsers(ctx context.Context) ([]dbo.User, error) {
 
 func (r *pgRepository) CreateUser(ctx context.Context, p *dbo.CreateUserParams) (int, error) {
 	var res int
-	query := `INSERT INTO users (login, name, password_hash, is_active, created_by) VALUES ($1, $2, $3, $4, $5) RETURNING id`
+	query := `INSERT INTO users (login, name, password_hash, external_sub, is_active, created_by) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`
 
-	err := r.conn.QueryRowContext(ctx, query, p.Login, p.Name, p.PasswordHash, p.IsActive, p.CreatedBy).Scan(&res)
+	err := r.conn.QueryRowContext(ctx, query, p.Login, p.Name, p.PasswordHash, p.ExternalSub, p.IsActive, p.CreatedBy).Scan(&res)
 	if err != nil {
 		return 0, fmt.Errorf("failed to create user: %w", err)
 	}

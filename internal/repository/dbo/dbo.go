@@ -100,6 +100,7 @@ type CreateUserParams struct {
 	Login        string
 	Name         string
 	PasswordHash *string
+	ExternalSub  *string
 	IsActive     bool
 	CreatedBy    *int
 }
@@ -118,3 +119,15 @@ type CreateContainerParams struct {
 	Type      int
 	CreatedBy *int
 }
+
+//type BalanceFilter struct {
+//	Query       string
+//	WarehouseID *int
+//	ZoneID      *int
+//	CellID      *int
+//	ContainerID *int
+//	ItemID      *int
+//	RowType     string // "" | "item" | "empty_container"
+//	Cursor      string // формат: "whs:zone:cell:cnt:itm"
+//	Limit       int
+//}

@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/mlplabs/lynway-wms/internal/model"
-	"github.com/mlplabs/lynway-wms/internal/repository/dbo"
 )
 
 func (r *pgRepository) GetWarehouseTopologyTree(ctx context.Context, warehouseID, zoneID int) ([]model.ZoneTreeSummary, error) {
@@ -101,7 +100,7 @@ func (r *pgRepository) GetWarehouseTopologyTree(ctx context.Context, warehouseID
 	return zones, nil
 }
 
-func (r *pgRepository) ListCellsFiltered(ctx context.Context, f model.ListCellsFilter) ([]dbo.Cell, error) {
+func (r *pgRepository) ListCellsFiltered(ctx context.Context, f model.ListCellsFilter) ([]model.Cell, error) {
 	rows, err := r.conn.QueryContext(ctx, `
 		SELECT 
 			id, name, whs_id, zone_id,
@@ -137,9 +136,10 @@ func (r *pgRepository) ListCellsFiltered(ctx context.Context, f model.ListCellsF
 	}
 	defer rows.Close()
 
-	res := make([]dbo.Cell, 0)
+	res := make([]model.Cell, 0)
 	for rows.Next() {
-		var c dbo.Cell
+		var c model.Cell
+
 		var SzLength, SzWidth, SzHeight, SzVolume, SzWeight float64 // пока их нет
 		if err := rows.Scan(
 			&c.ID, &c.Name, &c.WhsID, &c.ZoneID,
@@ -150,7 +150,9 @@ func (r *pgRepository) ListCellsFiltered(ctx context.Context, f model.ListCellsF
 		); err != nil {
 			return nil, fmt.Errorf("scan cell: %w", err)
 		}
+
 		res = append(res, c)
 	}
+
 	return res, rows.Err()
 }

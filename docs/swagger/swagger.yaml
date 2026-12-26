@@ -100,9 +100,15 @@ definitions:
         items:
           $ref: '#/definitions/dto.NestedContainerEntry'
         type: array
+      floor:
+        type: integer
       id:
         type: integer
       is_service:
+        type: boolean
+      is_size_free:
+        type: boolean
+      is_weight_free:
         type: boolean
       items:
         items:
@@ -114,6 +120,24 @@ definitions:
         type: boolean
       not_allowed_out:
         type: boolean
+      number:
+        type: integer
+      passage_id:
+        type: integer
+      rack_id:
+        type: integer
+      section_id:
+        type: integer
+      sz_height:
+        type: integer
+      sz_length:
+        type: integer
+      sz_volume:
+        type: number
+      sz_weight:
+        type: number
+      sz_width:
+        type: integer
       whs_id:
         type: integer
       whs_name:
@@ -131,6 +155,12 @@ definitions:
         type: integer
       id:
         type: integer
+      is_service:
+        type: boolean
+      is_size_free:
+        type: boolean
+      is_weight_free:
+        type: boolean
       name:
         type: string
       not_allowed_in:
@@ -144,6 +174,16 @@ definitions:
       rack_id:
         type: integer
       section_id:
+        type: integer
+      sz_height:
+        type: integer
+      sz_length:
+        type: integer
+      sz_volume:
+        type: number
+      sz_weight:
+        type: number
+      sz_width:
         type: integer
       whs_id:
         type: integer
@@ -500,9 +540,11 @@ definitions:
   dto.LoginUserDTO:
     properties:
       id:
+        description: ID пользователя
         example: 4
         type: integer
       name:
+        description: Имя пользователя
         example: Иван Сборщик
         type: string
     type: object
@@ -571,6 +613,17 @@ definitions:
       name:
         type: string
       type:
+        type: integer
+    type: object
+  dto.PassageSummary:
+    properties:
+      blocked_count:
+        type: integer
+      cells_count:
+        type: integer
+      passage_id:
+        type: integer
+      service_count:
         type: integer
     type: object
   dto.PlaceContainerRequest:
@@ -695,6 +748,19 @@ definitions:
       type:
         type: string
     type: object
+  dto.SectionSummary:
+    properties:
+      blocked_count:
+        type: integer
+      cells_count:
+        type: integer
+      passages:
+        items:
+          $ref: '#/definitions/dto.PassageSummary'
+        type: array
+      section_id:
+        type: integer
+    type: object
   dto.StockItemEntry:
     properties:
       barcode:
@@ -719,8 +785,8 @@ definitions:
     properties:
       audience:
         type: string
-      auth_mode:
-        type: string
+      auth_enabled:
+        type: boolean
       carry_enabled:
         type: boolean
       connect_uri:
@@ -764,6 +830,31 @@ definitions:
         type: integer
       to:
         $ref: '#/definitions/dto.LocationDTO'
+    type: object
+  dto.UpdateCellRequest:
+    properties:
+      is_service:
+        type: boolean
+      is_size_free:
+        type: boolean
+      is_weight_free:
+        type: boolean
+      name:
+        type: string
+      not_allowed_in:
+        type: boolean
+      not_allowed_out:
+        type: boolean
+      sz_height:
+        type: integer
+      sz_length:
+        type: integer
+      sz_volume:
+        type: number
+      sz_weight:
+        type: number
+      sz_width:
+        type: integer
     type: object
   dto.UpdateItemRequest:
     properties:
@@ -832,6 +923,15 @@ definitions:
       name:
         type: string
     type: object
+  dto.WarehouseTreeResponse:
+    properties:
+      warehouse_id:
+        type: integer
+      zones:
+        items:
+          $ref: '#/definitions/dto.ZoneTreeSummary'
+        type: array
+    type: object
   dto.ZoneResponse:
     properties:
       allow_carry:
@@ -849,32 +949,77 @@ definitions:
       warehouse_id:
         type: integer
     type: object
+  dto.ZoneTreeSummary:
+    properties:
+      allow_carry:
+        type: boolean
+      blocked_count:
+        type: integer
+      cells_count:
+        type: integer
+      is_system:
+        type: boolean
+      sections:
+        items:
+          $ref: '#/definitions/dto.SectionSummary'
+        type: array
+      zone_id:
+        type: integer
+      zone_name:
+        type: string
+      zone_type:
+        type: string
+    type: object
+  errors.Response:
+    properties:
+      code:
+        type: string
+      data: {}
+      message:
+        type: string
+      service:
+        description: Need for understanding to get name service with error
+        type: string
+    type: object
+  errors.ResponseError:
+    properties:
+      error:
+        $ref: '#/definitions/errors.Response'
+    type: object
   github_com_mlplabs_lynway-wms_pkg_dto.LoginRequest:
     properties:
       login:
+        description: Логин
         example: picker_04
         type: string
       password:
+        description: Пароль
         example: secret123
         type: string
     type: object
   github_com_mlplabs_lynway-wms_pkg_dto.LoginResponse:
     properties:
       token:
+        description: Токен
         example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
         type: string
       user:
-        $ref: '#/definitions/dto.LoginUserDTO'
+        allOf:
+        - $ref: '#/definitions/dto.LoginUserDTO'
+        description: Данные пользователя
     type: object
   github_com_mlplabs_lynway-wms_pkg_dto.MeResponse:
     properties:
       id:
+        description: ID пользователя
         type: integer
       is_active:
         type: boolean
       login:
+        description: Логин
         type: string
       name:
+        description: Имя пользователя
         type: string
     type: object
   wrapper.Data:
@@ -890,8 +1035,8 @@ paths:
     post:
       consumes:
       - application/json
-      description: Выполняет вход по логину/табельному номеру (и паролю, если require_password=true)
-        в режиме auth.mode=local и возвращает JWT-токен.
+      description: Проверяет учетные данные (и пароль, если require_password=true)
+        и возвращает JWT-токен. Проверка выполняется на стороне сервера.
       parameters:
       - description: Учетные данные пользователя
         in: body
@@ -910,7 +1055,7 @@ paths:
                 $ref: '#/definitions/github_com_mlplabs_lynway-wms_pkg_dto.LoginResponse'
             type: object
         "400":
-          description: Некорректный запрос или локальный вход отключен
+          description: Некорректный запрос или авторизация отключена
           schema:
             properties:
               error:
@@ -945,7 +1090,19 @@ paths:
                     type: string
                 type: object
             type: object
-      summary: Локальная авторизация пользователя
+        "501":
+          description: Внешняя авторизация не реализована
+          schema:
+            properties:
+              error:
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                type: object
+            type: object
+      summary: Авторизация пользователя
       tags:
       - auth
   /api/v1/auth/me:
@@ -1007,6 +1164,32 @@ paths:
                   $ref: '#/definitions/dto.CellDetailsResponse'
               type: object
       summary: детальный просмотр содержимого ячейки (1 уровень вложенности)
+      tags:
+      - Topology
+    patch:
+      parameters:
+      - description: ID ячейки
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: параметры ячейки
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateCellRequest'
+      responses:
+        "200":
+          description: обновлённая ячейка
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.CellResponse'
+              type: object
+      summary: обновление параметров и названия ячейки
       tags:
       - Topology
   /api/v1/cells/batch-delete:
@@ -1143,6 +1326,7 @@ paths:
       - Storage
   /api/v1/items:
     get:
+      description: используется в Web клиенте
       parameters:
       - description: количество записей (по умолчанию 50, макс 200)
         in: query
@@ -1180,7 +1364,7 @@ paths:
               type: object
       summary: список номенклатуры (бесконечный скролл)
       tags:
-      - Catalog
+      - Catalog (Web)
   /api/v1/items/{id}:
     get:
       parameters:
@@ -1249,6 +1433,87 @@ paths:
       summary: возвращает карточку товара с остатками по локациям
       tags:
       - Catalog
+  /api/v1/items/{id}/images:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: ID товара
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Изображение (JPEG, PNG, WebP)
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/dto.ItemImageDTO'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/errors.ResponseError'
+      summary: Загрузить фото товара (максимум 5)
+      tags:
+      - items
+  /api/v1/items/{id}/images/{imageId}:
+    delete:
+      parameters:
+      - description: ID товара
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: ID изображения
+        in: path
+        name: imageId
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/errors.ResponseError'
+      summary: Удалить фото товара
+      tags:
+      - items
+  /api/v1/items/{id}/images/{imageId}/file:
+    get:
+      parameters:
+      - description: ID товара
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: ID изображения
+        in: path
+        name: imageId
+        required: true
+        type: integer
+      produces:
+      - image/jpeg
+      - image/png
+      - image/webp
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/errors.ResponseError'
+      summary: Получить файл изображения товара
+      tags:
+      - items
   /api/v1/items/barcodes/search:
     get:
       description: Глобальный поиск номенклатуры по штрихкоду и точному артикулу
@@ -1917,8 +2182,8 @@ paths:
       - system
   /api/v1/system/info:
     get:
-      description: Возвращает версию API, текущий режим авторизации (none, local,
-        external) и необходимость ввода пароля при входе.
+      description: Возвращает версию API, включена ли авторизация и требуется ли
+        пароль при входе.
       produces:
       - application/json
       responses:
@@ -1932,6 +2197,73 @@ paths:
       summary: Получить системную информацию и настройки авторизации
       tags:
       - system
+  /api/v1/topology/cells:
+    get:
+      description: возвращает ячейки по warehouse_id / zone_id с опциональными фильтрами
+        section_id, passage_id и строкой поиска q
+      parameters:
+      - description: идентификатор склада
+        in: query
+        name: warehouse_id
+        type: integer
+      - description: идентификатор зоны
+        in: query
+        name: zone_id
+        type: integer
+      - description: фильтр по секции
+        in: query
+        name: section_id
+        type: integer
+      - description: фильтр по проезду
+        in: query
+        name: passage_id
+        type: integer
+      - description: поиск по коду ячейки
+        in: query
+        name: q
+        type: string
+      responses:
+        "200":
+          description: список ячеек
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.CellResponse'
+                  type: array
+              type: object
+      summary: список ячеек по фильтрам топологии
+      tags:
+      - Topology
+  /api/v1/topology/tree:
+    get:
+      description: возвращает свёрнутую статистику ячеек по секциям и проездам для
+        выбранного склада
+      parameters:
+      - description: идентификатор склада
+        in: query
+        name: warehouse_id
+        required: true
+        type: integer
+      - description: опциональный фильтр по зоне
+        in: query
+        name: zone_id
+        type: integer
+      responses:
+        "200":
+          description: дерево топологии склада
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.WarehouseTreeResponse'
+              type: object
+      summary: дерево топологии склада (Зона -> Секция -> Проезд)
+      tags:
+      - Topology
   /api/v1/users:
     get:
       responses:

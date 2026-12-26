@@ -3,12 +3,10 @@ package wms
 import (
 	"context"
 	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/mlplabs/lynway-wms/internal/model"
 	"github.com/mlplabs/lynway-wms/internal/repository"
-	"github.com/mlplabs/lynway-wms/internal/repository/dbo"
 	"github.com/mlplabs/lynway-wms/pkg/dto"
 )
 
@@ -30,7 +28,7 @@ func (s *Service) GenerateCells(ctx context.Context, p model.GenerateCellsParams
 		return empty, fmt.Errorf("%w: invalid mode %q", model.ErrInvalidAxesRange, p.Mode)
 	}
 
-	coords, err := expandCellAxes(p.Axes, MaxBatchCellsLimit)
+	coords, err := expandCellAxes(p.Axes, MaxBatchCellsLimit, s.cfg.CellNameTemplate)
 	if err != nil {
 		return empty, err
 	}
@@ -55,6 +53,22 @@ func (s *Service) GenerateCells(ctx context.Context, p model.GenerateCellsParams
 	}
 
 	return res, nil
+}
+
+func (s *Service) UpdateCell(ctx context.Context, id int, req dto.UpdateCellRequest) (*model.Cell, error) {
+	if id <= 0 {
+		return nil, model.ErrInvalidMovement
+	}
+
+	if req.Name != nil {
+		trimmed := strings.TrimSpace(*req.Name)
+		if trimmed == "" {
+			return nil, ErrEmptyName
+		}
+		req.Name = &trimmed
+	}
+
+	return s.whs.UpdateCell(ctx, id, req, model.UserIdPtrFromContext(ctx))
 }
 
 func (s *Service) BatchPrintCellsByAxes(
@@ -186,7 +200,7 @@ func expandAxisValues(a model.AxisRange) []int {
 	return vals
 }
 
-func expandCellAxes(axes model.CellAxes, maxLimit int) ([]model.CellCoord, error) {
+func expandCellAxes(axes model.CellAxes, maxLimit int, templateCell string) ([]model.CellCoord, error) {
 	if err := validateAxesRanges(axes); err != nil {
 		return nil, err
 	}
@@ -206,6 +220,7 @@ func expandCellAxes(axes model.CellAxes, maxLimit int) ([]model.CellCoord, error
 	}
 
 	coords := make([]model.CellCoord, 0, total)
+
 	for _, sec := range sections {
 		for _, pas := range passages {
 			for _, rck := range racks {
@@ -217,7 +232,7 @@ func expandCellAxes(axes model.CellAxes, maxLimit int) ([]model.CellCoord, error
 							Rack:    rck,
 							Floor:   flr,
 							Number:  num,
-							Name:    fmt.Sprintf("%02d-%02d-%02d-%02d-%02d", sec, pas, rck, flr, num),
+							Name:    fmt.Sprintf(templateCell, sec, pas, rck, flr, num),
 						})
 					}
 				}
@@ -225,42 +240,4 @@ func expandCellAxes(axes model.CellAxes, maxLimit int) ([]model.CellCoord, error
 		}
 	}
 	return coords, nil
-}
-
-func formatCellName(tmpl string, sec, pas, rck, flr, num int) string {
-	if tmpl == "" {
-		return fmt.Sprintf("%02d-%02d-%02d-%02d-%02d", sec, pas, rck, flr, num)
-	}
-	if strings.Contains(tmpl, "{") {
-		r := strings.NewReplacer(
-			"{section}", fmt.Sprintf("%02d", sec),
-			"{passage}", fmt.Sprintf("%02d", pas),
-			"{rack}", fmt.Sprintf("%02d", rck),
-			"{floor}", fmt.Sprintf("%02d", flr),
-			"{number}", fmt.Sprintf("%02d", num),
-			"{section:d}", strconv.Itoa(sec),
-			"{passage:d}", strconv.Itoa(pas),
-			"{rack:d}", strconv.Itoa(rck),
-			"{floor:d}", strconv.Itoa(flr),
-			"{number:d}", strconv.Itoa(num),
-		)
-		return r.Replace(tmpl)
-	}
-	return fmt.Sprintf(tmpl, sec, pas, rck, flr, num)
-}
-
-func (s *Service) UpdateCell(ctx context.Context, id int, req dto.UpdateCellRequest) (*dbo.Cell, error) {
-	if id <= 0 {
-		return nil, model.ErrInvalidMovement
-	}
-
-	if req.Name != nil {
-		trimmed := strings.TrimSpace(*req.Name)
-		if trimmed == "" {
-			return nil, ErrEmptyName
-		}
-		req.Name = &trimmed
-	}
-
-	return s.whs.UpdateCell(ctx, id, req, model.UserIdPtrFromContext(ctx))
 }

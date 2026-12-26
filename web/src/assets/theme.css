@@ -280,6 +280,11 @@ input:-webkit-autofill:active {
     box-shadow: inset 3px 0 0 var(--accent-primary);
 }
 
+/* Отступ контента колонки «Ограничения» от вертикального скроллбара */
+.cell-flags-content {
+    padding-right: 5px;
+}
+
 /* === Обрезка списка тегов в одну строку с многоточием === */
 .table-tags-ellipsis {
     display: flex;

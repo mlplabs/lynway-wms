@@ -4,11 +4,13 @@ type UpdateWarehouseRequest struct {
 	Name string `json:"name"`
 }
 
+// WarehouseResponse элемент ответа списка складов
 type WarehouseResponse struct {
 	ID   int    `json:"id"`
 	Name string `json:"name"`
 }
 
+// WarehousesResponse ответ списка складов
 type WarehousesResponse []WarehouseResponse
 
 type ZoneResponse struct {

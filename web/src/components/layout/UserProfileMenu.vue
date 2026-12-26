@@ -63,7 +63,7 @@
       </div>
 
 
-      <div v-if="store.systemInfo.auth_mode !== 'none'" style="border-top: 1px solid var(--border-subtle); padding-top: 8px">
+      <div v-if="store.systemInfo.auth_enabled" style="border-top: 1px solid var(--border-subtle); padding-top: 8px">
         <n-button quaternary size="small" block style="justify-content: flex-start" @click="handleLogout">
           <template #icon><n-icon><LogOutOutline /></n-icon></template>
           {{ t.profile.logout }}

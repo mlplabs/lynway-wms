@@ -67,6 +67,7 @@
           :initial-manufacturers="manufacturers"
           @close="closeAside"
           @saved="onSaved"
+          @deleted="onDeleted"
       />
     </template>
   </SplitPageLayout>
@@ -118,6 +119,7 @@ const {
   openCreate,
   closeAside,
   onSaved,
+  onDeleted,
   rowClassName,
   rowProps
 } = useMasterDetail({
@@ -157,7 +159,7 @@ const onManufacturerSearch = (query) => {
     try {
       const res = q
           ? await catalogApi.suggestManufacturers(q, 20)
-          : await catalogApi.getManufacturers({ limit: 50 })
+          : await catalogApi.getManufacturers({ l: 50 })
       manufacturers.value = Array.isArray(res?.items) ? res.items : Array.isArray(res) ? res : []
     } catch {
       // Игнорируем ошибку подгрузки справочника
@@ -200,7 +202,7 @@ const columns = computed(() => [
   {
     title: t.value.items.colSku,
     key: 'sku',
-    width: 125,
+    width: 155,
     render: (row) => {
       if (!row.sku) return h('span', { class: 'mono', style: 'color: var(--text-muted)' }, '—')
       return h(
@@ -213,13 +215,13 @@ const columns = computed(() => [
   {
     title: t.value.items.colName,
     key: 'name',
-    minWidth: 180,
+    minWidth: 240,
     ellipsis: { tooltip: true }
   },
   {
     title: t.value.items.colBarcode,
     key: 'barcode',
-    width: 145,
+    width: 150,
     ifShow: () => tableWidth.value >= 680,
     render: (row) =>
         h('span', { class: 'mono', style: row.barcode ? '' : 'color: var(--text-muted)' }, row.barcode || '—')
@@ -227,21 +229,23 @@ const columns = computed(() => [
   {
     title: t.value.items.colManufacturer,
     key: 'manufacturer_name',
-    width: 160,
+    width: 175,
+    ellipsis: { tooltip: true },
     ifShow: () => !asideOpen.value && tableWidth.value >= 860,
     render: (row) => row.manufacturer_name || '—'
   },
   {
     title: t.value.items.colTags,
     key: 'tags',
-    width: 210,
+    width: tableWidth.value >= 1360 ? 290 : 210,
     ifShow: () => !asideOpen.value && tableWidth.value >= 1060,
     render: (row) => {
       const tags = row.tags || []
       if (!tags.length) return h('span', { style: 'color: var(--text-muted)' }, '—')
 
+      const maxChars = tableWidth.value >= 1360 ? 34 : 22
       const totalChars = tags.join('').length + tags.length * 3
-      const isOverflow = totalChars > 22
+      const isOverflow = totalChars > maxChars
 
       const content = h(
           'div',
@@ -263,11 +267,12 @@ const columns = computed(() => [
   }
 ])
 
+
 onMounted(async () => {
   window.addEventListener('resize', onResize)
   reload()
   try {
-    const res = await catalogApi.getManufacturers({ limit: 50 })
+    const res = await catalogApi.getManufacturers({ l: 50 })
     manufacturers.value = Array.isArray(res?.items) ? res.items : Array.isArray(res) ? res : []
   } catch {
     // Справочник производителей опционален

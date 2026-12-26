@@ -8,7 +8,6 @@ import (
 
 	"github.com/lib/pq"
 	"github.com/mlplabs/lynway-wms/internal/model"
-	"github.com/mlplabs/lynway-wms/internal/repository/dbo"
 	"github.com/mlplabs/lynway-wms/pkg/dto"
 )
 
@@ -48,9 +47,11 @@ func (r *pgRepository) UpsertGeneratedCells(
 				res.Skipped++
 				continue
 			}
+
 			if err := r.insertGeneratedCell(ctx, p, c, userID); err != nil {
 				return res, err
 			}
+
 			res.Created++
 
 		case "update_only":
@@ -58,9 +59,11 @@ func (r *pgRepository) UpsertGeneratedCells(
 				res.Skipped++
 				continue
 			}
+
 			if err := r.updateGeneratedCell(ctx, existingID, p, userID); err != nil {
 				return res, err
 			}
+
 			res.Updated++
 
 		default: // "upsert"
@@ -68,11 +71,13 @@ func (r *pgRepository) UpsertGeneratedCells(
 				if err := r.updateGeneratedCell(ctx, existingID, p, userID); err != nil {
 					return res, err
 				}
+
 				res.Updated++
 			} else {
 				if err := r.insertGeneratedCell(ctx, p, c, userID); err != nil {
 					return res, err
 				}
+
 				res.Created++
 			}
 		}
@@ -220,8 +225,8 @@ func normalizeParity(p string) string {
 	return "all"
 }
 
-func (r *pgRepository) UpdateCell(ctx context.Context, id int, req dto.UpdateCellRequest, updatedBy *int) (*dbo.Cell, error) {
-	var c dbo.Cell
+func (r *pgRepository) UpdateCell(ctx context.Context, id int, req dto.UpdateCellRequest, updatedBy *int) (*model.Cell, error) {
+	var c model.Cell
 	err := r.conn.QueryRowContext(ctx, `
 		UPDATE cells
 		SET name            = COALESCE(NULLIF(TRIM($1), ''), name),
@@ -237,7 +242,8 @@ func (r *pgRepository) UpdateCell(ctx context.Context, id int, req dto.UpdateCel
 		    is_weight_free  = COALESCE($11, is_weight_free),
 		    updated_by      = $12
 		WHERE id = $13
-		RETURNING id, name, whs_id, zone_id, passage_id, rack_id, section_id, floor, number, not_allowed_in, not_allowed_out
+		RETURNING id, name, whs_id, zone_id, passage_id, rack_id, section_id, floor, number,
+		          is_service, is_size_free, is_weight_free, not_allowed_in, not_allowed_out
 	`,
 		req.Name,
 		req.NotAllowedIn, req.NotAllowedOut, req.IsService,
@@ -247,6 +253,7 @@ func (r *pgRepository) UpdateCell(ctx context.Context, id int, req dto.UpdateCel
 	).Scan(
 		&c.ID, &c.Name, &c.WhsID, &c.ZoneID,
 		&c.PassageID, &c.RackID, &c.SectionID, &c.Floor, &c.Number,
+		&c.IsService, &c.IsSizeFree, &c.IsWeightFree,
 		&c.NotAllowedIn, &c.NotAllowedOut,
 	)
 	if errors.Is(err, sql.ErrNoRows) {

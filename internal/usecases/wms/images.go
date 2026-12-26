@@ -23,6 +23,7 @@ func (s *Service) UploadItemImage(ctx context.Context, itemID int, r io.Reader) 
 
 	mimeType := http.DetectContentType(header)
 	var ext string
+
 	switch mimeType {
 	case "image/jpeg":
 		ext = ".jpg"
@@ -40,7 +41,7 @@ func (s *Service) UploadItemImage(ctx context.Context, itemID int, r io.Reader) 
 		return dto.ItemImageDTO{}, fmt.Errorf("save image file: %w", err)
 	}
 
-	img, err := s.whs.AddItemImage(ctx, itemID, relPath, mimeType)
+	img, err := s.whs.AddItemImage(ctx, itemID, relPath, mimeType, s.cfg.MaxItemImages)
 	if err != nil {
 		_ = s.images.Delete(ctx, relPath)
 		return dto.ItemImageDTO{}, err

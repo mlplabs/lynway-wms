@@ -81,27 +81,12 @@ func RequireIdempotencyKey() func(handler http.Handler) http.Handler {
 	}
 }
 
-type AuthMode string
-
-const (
-	AuthModeNone     AuthMode = "none"
-	AuthModeLocal    AuthMode = "local"
-	AuthModeExternal AuthMode = "external"
-)
-
-// TokenClaims — унифицированный результат валидации как локального, так и внешнего JWT.
-
-// TokenVerifier проверяет подпись и срок действия JWT (реализуется при подключении JWT-библиотеки).
+// TokenVerifier проверяет подпись и срок действия JWT WMS.
 type TokenVerifier interface {
 	Verify(ctx context.Context, rawToken string) (*model.TokenClaims, error)
 }
 
-// ExternalUserResolver находит или создает локального пользователя по external_sub и возвращает users.id.
-type ExternalUserResolver interface {
-	ResolveExternalUser(ctx context.Context, sub, name string) (int, error)
-}
-
-func Auth(cfg *config.Config, Verifier TokenVerifier, Resolver ExternalUserResolver) func(http.Handler) http.Handler {
+func Auth(cfg *config.Config, Verifier TokenVerifier) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			// 1. Zero-Config режим: пропускаем всех с UserID = 0 (NULL в БД)
@@ -122,46 +107,20 @@ func Auth(cfg *config.Config, Verifier TokenVerifier, Resolver ExternalUserResol
 				return
 			}
 
-			// 3. Валидируем JWT
+			// 3. Валидируем JWT и получаем локальный users.id
 			claims, err := Verifier.Verify(r.Context(), rawToken)
 			if err != nil {
 				httpErr.SetError(w, r, pkgErr.NewUnauthorized(fmt.Errorf("invalid or expired token")))
 				return
 			}
 
-			// 4. Определяем локальный users.id (int)
-			var userID int
-
-			switch cfg.Mode {
-			case "local":
-				userID = claims.LocalUserID
-			case "external":
-				if Resolver == nil {
-					httpErr.SetError(w, r, pkgErr.NewServerError(fmt.Errorf("external user resolver is not configured")))
-
-					return
-				}
-
-				userID, err = Resolver.ResolveExternalUser(r.Context(), claims.ExternalSub, claims.Name)
-				if err != nil {
-					httpErr.SetError(w, r, pkgErr.NewServerError(fmt.Errorf("failed to resolve user: %w", err)))
-
-					return
-				}
-			default:
-				httpErr.SetError(w, r, pkgErr.NewServerError(fmt.Errorf("unknown auth mode: %s", cfg.Mode)))
-
+			if claims.LocalUserID <= 0 {
+				httpErr.SetError(w, r, pkgErr.NewUnauthorized(fmt.Errorf("invalid user identity in token")))
 				return
 			}
 
-			if userID <= 0 {
-				httpErr.SetError(w, r, pkgErr.NewUnauthorized(fmt.Errorf("invalid user identity in token: %w", err)))
-
-				return
-			}
-
-			// 5. Кладем единый int UserID в контекст
-			ctx := model.WithUserID(r.Context(), userID)
+			// 4. Кладем единый int UserID в контекст
+			ctx := model.WithUserID(r.Context(), claims.LocalUserID)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}

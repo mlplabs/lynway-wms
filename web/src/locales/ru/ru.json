@@ -18,6 +18,7 @@
   "common": {
     "save": "Сохранить",
     "cancel": "Отмена",
+    "confirmDelete": "Удалить эту запись?",
     "inDevelopment": "Раздел в разработке"
   },
   "manufacturers": {

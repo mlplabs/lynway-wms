@@ -16,7 +16,7 @@ export class ApiError extends Error {
     }
 }
 
-async function request(method, path, { params, body, token: overrideToken, skipAuthRedirect } = {}) {
+async function request(method, path, { params, body, headers: customHeaders, token: overrideToken, skipAuthRedirect } = {}) {
     let url = `/api/v1${path}`
     if (params) {
         const query = new URLSearchParams()
@@ -28,7 +28,8 @@ async function request(method, path, { params, body, token: overrideToken, skipA
     }
 
     const headers = {
-        'Accept-Language': currentLang.value
+        'Accept-Language': currentLang.value,
+        ...(customHeaders || {})
     }
 
     const token = overrideToken || tokenStorage.get()

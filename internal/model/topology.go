@@ -1,10 +1,12 @@
 package model
 
+// Warehouse склад
 type Warehouse struct {
 	ID   int
 	Name string
 }
 
+// Zone зона
 type Zone struct {
 	ID          int
 	Name        string
@@ -15,6 +17,7 @@ type Zone struct {
 	AllowCarry  bool
 }
 
+// Cell ячейка
 type Cell struct {
 	ID            int
 	Name          string

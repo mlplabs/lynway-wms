@@ -11,7 +11,6 @@ import (
 
 	pkgErr "github.com/mlplabs/common-go-pkg/pkg/http/errors/custom"
 	"github.com/mlplabs/lynway-wms/internal/model"
-	"github.com/mlplabs/lynway-wms/internal/repository/dbo"
 	"github.com/mlplabs/lynway-wms/pkg/dto"
 )
 
@@ -170,7 +169,7 @@ func (h *ServiceHandler) updateCell(w http.ResponseWriter, r *http.Request) (any
 	return cellToDTO(cell), nil
 }
 
-func cellToDTO(in *dbo.Cell) *dto.CellResponse {
+func cellToDTO(in *model.Cell) *dto.CellResponse {
 	if in == nil {
 		return nil
 	}
@@ -184,6 +183,14 @@ func cellToDTO(in *dbo.Cell) *dto.CellResponse {
 		SectionID:     in.SectionID,
 		Floor:         in.Floor,
 		Number:        in.Number,
+		SzLength:      0,
+		SzWidth:       0,
+		SzHeight:      0,
+		SzVolume:      0,
+		SzWeight:      0,
+		IsSizeFree:    in.IsSizeFree,
+		IsWeightFree:  in.IsWeightFree,
+		IsService:     in.IsService,
 		NotAllowedIn:  in.NotAllowedIn,
 		NotAllowedOut: in.NotAllowedOut,
 	}

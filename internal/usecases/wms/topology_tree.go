@@ -24,30 +24,6 @@ func (s *Service) ListCellsFiltered(ctx context.Context, f model.ListCellsFilter
 	if err != nil {
 		return nil, err
 	}
-
-	res := make([]model.Cell, 0, len(rows))
-	for _, r := range rows {
-		res = append(res, model.Cell{
-			ID:        r.ID,
-			Name:      r.Name,
-			WhsID:     r.WhsID,
-			ZoneID:    r.ZoneID,
-			PassageID: r.PassageID,
-			RackID:    r.RackID,
-			SectionID: r.SectionID,
-			Floor:     r.Floor,
-			Number:    r.Number,
-			//SzLength:      r.SzLength,
-			//SzWidth:       r.SzWidth,
-			//SzHeight:      r.SzHeight,
-			//SzVolume:      r.SzVolume,
-			//SzWeight:      r.SzWeight,
-			IsSizeFree:    r.IsSizeFree,
-			IsWeightFree:  r.IsWeightFree,
-			NotAllowedIn:  r.NotAllowedIn,
-			NotAllowedOut: r.NotAllowedOut,
-			IsService:     r.IsService,
-		})
-	}
-	return res, nil
+	
+	return rows, nil
 }

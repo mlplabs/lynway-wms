@@ -229,6 +229,7 @@ func (r *pgRepository) ListManufacturers(ctx context.Context, f model.ListManufa
 		}
 		list = append(list, m)
 	}
+
 	if err := rows.Err(); err != nil {
 		return nil, false, err
 	}
@@ -314,11 +315,13 @@ func (r *pgRepository) SearchManufacturers(ctx context.Context, query string, li
 	defer rows.Close()
 
 	var hits []model.SearchHit
+
 	for rows.Next() {
 		var h model.SearchHit
 		if err := rows.Scan(&h.ID, &h.Type, &h.Name, &h.Attr); err != nil {
 			return nil, err
 		}
+
 		hits = append(hits, h)
 	}
 	return hits, rows.Err()
@@ -504,6 +507,7 @@ func (r *pgRepository) GetItemStockLocation(ctx context.Context, id int) ([]mode
 	if err != nil {
 		return nil, err
 	}
+
 	defer rows.Close()
 
 	for rows.Next() {
@@ -627,6 +631,7 @@ func (r *pgRepository) SearchTags(ctx context.Context, query string, limit int) 
 	if err != nil {
 		return nil, err
 	}
+
 	defer rows.Close()
 
 	tags := make([]string, 0)
@@ -635,13 +640,98 @@ func (r *pgRepository) SearchTags(ctx context.Context, query string, limit int) 
 		if err := rows.Scan(&tag); err != nil {
 			return nil, err
 		}
+
 		tags = append(tags, tag)
 	}
+
 	if err = rows.Err(); err != nil {
 		return nil, err
 	}
 
 	return tags, nil
+}
+
+var (
+	ErrManufacturerInUse = errors.New("manufacturer is assigned to existing items")
+	ErrItemHasMovements  = errors.New("item has movements in storage history")
+)
+
+func (r *pgRepository) DeleteManufacturer(ctx context.Context, id int) error {
+	var inUse bool
+	if err := r.conn.QueryRowContext(ctx, `
+		SELECT EXISTS (SELECT 1 FROM items WHERE manufacturer_id = $1)
+	`, id).Scan(&inUse); err != nil {
+		return fmt.Errorf("check manufacturer usage: %w", err)
+	}
+	if inUse {
+		return ErrManufacturerInUse
+	}
+
+	res, err := r.conn.ExecContext(ctx, `DELETE FROM manufacturers WHERE id = $1`, id)
+	if err != nil {
+		var pqErr *pq.Error
+		if errors.As(err, &pqErr) && pqErr.Code == "23503" {
+			return ErrManufacturerInUse
+		}
+		return fmt.Errorf("delete manufacturer: %w", err)
+	}
+
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if affected == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// DeleteItem удаляет карточку номенклатуры (если по ней нет записей в storage)
+// и возвращает список относительных путей файлов из item_images для удаления с диска.
+func (r *pgRepository) DeleteItem(ctx context.Context, id int) ([]int, error) {
+	var hasMovements bool
+	if err := r.conn.QueryRowContext(ctx, `
+		SELECT EXISTS (SELECT 1 FROM storage WHERE item_id = $1)
+	`, id).Scan(&hasMovements); err != nil {
+		return nil, fmt.Errorf("check item movements: %w", err)
+	}
+	if hasMovements {
+		return nil, ErrItemHasMovements
+	}
+
+	rows, err := r.conn.QueryContext(ctx, `SELECT id FROM item_images WHERE item_id = $1`, id)
+	if err != nil {
+		return nil, fmt.Errorf("list item images before delete: %w", err)
+	}
+	var imageIDs []int
+	for rows.Next() {
+		var p int
+		if err := rows.Scan(&p); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		imageIDs = append(imageIDs, p)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	rows.Close()
+
+	res, err := r.conn.ExecContext(ctx, `DELETE FROM items WHERE id = $1`, id)
+	if err != nil {
+		return nil, fmt.Errorf("delete item: %w", err)
+	}
+
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return nil, err
+	}
+	if affected == 0 {
+		return nil, ErrNotFound
+	}
+
+	return imageIDs, nil
 }
 
 type rowScanner interface {

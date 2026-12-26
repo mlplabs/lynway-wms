@@ -542,12 +542,12 @@ const cellColumns = computed(() => [
       }
 
       if (!items.length) {
-        return h('span', { style: 'color: var(--text-muted)' }, '—')
+        return h('span', { class: 'cell-flags-content', style: 'color: var(--text-muted)' }, '—')
       }
 
       const iconsRow = h(
           'div',
-          { style: 'display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px' },
+          { class: 'cell-flags-content', style: 'display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px' },
           items.map((it) =>
               h(NIcon, { size: 16, color: it.color, style: `display: flex` }, { default: () => h(it.icon) })
           )

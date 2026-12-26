@@ -1,20 +1,13 @@
 package model
 
-import "errors"
-
-var (
-	ErrInvalidAxesRange   = errors.New("invalid axes range")
-	ErrBatchLimitExceeded = errors.New("batch cells limit exceeded")
-	ErrCellNotEmpty       = errors.New("cannot delete cell with active stock or containers")
-	ErrNoCellsInRange     = errors.New("no cells found in specified range")
-)
-
+// AxisRange диапазон выбора
 type AxisRange struct {
 	From   int
 	To     int
 	Parity string // "all" | "even" | "odd"
 }
 
+// CellAxes диапазон выбора ячеек
 type CellAxes struct {
 	Section AxisRange
 	Passage AxisRange

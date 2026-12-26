@@ -20,16 +20,16 @@ func (c *HttpClient) ListItems(ctx context.Context, params dto.ListItemsParams) 
 		SetResult(&result)
 
 	if params.Limit > 0 {
-		req.SetQueryParam("limit", strconv.Itoa(params.Limit))
+		req.SetQueryParam(dto.LimitParam, strconv.Itoa(params.Limit))
 	}
 	if params.Cursor != "" {
-		req.SetQueryParam("cursor", params.Cursor)
+		req.SetQueryParam(dto.CursorParam, params.Cursor)
 	}
 	if params.Query != "" {
-		req.SetQueryParam("q", params.Query)
+		req.SetQueryParam(dto.QueryParam, params.Query)
 	}
 	if params.Tag != "" {
-		req.SetQueryParam("tag", params.Tag)
+		req.SetQueryParam(dto.TagParam, params.Tag)
 	}
 	if params.ManufacturerID > 0 {
 		req.SetQueryParam("manufacturer_id", strconv.Itoa(params.ManufacturerID))
@@ -60,13 +60,15 @@ func (c *HttpClient) ListManufacturers(ctx context.Context, params dto.ListManuf
 		SetResult(&result)
 
 	if params.Limit > 0 {
-		req.SetQueryParam("limit", strconv.Itoa(params.Limit))
+		req.SetQueryParam(dto.LimitParam, strconv.Itoa(params.Limit))
 	}
+
 	if params.Cursor != "" {
-		req.SetQueryParam("cursor", params.Cursor)
+		req.SetQueryParam(dto.CursorParam, params.Cursor)
 	}
+
 	if params.Query != "" {
-		req.SetQueryParam("q", params.Query)
+		req.SetQueryParam(dto.QueryParam, params.Query)
 	}
 
 	resp, err := req.Get("/api/v1/manufacturers")
@@ -85,10 +87,17 @@ func (c *HttpClient) ItemsSuggest(ctx context.Context, text string, limit int) (
 	result := struct {
 		Data dto.ItemsSuggestResponse `json:"data"`
 	}{}
-	resp, err := c.client.R().
+	req := c.client.R().
 		SetContext(ctx).
+		SetQueryParam(dto.QueryParam, text)
+
+	if limit > 0 {
+		req.SetQueryParam(dto.LimitParam, strconv.Itoa(limit))
+	}
+
+	resp, err := req.
 		SetResult(&result).
-		Get(fmt.Sprintf("/api/v1/items/suggest?q=%s&l=%d", text, limit))
+		Get("/api/v1/items/suggest")
 
 	if err != nil {
 		return nil, fmt.Errorf("items suggest error: %w", err)
@@ -106,10 +115,17 @@ func (c *HttpClient) ManufacturersSuggest(ctx context.Context, text string, limi
 	result := struct {
 		Data dto.ManufacturersSuggestResponse `json:"data"`
 	}{}
-	resp, err := c.client.R().
+	req := c.client.R().
 		SetContext(ctx).
+		SetQueryParam(dto.QueryParam, text)
+
+	if limit > 0 {
+		req.SetQueryParam(dto.LimitParam, strconv.Itoa(limit))
+	}
+
+	resp, err := req.
 		SetResult(&result).
-		Get(fmt.Sprintf("/api/v1/manufacturers/suggest?q=%s&l=%d", text, limit))
+		Get("/api/v1/manufacturers/suggest")
 
 	if err != nil {
 		return nil, fmt.Errorf("manufacturers suggest error: %w", err)
@@ -250,4 +266,28 @@ func (c *HttpClient) ResolveManufacturer(ctx context.Context, req *dto.ResolveMa
 	}
 
 	return &result.Data, nil
+}
+
+func (c *HttpClient) DeleteItem(ctx context.Context, id int) error {
+	path := fmt.Sprintf("/api/v1/items/%d", id)
+	resp, err := c.client.R().SetContext(ctx).Delete(path)
+	if err != nil {
+		return err
+	}
+	if resp.IsError() {
+		return fmt.Errorf("DELETE %s failed: status %d (%s)", path, resp.StatusCode(), resp.String())
+	}
+	return nil
+}
+
+func (c *HttpClient) DeleteManufacturer(ctx context.Context, id int) error {
+	path := fmt.Sprintf("/api/v1/manufacturers/%d", id)
+	resp, err := c.client.R().SetContext(ctx).Delete(path)
+	if err != nil {
+		return err
+	}
+	if resp.IsError() {
+		return fmt.Errorf("DELETE %s failed: status %d (%s)", path, resp.StatusCode(), resp.String())
+	}
+	return nil
 }
