@@ -1,43 +1,29 @@
 package dto
 
+// TODO: MeResponse.IsActive актуализировать
+
+// MeResponse информация по токену
 type MeResponse struct {
-	ID       int    `json:"id"`
-	Login    string `json:"login"`
-	Name     string `json:"name"`
+	ID       int    `json:"id"`    // ID пользователя
+	Login    string `json:"login"` // Логин
+	Name     string `json:"name"`  // Имя пользователя
 	IsActive bool   `json:"is_active"`
 }
 
+// LoginRequest запрос авторизации
 type LoginRequest struct {
-	Login    string `json:"login" example:"picker_04"`
-	Password string `json:"password,omitempty" example:"secret123"`
+	Login    string `json:"login" example:"picker_04"`              // Логин
+	Password string `json:"password,omitempty" example:"secret123"` // Пароль
 }
 
-type LoginUserDTO struct {
-	ID   int    `json:"id" example:"4"`
-	Name string `json:"name" example:"Иван Сборщик"`
-}
-
+// LoginResponse ответ авторизации
 type LoginResponse struct {
-	Token string       `json:"token" example:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."`
-	User  LoginUserDTO `json:"user"`
+	Token string       `json:"token" example:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."` // Токен
+	User  LoginUserDTO `json:"user"`                                                    // Данные пользователя
 }
 
-////////////////////////////////////////
-
-type LoginUserRequest struct {
-	Email    string `json:"email"    example:"user@localhost.local"` // Email пользователя
-	Password string `json:"password" example:"password"`             // Пароль пользователя
-}
-
-type LoginUserResponse struct {
-	AccessToken  string `json:"access_token"`  // Access токен
-	RefreshToken string `json:"refresh_token"` // refresh токен
-}
-
-type RefreshUserRequest struct {
-	RefreshToken string `json:"refresh_token"` // refresh токен
-}
-type RefreshUserResponse struct {
-	AccessToken  string `json:"access_token"`  // Access токен
-	RefreshToken string `json:"refresh_token"` // refresh токен
+// LoginUserDTO базовая информация о пользователе
+type LoginUserDTO struct {
+	ID   int    `json:"id" example:"4"`              // ID пользователя
+	Name string `json:"name" example:"Иван Сборщик"` // Имя пользователя
 }

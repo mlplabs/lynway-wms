@@ -10,15 +10,13 @@
       @load-more="loadMore"
   >
     <template #filters>
-      <n-auto-complete
+      <n-input
           v-model:value="filters.q"
           size="small"
           clearable
           style="width: 280px"
           :placeholder="t.items.searchPlaceholder"
-          :options="searchSuggestOptions"
-          @update:value="onSearchInput"
-          @select="onSearchSelect"
+          @clear="onSearchClear"
       />
 
       <n-select
@@ -26,9 +24,13 @@
           size="small"
           clearable
           filterable
+          remote
+          :loading="loadingManufacturers"
           style="width: 200px"
           :placeholder="t.items.allManufacturers"
           :options="manufacturerOptions"
+          @search="onManufacturerSearch"
+          @update:show="onManufacturerDropdownToggle"
       />
 
       <button
@@ -65,14 +67,16 @@
           :initial-manufacturers="manufacturers"
           @close="closeAside"
           @saved="onSaved"
+          @deleted="onDeleted"
       />
     </template>
   </SplitPageLayout>
 </template>
+
 <script setup>
 import { ref, computed, h, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { NAutoComplete, NSelect, NButton, NIcon, NTag, NEllipsis, NTooltip } from 'naive-ui'
+import { NInput, NSelect, NButton, NIcon, NTag, NEllipsis, NTooltip } from 'naive-ui'
 import { AddOutline, CubeOutline } from '@vicons/ionicons5'
 import { catalogApi } from '@/api/catalog'
 import { useInfiniteCursor } from '@/composables/useInfiniteCursor'
@@ -115,6 +119,7 @@ const {
   openCreate,
   closeAside,
   onSaved,
+  onDeleted,
   rowClassName,
   rowProps
 } = useMasterDetail({
@@ -139,44 +144,45 @@ const tableWidth = computed(() =>
 )
 
 const manufacturers = ref([])
-const searchSuggestions = ref([])
-let searchSuggestTimer = null
+const loadingManufacturers = ref(false)
+let mfgSearchTimer = null
 
-const searchSuggestOptions = computed(() =>
-    searchSuggestions.value.map((item) => ({
-      // label: item.sku ? `${item.name} (${item.sku})` : item.name,
-      label: item.name,
-      value: String(item.id),
-      itemName: item.name
-    }))
+const manufacturerOptions = computed(() =>
+    manufacturers.value.map((m) => ({ label: m.name, value: m.id }))
 )
 
-const onSearchSelect = async (val) => {
-  const found = searchSuggestions.value.find((item) => String(item.id) === String(val))
-  const cleanName = found ? found.name : String(val)
-  await nextTick()
-  filters.value.q = cleanName
-}
-
-const onSearchInput = (val) => {
-  clearTimeout(searchSuggestTimer)
-  const q = (val || '').trim()
-  if (!q) {
-    searchSuggestions.value = []
-    if (filters.value.tag) {
-      clearTagFilter()
-    }
-    return
-  }
-  searchSuggestTimer = setTimeout(async () => {
+const onManufacturerSearch = (query) => {
+  clearTimeout(mfgSearchTimer)
+  const q = (query || '').trim()
+  mfgSearchTimer = setTimeout(async () => {
+    loadingManufacturers.value = true
     try {
-      searchSuggestions.value = await catalogApi.suggestItems(q, 10)
+      const res = q
+          ? await catalogApi.suggestManufacturers(q, 20)
+          : await catalogApi.getManufacturers({ l: 50 })
+      manufacturers.value = Array.isArray(res?.items) ? res.items : Array.isArray(res) ? res : []
     } catch {
-      searchSuggestions.value = []
+      // Игнорируем ошибку подгрузки справочника
+    } finally {
+      loadingManufacturers.value = false
     }
   }, 200)
 }
 
+const onManufacturerDropdownToggle = (show) => {
+  if (!show) {
+    const selectedId = filters.value.manufacturer_id
+    const selectedObj = selectedId
+        ? manufacturers.value.find((m) => m.id === selectedId)
+        : null
+
+    onManufacturerSearch('')
+
+    if (selectedObj) {
+      manufacturers.value = [selectedObj]
+    }
+  }
+}
 
 const clearTagFilter = () => {
   filters.value.tag = null
@@ -187,21 +193,16 @@ const clearTagFilter = () => {
 
 const onSearchClear = () => {
   filters.value.q = ''
-  searchSuggestions.value = []
   if (filters.value.tag) {
     clearTagFilter()
   }
 }
 
-const manufacturerOptions = computed(() =>
-    manufacturers.value.map((m) => ({ label: m.name, value: m.id }))
-)
-
 const columns = computed(() => [
   {
     title: t.value.items.colSku,
     key: 'sku',
-    width: 125,
+    width: 155,
     render: (row) => {
       if (!row.sku) return h('span', { class: 'mono', style: 'color: var(--text-muted)' }, '—')
       return h(
@@ -214,13 +215,13 @@ const columns = computed(() => [
   {
     title: t.value.items.colName,
     key: 'name',
-    minWidth: 180,
+    minWidth: 240,
     ellipsis: { tooltip: true }
   },
   {
     title: t.value.items.colBarcode,
     key: 'barcode',
-    width: 145,
+    width: 150,
     ifShow: () => tableWidth.value >= 680,
     render: (row) =>
         h('span', { class: 'mono', style: row.barcode ? '' : 'color: var(--text-muted)' }, row.barcode || '—')
@@ -228,21 +229,23 @@ const columns = computed(() => [
   {
     title: t.value.items.colManufacturer,
     key: 'manufacturer_name',
-    width: 160,
+    width: 175,
+    ellipsis: { tooltip: true },
     ifShow: () => !asideOpen.value && tableWidth.value >= 860,
     render: (row) => row.manufacturer_name || '—'
   },
   {
     title: t.value.items.colTags,
     key: 'tags',
-    width: 210,
+    width: tableWidth.value >= 1360 ? 290 : 210,
     ifShow: () => !asideOpen.value && tableWidth.value >= 1060,
     render: (row) => {
       const tags = row.tags || []
       if (!tags.length) return h('span', { style: 'color: var(--text-muted)' }, '—')
 
+      const maxChars = tableWidth.value >= 1360 ? 34 : 22
       const totalChars = tags.join('').length + tags.length * 3
-      const isOverflow = totalChars > 22
+      const isOverflow = totalChars > maxChars
 
       const content = h(
           'div',
@@ -264,11 +267,12 @@ const columns = computed(() => [
   }
 ])
 
+
 onMounted(async () => {
   window.addEventListener('resize', onResize)
   reload()
   try {
-    const res = await catalogApi.getManufacturers({ limit: 200 })
+    const res = await catalogApi.getManufacturers({ l: 50 })
     manufacturers.value = Array.isArray(res?.items) ? res.items : Array.isArray(res) ? res : []
   } catch {
     // Справочник производителей опционален
@@ -277,6 +281,6 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', onResize)
-  clearTimeout(searchSuggestTimer)
+  clearTimeout(mfgSearchTimer)
 })
 </script>

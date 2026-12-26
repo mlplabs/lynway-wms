@@ -65,7 +65,7 @@
       "RECEIVING": "Receiving",
       "DISPATCH": "Dispatch",
       "QUARANTINE": "Quarantine"
-    }
-
+    },
+    "tabMain": "General"
   }
 }

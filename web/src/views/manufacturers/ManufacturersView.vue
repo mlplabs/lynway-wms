@@ -16,6 +16,7 @@
           clearable
           style="width: 280px"
           :placeholder="t.manufacturers.searchPlaceholder"
+          @clear="filters.q = ''"
       />
     </template>
 
@@ -33,6 +34,7 @@
           :manufacturer-id="activeId"
           @close="closeAside"
           @saved="onSaved"
+          @deleted="onDeleted"
       />
     </template>
   </SplitPageLayout>
@@ -65,6 +67,7 @@ const {
   openCreate,
   closeAside,
   onSaved,
+  onDeleted,
   rowClassName,
   rowProps
 } = useMasterDetail({

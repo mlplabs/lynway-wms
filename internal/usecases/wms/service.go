@@ -11,12 +11,10 @@ import (
 	"github.com/mlplabs/lynway-wms/internal/model"
 	"github.com/mlplabs/lynway-wms/internal/repository"
 	"github.com/mlplabs/lynway-wms/internal/storage/imagestore"
-	authClient "gitlab.com/mlplabs/auth-service/pkg/client"
 )
 
 type Service struct {
 	cfg          *config.Config
-	auth         *authClient.HttpClient
 	print        PrintRepository
 	whs          repository.PgRepository
 	images       imagestore.Store
@@ -31,11 +29,10 @@ func WithCarryEnabled(enabled bool) ServiceOption {
 	}
 }
 
-func NewService(cfg *config.Config, auth *authClient.HttpClient, whsRepository repository.PgRepository, print PrintRepository,
+func NewService(cfg *config.Config, whsRepository repository.PgRepository, print PrintRepository,
 	images imagestore.Store, opts ...ServiceOption) *Service {
 	s := &Service{
 		cfg:    cfg,
-		auth:   auth,
 		whs:    whsRepository,
 		print:  print,
 		images: images,
@@ -112,12 +109,15 @@ func (s *Service) ExecuteIdempotent(
 }
 
 func (s *Service) GetSystemInfo() model.SystemInfo {
+	authEnabled := !s.cfg.IsAuthDisable()
+	requirePassword := authEnabled && s.cfg.Auth.RequirePassword
+
 	return model.SystemInfo{
 		Version:         "v0.0.1-alpha",
 		DefaultLang:     s.cfg.DefaultLang,
 		DefaultTheme:    s.cfg.DefaultTheme,
-		AuthMode:        s.cfg.Auth.Mode,
-		RequirePassword: s.cfg.Auth.Mode == "local" && s.cfg.RequirePassword,
+		AuthEnabled:     authEnabled,
+		RequirePassword: requirePassword,
 		InstanceName:    s.cfg.InstanceName,
 		Audience:        s.cfg.Auth.JwtAudience,
 		PublicURL:       s.cfg.PublicURL,

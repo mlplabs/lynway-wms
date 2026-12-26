@@ -23,10 +23,13 @@ export function useI18n() {
 
     const naiveLocale = computed(() => (currentLang.value === 'ru' ? ruRU : enUS))
 
+    // На кнопке показываем язык, на который переключимся
+    const nextLangLabel = computed(() => (currentLang.value === 'ru' ? 'EN' : 'RU'))
+
     const toggleLang = () => {
         currentLang.value = currentLang.value === 'en' ? 'ru' : 'en'
         localStorage.setItem(STORAGE_KEY, currentLang.value)
     }
 
-    return { currentLang, t, naiveLocale, toggleLang }
+    return { currentLang, nextLangLabel, t, naiveLocale, toggleLang }
 }

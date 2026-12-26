@@ -1,19 +1,32 @@
 package config
 
 import (
+	"crypto/rand"
+	"encoding/base64"
+	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/caarlos0/env/v6"
-	authClient "gitlab.com/mlplabs/auth-service/pkg/client"
+)
+
+const (
+	AuthModeNone     = "none"
+	AuthModeLocal    = "local"
+	AuthModeExternal = "external"
+
+	jwtSecretFileName = "jwt_secret"
 )
 
 type (
 	Config struct {
 		InstanceName string `env:"INSTANCE_NAME" envDefault:""`
-		PublicURL    string `env:"PUBLIC_URL" envDefault:""`
+		PublicURL    string `env:"PUBLIC_URL" envDefault:"http://localhost"`
 		DefaultLang  string `env:"DEFAULT_LANG" envDefault:"en"`
-		DefaultTheme string `env:"DEFAULT_THEME" envDefault:"light"`
+		DefaultTheme string `env:"DEFAULT_THEME" envDefault:"dark"`
 		HTTP         `envPrefix:"HTTP_"`
 		Log
 		PgDb    `envPrefix:"DB_"`
@@ -23,8 +36,13 @@ type (
 			BaseDir    string `env:"BASE_DIR" envDefault:"./.data"`
 			ImagesPath string `env:"IMAGES_PATH" envDefault:"/images"`
 		} `envPrefix:"STORAGE_"`
-		AuthClient authClient.Config `envPrefix:"AUTH_CLIENT_"`
+		Whs `envPrefix:"WHS_"`
 	}
+	Whs struct {
+		CellNameTemplate string `env:"CELL_NAME_TEMPLATE" envDefault:"%02d-%02d-%03d-%02d-%02d"`
+		MaxItemImages    int    `env:"MAX_ITEM_IMAGES" envDefault:"6"`
+	}
+
 	HTTP struct {
 		Host string `env:"HOST" envDefault:"127.0.0.1"`
 		Port string `env:"PORT" envDefault:"8128"`
@@ -38,8 +56,8 @@ type (
 		DB       string `env:"NAME,required"`
 	}
 	Auth struct {
-		Mode            string        `env:"MODE"              envDefault:"local"` // none, local, external
-		JwtSecret       string        `env:"JWT_SECRET"        envDefault:"12345"` // в base64 для local или внешнего сервиса с общим секретом (HS256)
+		Mode            string        `env:"MODE"              envDefault:"local"` // none | local | external (зарезервирован для внешней авторизации)
+		JwtSecret       string        `env:"JWT_SECRET"        envDefault:""`      // для local (HS256); при пустом значении генерируется при первом запуске
 		JwrKeysBaseUrl  string        `env:"JWT_KEYS_BASE_URL" envDefault:""`      // для внешнего сервиса с публичными ключами (RS256/ES256), если JwtSecret пустой
 		RequirePassword bool          `env:"REQUIRE_PASSWORD"  envDefault:"true"`  // использование пароля (только код сотрудника = логин)
 		TokenTTL        time.Duration `env:"TOKEN_TTL"         envDefault:"96h"`   // время жизни токена
@@ -56,9 +74,98 @@ func NewConfig() (*Config, error) {
 	if err := env.Parse(&cfg); err != nil {
 		return nil, fmt.Errorf("config error: %w", err)
 	}
+
+	switch cfg.Auth.Mode {
+	case "", AuthModeNone, AuthModeLocal, AuthModeExternal:
+	default:
+		return nil, fmt.Errorf("unsupported auth mode %q (allowed: none, local, external)", cfg.Auth.Mode)
+	}
+
 	return &cfg, nil
 }
 
 func (cfg *Config) IsAuthDisable() bool {
-	return cfg.Auth.Mode == "" || cfg.Auth.Mode == "none"
+	return cfg.Auth.Mode == "" || cfg.Auth.Mode == AuthModeNone
+}
+
+// EnsureJwtSecret гарантирует наличие секрета для подписи JWT.
+// Если AUTH_JWT_SECRET не задан явно, секрет генерируется при первом запуске
+// и сохраняется в STORAGE_BASE_DIR/jwt_secret, чтобы переживать перезапуски.
+func (cfg *Config) EnsureJwtSecret() error {
+	if cfg.IsAuthDisable() || cfg.Auth.JwtSecret != "" {
+		return nil
+	}
+
+	baseDir := cfg.Storage.BaseDir
+	if baseDir == "" {
+		baseDir = "./.data"
+	}
+	secretPath := filepath.Join(baseDir, jwtSecretFileName)
+
+	secret, err := readJwtSecret(secretPath)
+	if err == nil {
+		cfg.Auth.JwtSecret = secret
+		return nil
+	}
+	if !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("read jwt secret %s: %w", secretPath, err)
+	}
+
+	secret, err = generateJwtSecret()
+	if err != nil {
+		return fmt.Errorf("generate jwt secret: %w", err)
+	}
+
+	if err := os.MkdirAll(baseDir, 0o755); err != nil {
+		return fmt.Errorf("create auth secret dir %s: %w", baseDir, err)
+	}
+
+	f, err := os.OpenFile(secretPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		if errors.Is(err, os.ErrExist) {
+			secret, err = readJwtSecret(secretPath)
+			if err != nil {
+				return fmt.Errorf("read jwt secret %s: %w", secretPath, err)
+			}
+			cfg.Auth.JwtSecret = secret
+			return nil
+		}
+		return fmt.Errorf("create jwt secret %s: %w", secretPath, err)
+	}
+
+	_, writeErr := f.WriteString(secret)
+	closeErr := f.Close()
+	if writeErr != nil || closeErr != nil {
+		_ = os.Remove(secretPath)
+		if writeErr != nil {
+			return fmt.Errorf("write jwt secret %s: %w", secretPath, writeErr)
+		}
+		return fmt.Errorf("close jwt secret %s: %w", secretPath, closeErr)
+	}
+
+	cfg.Auth.JwtSecret = secret
+	return nil
+}
+
+func readJwtSecret(path string) (string, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
+	}
+
+	secret := strings.TrimSpace(string(data))
+	if secret == "" {
+		return "", fmt.Errorf("empty jwt secret file")
+	}
+
+	return secret, nil
+}
+
+func generateJwtSecret() (string, error) {
+	buf := make([]byte, 32)
+	if _, err := rand.Read(buf); err != nil {
+		return "", err
+	}
+
+	return base64.RawURLEncoding.EncodeToString(buf), nil
 }

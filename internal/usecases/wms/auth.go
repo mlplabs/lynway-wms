@@ -1,21 +1,21 @@
 package wms
 
-// Часть сервиса, отвечающая за проксирование авторизации
-
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"strconv"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 	pkgErr "github.com/mlplabs/common-go-pkg/pkg/http/errors/custom"
+	"github.com/mlplabs/lynway-wms/internal/config"
 	"github.com/mlplabs/lynway-wms/internal/model"
 	"golang.org/x/crypto/bcrypt"
 )
 
 func (s *Service) GetMe(ctx context.Context, userID int) (*model.Me, error) {
-	// В режиме auth_mode=none userID в контексте равен 0
+	// При отключенной авторизации userID в контексте равен 0
 	if userID == 0 {
 		return &model.Me{
 			ID:       0,
@@ -41,37 +41,43 @@ func (s *Service) GetMe(ctx context.Context, userID int) (*model.Me, error) {
 	}, nil
 }
 
-// Login проверяет логин (и пароль, если requirePassword == true) и выпускает JWT.
+// Login проверяет учетные данные и выпускает JWT WMS.
+// Режим проверки определяется только настройками сервера и не влияет на контракт API.
 func (s *Service) Login(ctx context.Context, login, password string) (string, *model.UserInfo, error) {
-	if s.cfg.Auth.Mode != "local" {
-		return "", nil, pkgErr.NewBadRequest(fmt.Errorf("local login is disabled in %q auth mode", s.cfg.Auth.Mode))
+	if s.cfg.IsAuthDisable() {
+		return "", nil, pkgErr.NewBadRequest(fmt.Errorf("authorization is disabled"))
 	}
 
 	if s.cfg.Auth.RequirePassword && password == "" {
 		return "", nil, pkgErr.NewBadRequest(fmt.Errorf("password is required"))
 	}
 
-	user, err := s.whs.GetUserByLogin(ctx, login)
+	var (
+		user *model.UserInfo
+		err  error
+	)
+
+	switch s.cfg.Auth.Mode {
+	case config.AuthModeLocal:
+		user, err = s.loginLocal(ctx, login, password)
+	case config.AuthModeExternal:
+		// Внешняя авторизация заложена в контракт, но пока не реализована.
+		return "", nil, pkgErr.NewCommonError(
+			http.StatusNotImplemented,
+			"AUTH_EXTERNAL_NOT_IMPLEMENTED",
+			fmt.Errorf("external authentication is not implemented"),
+			"external authentication is not implemented",
+			"auth",
+		)
+	default:
+		return "", nil, pkgErr.NewBadRequest(fmt.Errorf("unsupported auth mode %q", s.cfg.Auth.Mode))
+	}
 	if err != nil {
 		return "", nil, err
 	}
 
-	if user == nil {
-		return "", nil, model.ErrInvalidCredentials
-	}
-
 	if !user.IsActive {
 		return "", nil, model.ErrUserInactive
-	}
-
-	if s.cfg.Auth.RequirePassword {
-		if user.PasswordHash == nil || *user.PasswordHash == "" {
-			return "", nil, model.ErrInvalidCredentials
-		}
-
-		if err := bcrypt.CompareHashAndPassword([]byte(*user.PasswordHash), []byte(password)); err != nil {
-			return "", nil, model.ErrInvalidCredentials
-		}
 	}
 
 	token, err := s.issueToken(user)
@@ -82,7 +88,42 @@ func (s *Service) Login(ctx context.Context, login, password string) (string, *m
 	return token, user, nil
 }
 
+func (s *Service) loginLocal(ctx context.Context, login, password string) (*model.UserInfo, error) {
+	user, err := s.whs.GetUserByLogin(ctx, login)
+	if err != nil {
+		return nil, err
+	}
+	if user == nil {
+		return nil, model.ErrInvalidCredentials
+	}
+	if !user.IsActive {
+		return nil, model.ErrUserInactive
+	}
+
+	if s.cfg.Auth.RequirePassword {
+		if user.PasswordHash == nil || *user.PasswordHash == "" {
+			return nil, model.ErrInvalidCredentials
+		}
+		if err := bcrypt.CompareHashAndPassword([]byte(*user.PasswordHash), []byte(password)); err != nil {
+			return nil, model.ErrInvalidCredentials
+		}
+	}
+
+	return user, nil
+}
+
 func (s *Service) Verify(_ context.Context, rawToken string) (*model.TokenClaims, error) {
+	switch s.cfg.Auth.Mode {
+	case "", config.AuthModeNone:
+		return nil, fmt.Errorf("authorization is disabled")
+	case config.AuthModeLocal:
+		// Локальный JWT WMS проверяется ниже.
+	case config.AuthModeExternal:
+		return nil, fmt.Errorf("external token verification is not implemented")
+	default:
+		return nil, fmt.Errorf("unsupported auth mode %q", s.cfg.Auth.Mode)
+	}
+
 	var opts []jwt.ParserOption
 	if s.cfg.Auth.JwtAudience != "" {
 		opts = append(opts, jwt.WithAudience(s.cfg.Auth.JwtAudience))
@@ -114,40 +155,15 @@ func (s *Service) Verify(_ context.Context, rawToken string) (*model.TokenClaims
 	}, nil
 }
 
-//func (s *Service) UserLogin(ctx context.Context, login, password string) (*model.LoginUserResponse, error) {
-//	res, err := s.auth.Login(ctx, &dto.LoginRequest{
-//		Email:    login,
-//		Password: password,
-//	})
-//	if err != nil {
-//		return nil, fmt.Errorf("user login error: %w", err)
-//	}
-//
-//	return &model.LoginUserResponse{
-//		AccessToken:  res.AccessToken,
-//		RefreshToken: res.RefreshToken,
-//	}, nil
-//}
-//
-//func (s *Service) UserRefresh(ctx context.Context, refreshToken string) (*model.RefreshUserResponse, error) {
-//	res, err := s.auth.Refresh(ctx, &dto.RefreshRequest{
-//		RefreshToken: refreshToken,
-//	})
-//	if err != nil {
-//		return nil, fmt.Errorf("refresh user error: %w", err)
-//	}
-//	return &model.RefreshUserResponse{
-//		AccessToken:  res.AccessToken,
-//		RefreshToken: res.RefreshToken,
-//	}, nil
-//}
-
 func (s *Service) issueToken(user *model.UserInfo) (string, error) {
 	now := time.Now()
 	claims := jwt.RegisteredClaims{
 		Subject:   strconv.Itoa(user.ID),
 		IssuedAt:  jwt.NewNumericDate(now),
 		ExpiresAt: jwt.NewNumericDate(now.Add(s.cfg.Auth.TokenTTL)),
+	}
+	if s.cfg.Auth.JwtAudience != "" {
+		claims.Audience = jwt.ClaimStrings{s.cfg.Auth.JwtAudience}
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)

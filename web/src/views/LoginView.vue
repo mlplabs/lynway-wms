@@ -1,7 +1,7 @@
 <template>
   <div class="login-screen">
     <div style="position: fixed; top: 16px; right: 20px; display: flex; gap: 8px">
-      <n-button quaternary size="small" class="mono" @click="toggleLang">{{ currentLang.toUpperCase() }}</n-button>
+      <n-button quaternary size="small" class="mono" @click="toggleLang">{{ nextLangLabel }}</n-button>
       <n-button quaternary circle size="small" @click="toggleTheme">
         <template #icon><n-icon><SunnyOutline v-if="isDark" /><MoonOutline v-else /></n-icon></template>
       </n-button>
@@ -17,30 +17,13 @@
       <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 22px">{{ t.auth.subtitle }}</p>
 
       <n-form @submit.prevent="onSubmit">
-        <!-- Режим External -->
-        <template v-if="isExternal">
-          <n-form-item :label="externalLabel">
-            <n-input
-                v-model:value="loginForm.token"
-                type="password"
-                show-password-on="click"
-                class="mono"
-                autofocus
-                :disabled="loading"
-            />
-          </n-form-item>
-        </template>
+        <n-form-item :label="t.auth.login">
+          <n-input v-model:value="loginForm.login" autofocus :disabled="loading" />
+        </n-form-item>
 
-        <!-- Режим Local (с паролем или без него в зависимости от require_password) -->
-        <template v-else>
-          <n-form-item :label="t.auth.login">
-            <n-input v-model:value="loginForm.login" autofocus :disabled="loading" />
-          </n-form-item>
-
-          <n-form-item v-if="requirePassword" :label="t.auth.password">
-            <n-input v-model:value="loginForm.password" type="password" show-password-on="click" :disabled="loading" />
-          </n-form-item>
-        </template>
+        <n-form-item v-if="requirePassword" :label="t.auth.password">
+          <n-input v-model:value="loginForm.password" type="password" show-password-on="click" :disabled="loading" />
+        </n-form-item>
 
         <div v-if="errorMsg" style="color: var(--status-danger); font-size: 13px; margin-bottom: 14px">
           {{ errorMsg }}
@@ -66,24 +49,17 @@ import { useI18n } from '@/composables/useI18n'
 const router = useRouter()
 const store = useAppStore()
 const { isDark, toggleTheme } = useTheme()
-const { currentLang, t, toggleLang } = useI18n()
+const { nextLangLabel, t, toggleLang } = useI18n()
 
-const isExternal = computed(() => store.systemInfo.auth_mode === 'external')
 const requirePassword = computed(() => store.systemInfo.require_password)
-const externalLabel = computed(() =>
-    store.systemInfo.audience ? `${t.value.auth.externalToken} (${store.systemInfo.audience})` : t.value.auth.externalToken
-)
 
-const loginForm = ref({ login: '', password: '', token: '' })
+const loginForm = ref({ login: '', password: '' })
 const loading = ref(false)
 const errorMsg = ref('')
 
 const onSubmit = async () => {
-  if (isExternal.value && !loginForm.value.token.trim()) return
-  if (!isExternal.value) {
-    if (!loginForm.value.login.trim()) return
-    if (requirePassword.value && !loginForm.value.password) return
-  }
+  if (!loginForm.value.login.trim()) return
+  if (requirePassword.value && !loginForm.value.password) return
 
   loading.value = true
   errorMsg.value = ''
@@ -91,8 +67,7 @@ const onSubmit = async () => {
   try {
     await store.login({
       login: loginForm.value.login.trim(),
-      password: requirePassword.value ? loginForm.value.password : undefined,
-      externalToken: loginForm.value.token.trim()
+      password: requirePassword.value ? loginForm.value.password : undefined
     })
     router.push('/')
   } catch (err) {

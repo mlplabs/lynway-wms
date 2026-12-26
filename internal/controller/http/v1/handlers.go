@@ -22,7 +22,6 @@ func NewServiceHandler(router *chi.Mux,
 	cfg *config.Config,
 	service *wms.Service,
 	tokenVerifier httpInternal.TokenVerifier,
-	extUserResolver httpInternal.ExternalUserResolver,
 ) {
 	h := &ServiceHandler{
 		service: service,
@@ -41,17 +40,17 @@ func NewServiceHandler(router *chi.Mux,
 		})
 		r.Group(func(r chi.Router) {
 			r.Route("/system", func(r chi.Router) {
-				r.Get("/info", wrap.Data(h.getSystemInfo))
-				r.Get("/connect-qr", h.getSystemConnectQR)
+				r.Get("/info", wrap.Data(h.getSystemInfo)) // системная информация
+				r.Get("/connect-qr", h.getSystemConnectQR) // QR подключения картинкой
 			})
 			r.Route("/auth", func(r chi.Router) {
-				r.Post("/login", wrap.Data(h.login))
+				r.Post("/login", wrap.Data(h.login)) // Логин
 			})
 		})
 
 		r.Group(func(r chi.Router) {
-			r.Use(httpInternal.Auth(cfg, tokenVerifier, extUserResolver))
-			r.Get("/auth/me", wrap.Data(h.getMe))
+			r.Use(httpInternal.Auth(cfg, tokenVerifier))
+			r.Get("/auth/me", wrap.Data(h.getMe)) // Информация пользователя по токену
 			r.Get("/scan", wrap.Data(h.scan))
 			r.Route("/warehouses", func(r chi.Router) {
 				r.Get("/", wrap.Data(h.listWarehouses))
@@ -63,12 +62,22 @@ func NewServiceHandler(router *chi.Mux,
 			r.Route("/cells", func(r chi.Router) {
 				r.Get("/", wrap.Data(h.listCells))
 				r.Get("/{id}", wrap.Data(h.getCellById))
+				r.Patch("/{id}", wrap.Data(h.updateCell))
+
+				r.Post("/generate", wrap.Data(h.generateCells))                   // генерация ячеек
+				r.Post("/batch-print", wrap.Data(h.batchPrintCellsByAxes))        // массовая печать ячеек
+				r.Post("/batch-delete-axes", wrap.Data(h.batchDeleteCellsByAxes)) // массовое удаление ячеек по координатам
+				r.Post("/batch-delete", wrap.Data(h.batchDeleteCells))            // массовое удаление ячеек по списку ID
 			})
+			r.Get("/topology/tree", wrap.Data(h.getTopologyTree))
+			r.Get("/topology/cells", wrap.Data(h.listTopologyCells))
+
 			r.Route("/containers", func(r chi.Router) {
 				r.Post("/", wrap.Data(h.createContainer))
 				r.Get("/{id}", wrap.Data(h.getContainerById))
 			})
-
+			r.Get("/balances", wrap.Data(h.listBalances))
+			r.Get("/history", wrap.Data(h.listHistory))
 			r.Route("/items", func(r chi.Router) {
 				r.Get("/", wrap.Data(h.listItems))         // список товаров
 				r.Get("/search", wrap.Data(h.searchItems)) // глобальный поиск по товарам
@@ -77,6 +86,7 @@ func NewServiceHandler(router *chi.Mux,
 				r.Post("/resolve", wrap.Data(h.itemsResolve)) // редактирование
 				r.Get("/{id}", wrap.Data(h.getItemById))      // элемент
 				r.Patch("/{id}", wrap.Data(h.updateItem))     // обновление
+				r.Delete("/{id}", wrap.Empty(h.deleteItem))
 				r.Get("/{id}/details", wrap.Data(h.getItemDetails))
 				r.Post("/{id}/images", wrap.Data(h.uploadItemImage))
 				r.Get("/{id}/images/{imageId}/file", wrap.Empty(h.getItemImageFile))
@@ -93,16 +103,17 @@ func NewServiceHandler(router *chi.Mux,
 				r.Post("/resolve", wrap.Data(h.manufacturersResolve))
 				r.Get("/{id}", wrap.Data(h.getManufacturerById))
 				r.Patch("/{id}", wrap.Data(h.updateManufacturer))
+				r.Delete("/{id}", wrap.Empty(h.deleteManufacturer))
 			})
 			r.Route("/users", func(r chi.Router) {
 				r.Get("/", wrap.Data(h.getUsers))
 				r.Post("/", wrap.Data(h.createUser))
 				r.Patch("/{id}", wrap.Data(h.updateUser))
 			})
-			r.Group(func(r chi.Router) {
-				r.Use(httpInternal.RequireIdempotencyKey())
-				r.Route("/storage", func(r chi.Router) {
-					r.Get("/search", wrap.Data(h.storageSearch))
+			r.Route("/storage", func(r chi.Router) {
+				r.Get("/search", wrap.Data(h.storageSearch))
+				r.Group(func(r chi.Router) {
+					r.Use(httpInternal.RequireIdempotencyKey())
 					r.Route("/items", func(r chi.Router) {
 						r.Post("/receive", wrap.Data(h.receiveItem))
 						r.Post("/move", wrap.Data(h.moveItem))

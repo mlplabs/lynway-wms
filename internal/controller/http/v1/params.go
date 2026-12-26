@@ -18,61 +18,85 @@ import (
 )
 
 const (
-	defaultListLimit = 50
-	maxListLimit     = 200
+	defaultListLimit  = 50
+	maxListLimit      = 200
+	defaultScaleParam = 8
 )
 
 const (
-	idParam             = "id"
-	imageIdParam        = "imageId"
-	queryParam          = "q"
-	suggestLimitParam   = "l"
 	defaultLimitSuggest = 10
 )
 
-func getQueryParam(r *http.Request) string {
-	return r.URL.Query().Get(queryParam)
+func getQueryParam(r *http.Request, required bool) (string, error) {
+	res := r.URL.Query().Get(dto.QueryParam)
+	if required && strings.TrimSpace(res) == "" {
+		return "", pkgErr.NewBadRequest(fmt.Errorf("query parameter %s is required", dto.QueryParam))
+	}
+
+	return res, nil
+}
+
+func getCursorParam(r *http.Request, required bool) (string, error) {
+	res := r.URL.Query().Get(dto.CursorParam)
+	if required && strings.TrimSpace(res) == "" {
+		return "", pkgErr.NewBadRequest(fmt.Errorf("query parameter %s is required", dto.CursorParam))
+	}
+
+	return res, nil
+}
+
+func getTagParam(r *http.Request) string {
+	return r.URL.Query().Get(dto.TagParam)
+}
+
+func getScaleParam(r *http.Request, required bool) (int, error) {
+	res := r.URL.Query().Get(dto.ScaleParam)
+	if required && strings.TrimSpace(res) == "" {
+		return 0, pkgErr.NewBadRequest(fmt.Errorf("query parameter %s is required", dto.ScaleParam))
+	}
+
+	scale, err := strconv.Atoi(res)
+	if err != nil {
+		return 0, pkgErr.NewBadRequest(fmt.Errorf("%s parameter is invalid: %w", dto.ScaleParam, err))
+	}
+
+	if scale == 0 {
+		return defaultScaleParam, nil
+	}
+
+	if scale < 2 || scale > 20 {
+		return 0, pkgErr.NewBadRequest(fmt.Errorf("scale must be between 2 and 20"))
+	}
+
+	return scale, nil
+}
+
+func getLimitParam(r *http.Request, defaultLimit int) (int, error) {
+	limitParam := r.URL.Query().Get(dto.LimitParam)
+	if limitParam == "" {
+		return defaultLimit, nil
+	}
+
+	limit, err := strconv.Atoi(limitParam)
+	if err != nil {
+		return 0, pkgErr.NewBadRequest(fmt.Errorf("%s parameter is invalid: %w", dto.LimitParam, err))
+	}
+
+	return limit, nil
 }
 
 func getLimitSuggestParam(r *http.Request) (int, error) {
-	limitParam := r.URL.Query().Get(suggestLimitParam)
+	limitParam := r.URL.Query().Get(dto.LimitParam)
 	if limitParam == "" {
 		return defaultLimitSuggest, nil
 	}
 
 	limit, err := strconv.Atoi(limitParam)
 	if err != nil {
-		return 0, pkgErr.NewBadRequest(fmt.Errorf("%s parameter is invalid: %w", suggestLimitParam, err))
+		return 0, pkgErr.NewBadRequest(fmt.Errorf("%s parameter is invalid: %w", dto.LimitParam, err))
 	}
 
 	return limit, nil
-}
-
-func getLoginUserRequest(r *http.Request) (*model.LoginUserRequest, error) {
-	req := dto.LoginUserRequest{}
-
-	err := json.NewDecoder(r.Body).Decode(&req)
-	if err != nil && err != io.EOF {
-		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body, %w", err))
-	}
-
-	return &model.LoginUserRequest{
-		Email:    req.Email,
-		Password: req.Password,
-	}, nil
-}
-
-func getRefreshUserRequest(r *http.Request) (*model.RefreshUserRequest, error) {
-	req := dto.RefreshUserRequest{}
-
-	err := json.NewDecoder(r.Body).Decode(&req)
-	if err != nil && err != io.EOF {
-		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body, %w", err))
-	}
-
-	return &model.RefreshUserRequest{
-		RefreshToken: req.RefreshToken,
-	}, nil
 }
 
 func getDecodeRequest(r *http.Request) (*dto.DecodeRequest, error) {
@@ -87,28 +111,28 @@ func getDecodeRequest(r *http.Request) (*dto.DecodeRequest, error) {
 }
 
 func getIdParam(r *http.Request) (int, error) {
-	param := chi.URLParam(r, idParam)
+	param := chi.URLParam(r, dto.IdParam)
 	if param == "" {
-		return 0, pkgErr.NewBadRequest(fmt.Errorf("%s parameter is required", idParam))
+		return 0, pkgErr.NewBadRequest(fmt.Errorf("%s parameter is required", dto.IdParam))
 	}
 
 	id, err := strconv.Atoi(param)
 	if err != nil {
-		return 0, pkgErr.NewBadRequest(fmt.Errorf("%s parameter is invalid: %w", idParam, err))
+		return 0, pkgErr.NewBadRequest(fmt.Errorf("%s parameter is invalid: %w", dto.IdParam, err))
 	}
 
 	return id, nil
 }
 
 func getImageIdParam(r *http.Request) (int, error) {
-	param := chi.URLParam(r, imageIdParam)
+	param := chi.URLParam(r, dto.ImageIdParam)
 	if param == "" {
-		return 0, pkgErr.NewBadRequest(fmt.Errorf("%s parameter is required", idParam))
+		return 0, pkgErr.NewBadRequest(fmt.Errorf("%s parameter is required", dto.ImageIdParam))
 	}
 
 	id, err := strconv.Atoi(param)
 	if err != nil || id <= 0 {
-		return 0, pkgErr.NewBadRequest(fmt.Errorf("%s parameter is invalid: %w", idParam, err))
+		return 0, pkgErr.NewBadRequest(fmt.Errorf("%s parameter is invalid: %w", dto.ImageIdParam, err))
 	}
 
 	return id, nil
@@ -199,27 +223,28 @@ func getUpdateWarehouseRequest(r *http.Request) (*dto.UpdateWarehouseRequest, er
 }
 
 func getPaginationParams(r *http.Request) (limit int, cursorID int, err error) {
-	limit = defaultListLimit
-	if lStr := r.URL.Query().Get("limit"); lStr != "" {
-		l, err := strconv.Atoi(lStr)
-		if err != nil || l <= 0 {
-			return 0, 0, pkgErr.NewBadRequest(fmt.Errorf("invalid limit parameter"))
-		}
-		if l > maxListLimit {
-			l = maxListLimit
-		}
-		limit = l
+	l, err := getLimitParam(r, limit)
+	if err != nil {
+		return 0, 0, err
 	}
 
-	if cStr := r.URL.Query().Get("cursor"); cStr != "" {
-		raw, err := base64.RawURLEncoding.DecodeString(cStr)
+	if l > maxListLimit {
+		l = maxListLimit
+	}
+
+	limit = l
+	cursor, _ := getCursorParam(r, false)
+	if cursor != "" {
+		raw, err := base64.RawURLEncoding.DecodeString(cursor)
 		if err != nil {
 			return 0, 0, pkgErr.NewBadRequest(fmt.Errorf("invalid cursor parameter"))
 		}
+
 		id, err := strconv.Atoi(string(raw))
 		if err != nil || id <= 0 {
 			return 0, 0, pkgErr.NewBadRequest(fmt.Errorf("invalid cursor value"))
 		}
+
 		cursorID = id
 	}
 
@@ -251,9 +276,9 @@ func searchHitsToDTO(items []model.SearchHit) []dto.SearchHit {
 }
 
 func parseSearchParams(r *http.Request) (string, int, error) {
-	q := strings.TrimSpace(r.URL.Query().Get("q"))
-	if q == "" {
-		return "", 0, pkgErr.NewBadRequest(errors.New("query parameter q is required"))
+	q, err := getQueryParam(r, true)
+	if err != nil {
+		return "", 0, err
 	}
 
 	limit := 10

@@ -1,0 +1,7 @@
+{
+  "errors": {
+    "MANUFACTURER_IN_USE": "Cannot delete manufacturer: it is assigned to existing items",
+    "ITEM_HAS_MOVEMENTS": "Cannot delete item: it has stock movements in warehouse history",
+    "CELL_NOT_EMPTY": "Cannot delete cell: it contains stock or containers"
+  }
+}

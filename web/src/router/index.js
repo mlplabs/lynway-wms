@@ -8,6 +8,8 @@ import ItemsView from '@/views/items/ItemsView.vue'
 import PlaceholderView from '@/components/PlaceholderView.vue'
 import ManufacturersView from "@/views/manufacturers/ManufacturersView.vue";
 import TopologyView from "@/views/topology/TopologyView.vue";
+import BalancesView from "@/views/balances/BalancesView.vue";
+import HistoryView from "@/views/history/HistoryView.vue";
 
 const router = createRouter({
     history: createWebHistory(),
@@ -18,8 +20,8 @@ const router = createRouter({
             component: AppLayout,
             redirect: '/balances',
             children: [
-                { path: 'balances', component: PlaceholderView, meta: { titleKey: 'balances' } },
-                { path: 'history', component: PlaceholderView, meta: { titleKey: 'history' } },
+                { path: 'balances', component: BalancesView },
+                { path: 'history', component: HistoryView },
                 { path: 'containers', component: PlaceholderView, meta: { titleKey: 'containers' } },
                 { path: 'items', component: ItemsView },
                 { path: 'manufacturers', component: ManufacturersView },
@@ -37,7 +39,7 @@ router.beforeEach(async (to) => {
         await store.bootstrap()
     }
 
-    const isAuthDisabled = store.systemInfo.auth_mode === 'none'
+    const isAuthDisabled = !store.systemInfo.auth_enabled
     const isAuthenticated = isAuthDisabled || Boolean(tokenStorage.get())
 
     if (!to.meta.public && !isAuthenticated) {

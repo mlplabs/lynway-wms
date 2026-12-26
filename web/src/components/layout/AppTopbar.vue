@@ -10,7 +10,7 @@
       <GlobalSearchInput />
       <WarehouseRenameChip />
 
-      <n-button quaternary size="small" class="mono" @click="toggleLang">{{ currentLang.toUpperCase() }}</n-button>
+      <n-button quaternary size="small" class="mono" @click="toggleLang">{{ nextLangLabel }}</n-button>
 
       <n-button quaternary circle size="small" @click="toggleTheme">
         <template #icon>
@@ -35,5 +35,5 @@ import UserProfileMenu from './UserProfileMenu.vue'
 
 const store = useAppStore()
 const { isDark, toggleTheme } = useTheme()
-const { currentLang, toggleLang } = useI18n()
+const { nextLangLabel, toggleLang } = useI18n()
 </script>

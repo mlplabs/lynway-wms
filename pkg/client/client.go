@@ -16,6 +16,7 @@ type HttpClient struct {
 func NewHttpClient(clientName string, cfg *Config) *HttpClient {
 	client := resty.New()
 
+	// TODO: добавить JWT
 	client.SetBaseURL(cfg.BaseURL).
 		SetHeader("Content-Type", "application/json").
 		SetHeader("X-Access-Token", cfg.Token)

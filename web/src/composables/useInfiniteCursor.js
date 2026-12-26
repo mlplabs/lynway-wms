@@ -21,8 +21,8 @@ export function useInfiniteCursor(fetchFn, filtersRef, limit = 50) {
         try {
             const res = await fetchFn({
                 ...filtersRef.value,
-                limit,
-                cursor: reset ? undefined : nextCursor.value
+                l: limit,
+                c: reset ? undefined : nextCursor.value
             })
             if (seq !== reqSeq) return // Игнорируем устаревший ответ при быстром вводе
 

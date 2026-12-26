@@ -110,7 +110,7 @@ func (r *pgRepository) ListCellsByZone(ctx context.Context, zoneID int) ([]dbo.C
 			not_allowed_in,
 			not_allowed_out
 		FROM cells
-		WHERE zone_id = $1 AND is_service = false
+		WHERE zone_id = $1 
 		ORDER BY 
 			section_id ASC NULLS LAST,
 			passage_id ASC NULLS LAST,

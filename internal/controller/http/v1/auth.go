@@ -14,16 +14,17 @@ import (
 
 // login godoc
 //
-//	@Summary		Локальная авторизация пользователя
-//	@Description	Выполняет вход по логину/табельному номеру (и паролю, если require_password=true) в режиме auth.mode=local и возвращает JWT-токен.
+//	@Summary		Авторизация пользователя
+//	@Description	Проверяет учетные данные (и пароль, если require_password=true) и возвращает JWT-токен. Проверка выполняется на стороне сервера.
 //	@Tags			auth
 //	@Accept			json
 //	@Produce		json
 //	@Param			request	body		dto.LoginRequest	true	"Учетные данные пользователя"
 //	@Success		200		{object}	object{data=dto.LoginResponse}
-//	@Failure		400		{object}	object{error=object{code=string,message=string}}	"Некорректный запрос или локальный вход отключен"
+//	@Failure		400		{object}	object{error=object{code=string,message=string}}	"Некорректный запрос или авторизация отключена"
 //	@Failure		401		{object}	object{error=object{code=string,message=string}}	"Неверный логин или пароль"
 //	@Failure		403		{object}	object{error=object{code=string,message=string}}	"Учетная запись заблокирована"
+//	@Failure		501		{object}	object{error=object{code=string,message=string}}	"Внешняя авторизация не реализована"
 //	@Router			/api/v1/auth/login [post]
 func (h *ServiceHandler) login(w http.ResponseWriter, r *http.Request) (any, error) {
 	var req dto.LoginRequest
@@ -50,24 +51,13 @@ func (h *ServiceHandler) login(w http.ResponseWriter, r *http.Request) (any, err
 	}, nil
 }
 
-func mapAuthError(err error) error {
-	switch {
-	case errors.Is(err, model.ErrInvalidCredentials):
-		return pkgErr.NewUnauthorized(err)
-	case errors.Is(err, model.ErrUserInactive):
-		return pkgErr.NewForbidden(err)
-	default:
-		return err
-	}
-}
-
 // getMe
 // @Tags auth
 // @Summary возвращает профиль текущего пользователя
 // @Router /api/v1/auth/me [get]
 // @Success 200 {object} wrapper.Data{data=dto.MeResponse} "профиль пользователя"
 func (h *ServiceHandler) getMe(w http.ResponseWriter, r *http.Request) (any, error) {
-	userID := model.UserIdFromContext(r.Context()) // подставьте ваш хелпер контекста
+	userID := model.UserIdFromContext(r.Context())
 
 	user, err := h.service.GetMe(r.Context(), userID)
 	if err != nil {
@@ -90,6 +80,13 @@ func meToDTO(in *model.Me) *dto.MeResponse {
 	}
 }
 
-func (h *ServiceHandler) Logout(w http.ResponseWriter, r *http.Request) (any, error) {
-	return nil, nil
+func mapAuthError(err error) error {
+	switch {
+	case errors.Is(err, model.ErrInvalidCredentials):
+		return pkgErr.NewUnauthorized(err)
+	case errors.Is(err, model.ErrUserInactive):
+		return pkgErr.NewForbidden(err)
+	default:
+		return err
+	}
 }

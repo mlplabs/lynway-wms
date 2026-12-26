@@ -5,6 +5,7 @@ import topbar from './topbar.json'
 import search from './search.json'
 import items from './items.json'
 import topology from './topology.json'
+import errors from './errors.json'
 
 export default {
     ...common,
@@ -14,4 +15,5 @@ export default {
     ...search,
     ...items,
     ...topology,
+    ...errors,
 }

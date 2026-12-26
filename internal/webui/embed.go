@@ -36,8 +36,10 @@ func Handler() http.Handler {
 				if strings.HasPrefix(cleanPath, "assets/") {
 					w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 				}
+
 				w.WriteHeader(http.StatusOK)
 				_, _ = w.Write(data)
+
 				return
 			}
 		}
@@ -48,6 +50,7 @@ func Handler() http.Handler {
 			http.Error(w, "Web UI index.html not found", http.StatusInternalServerError)
 			return
 		}
+
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-cache")
 		w.WriteHeader(http.StatusOK)

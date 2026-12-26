@@ -39,6 +39,7 @@ func (r *pgRepository) GetItemImage(ctx context.Context, itemID, imageID int) (m
 		FROM public.item_images
 		WHERE id = $1 AND item_id = $2
 	`
+
 	var img model.ItemImage
 	err := r.conn.QueryRowContext(ctx, q, imageID, itemID).Scan(
 		&img.ID, &img.ItemID, &img.FilePath, &img.MimeType, &img.SortOrder, &img.CreatedAt,
@@ -52,8 +53,8 @@ func (r *pgRepository) GetItemImage(ctx context.Context, itemID, imageID int) (m
 	return img, nil
 }
 
-// AddItemImage атомарно проверяет лимит (не более 5 фото) и добавляет запись.
-func (r *pgRepository) AddItemImage(ctx context.Context, itemID int, filePath, mimeType string) (model.ItemImage, error) {
+// AddItemImage атомарно проверяет лимит и добавляет запись.
+func (r *pgRepository) AddItemImage(ctx context.Context, itemID int, filePath, mimeType string, maxImages int) (model.ItemImage, error) {
 	const q = `
 		WITH stats AS (
 			SELECT COUNT(*) AS cnt, COALESCE(MAX(sort_order), -1) + 1 AS next_order
@@ -70,8 +71,9 @@ func (r *pgRepository) AddItemImage(ctx context.Context, itemID int, filePath, m
 		SELECT id, item_id, file_path, mime_type, sort_order, created_at
 		FROM inserted
 	`
+
 	var img model.ItemImage
-	err := r.conn.QueryRowContext(ctx, q, itemID, filePath, mimeType, model.MaxItemImages).Scan(
+	err := r.conn.QueryRowContext(ctx, q, itemID, filePath, mimeType, maxImages).Scan(
 		&img.ID, &img.ItemID, &img.FilePath, &img.MimeType, &img.SortOrder, &img.CreatedAt,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -89,6 +91,7 @@ func (r *pgRepository) DeleteItemImage(ctx context.Context, itemID, imageID int)
 		WHERE id = $1 AND item_id = $2
 		RETURNING file_path
 	`
+
 	var filePath string
 	err := r.conn.QueryRowContext(ctx, q, imageID, itemID).Scan(&filePath)
 	if errors.Is(err, sql.ErrNoRows) {

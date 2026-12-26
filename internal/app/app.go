@@ -21,7 +21,6 @@ import (
 	"github.com/mlplabs/lynway-wms/internal/storage/imagestore"
 	"github.com/mlplabs/lynway-wms/internal/usecases/wms"
 	"github.com/mlplabs/lynway-wms/internal/webui"
-	authClient "gitlab.com/mlplabs/auth-service/pkg/client"
 )
 
 const applicationName = "lynway-wms"
@@ -34,6 +33,11 @@ func Run(cfg *config.Config) {
 		Level: slog.LevelInfo,
 	}))
 	slog.SetDefault(logger)
+
+	if err := cfg.EnsureJwtSecret(); err != nil {
+		log.Printf("failed to initialize jwt secret: %s", err)
+		return
+	}
 
 	pgConfig := postgres.Config{
 		PoolMax:  cfg.PgDb.PoolMax,
@@ -57,7 +61,7 @@ func Run(cfg *config.Config) {
 		return
 	}
 
-	err = bootstrap.SeedDefaults(ctx, pgConnection)
+	err = bootstrap.SeedDefaults(ctx, pgConnection, cfg.DefaultLang)
 	if err != nil {
 		log.Printf("failed to seed defaults: %s", err)
 		return
@@ -72,7 +76,6 @@ func Run(cfg *config.Config) {
 
 	service := wms.NewService(
 		cfg,
-		authClient.NewHttpClient(applicationName, &cfg.AuthClient),
 		repository.NewWhsRepository(pgConnection),
 		print.NewPrintRepository(pgConnection),
 		localStore,
@@ -82,7 +85,7 @@ func Run(cfg *config.Config) {
 	router := controller.NewRouter()
 	apiRouter := chi.NewRouter()
 
-	v1.NewServiceHandler(apiRouter, cfg, service, service, nil)
+	v1.NewServiceHandler(apiRouter, cfg, service, service)
 
 	router.Mount("/api", apiRouter)
 	router.Handle("/*", webui.Handler())

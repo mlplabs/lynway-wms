@@ -7,19 +7,22 @@ import (
 	"io"
 	"net/http"
 	"strconv"
-	"strings"
 
 	pkgErr "github.com/mlplabs/common-go-pkg/pkg/http/errors/custom"
 	"github.com/mlplabs/lynway-wms/internal/model"
+	"github.com/mlplabs/lynway-wms/internal/repository"
 	"github.com/mlplabs/lynway-wms/pkg/dto"
 )
 
+const maxUploadImageSize = 10 << 20 // 10 МБ
+
 // listItems
-// @Tags Catalog
+// @Tags Catalog (Web)
 // @Summary список номенклатуры (бесконечный скролл)
+// @Description используется в Web клиенте
 // @Router /api/v1/items [get]
-// @Param limit query int false "количество записей (по умолчанию 50, макс 200)"
-// @Param cursor query string false "курсор пагинации"
+// @Param l query int false "количество записей (по умолчанию 50, макс 200)"
+// @Param c query string false "курсор пагинации"
 // @Param q query string false "поиск по названию, артикулу или штрихкоду"
 // @Param tag query string false "фильтр по тегу"
 // @Param manufacturer_id query int false "фильтр по производителю"
@@ -41,12 +44,13 @@ func (h *ServiceHandler) listItems(w http.ResponseWriter, r *http.Request) (any,
 	}
 
 	inStockOnly, _ := strconv.ParseBool(r.URL.Query().Get("in_stock_only"))
+	query, _ := getQueryParam(r, false)
 
 	filter := model.ListItemsFilter{
 		Limit:          limit,
 		CursorID:       cursorID,
-		Query:          r.URL.Query().Get("q"),
-		Tag:            r.URL.Query().Get("tag"),
+		Query:          query,
+		Tag:            getTagParam(r),
 		ManufacturerID: manufacturerID,
 		InStockOnly:    inStockOnly,
 	}
@@ -71,11 +75,11 @@ func (h *ServiceHandler) listItems(w http.ResponseWriter, r *http.Request) (any,
 }
 
 // listManufacturers
-// @Tags Catalog
+// @Tags Catalog (Web)
 // @Summary список производителей (бесконечный скролл)
 // @Router /api/v1/manufacturers [get]
-// @Param limit query int false "количество записей (по умолчанию 50, макс 200)"
-// @Param cursor query string false "курсор пагинации"
+// @Param l query int false "количество записей (по умолчанию 50, макс 200)"
+// @Param c query string false "курсор пагинации"
 // @Param q query string false "поиск по названию"
 // @Success 200 {object} wrapper.Data{data=dto.ManufacturersListResponse} "список производителей"
 func (h *ServiceHandler) listManufacturers(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -84,10 +88,11 @@ func (h *ServiceHandler) listManufacturers(w http.ResponseWriter, r *http.Reques
 		return nil, err
 	}
 
+	query, _ := getQueryParam(r, false)
 	filter := model.ListManufacturersFilter{
 		Limit:    limit,
 		CursorID: cursorID,
-		Query:    r.URL.Query().Get("q"),
+		Query:    query,
 	}
 
 	list, hasMore, err := h.service.ListManufacturers(r.Context(), filter)
@@ -119,9 +124,9 @@ func (h *ServiceHandler) listManufacturers(w http.ResponseWriter, r *http.Reques
 // @Success      200 {object} wrapper.Data{data=[]dto.SearchHit} "результаты поиска"
 // @Router       /api/v1/items/search [get]
 func (h *ServiceHandler) searchItems(w http.ResponseWriter, r *http.Request) (any, error) {
-	q := strings.TrimSpace(r.URL.Query().Get("q"))
-	if q == "" {
-		return nil, pkgErr.NewBadRequest(errors.New("query parameter q is required"))
+	q, err := getQueryParam(r, true)
+	if err != nil {
+		return nil, err
 	}
 
 	limit := 10
@@ -213,7 +218,7 @@ func (h *ServiceHandler) searchManufacturers(w http.ResponseWriter, r *http.Requ
 // @Param l query int false "количество результатов, по-умолчанию 10"
 // @Success	200 {object} wrapper.Data{data=dto.ItemsSuggestResponse} "список номенклатуры"
 func (h *ServiceHandler) itemsSuggest(w http.ResponseWriter, r *http.Request) (any, error) {
-	search := getQueryParam(r)
+	search, _ := getQueryParam(r, false)
 
 	limit, err := getLimitSuggestParam(r)
 	if err != nil {
@@ -237,7 +242,7 @@ func (h *ServiceHandler) itemsSuggest(w http.ResponseWriter, r *http.Request) (a
 // @Param l query int false "количество результатов, по-умолчанию 10"
 // @Success	200 {object} wrapper.Data{data=dto.ManufacturersSuggestResponse} "список производителей"
 func (h *ServiceHandler) manufacturersSuggest(w http.ResponseWriter, r *http.Request) (any, error) {
-	search := getQueryParam(r)
+	search, _ := getQueryParam(r, false)
 
 	limit, err := getLimitSuggestParam(r)
 	if err != nil {
@@ -405,7 +410,7 @@ func (h *ServiceHandler) manufacturersResolve(w http.ResponseWriter, r *http.Req
 // @Param l query int false "количество результатов, по-умолчанию 20"
 // @Success 200 {object} wrapper.Data{data=[]string} "список тегов"
 func (h *ServiceHandler) tagsSuggest(w http.ResponseWriter, r *http.Request) (any, error) {
-	search := getQueryParam(r)
+	search, _ := getQueryParam(r, false)
 
 	limit, err := getLimitSuggestParam(r)
 	if err != nil {
@@ -418,6 +423,159 @@ func (h *ServiceHandler) tagsSuggest(w http.ResponseWriter, r *http.Request) (an
 	}
 
 	return res, nil
+}
+
+// @Summary Загрузить фото товара (максимум 5)
+// @Tags items
+// @Accept multipart/form-data
+// @Produce json
+// @Param id path int true "ID товара"
+// @Param file formData file true "Изображение (JPEG, PNG, WebP)"
+// @Success 201 {object} dto.ItemImageDTO
+// @Failure 400 {object} errors.ResponseError
+// @Router /api/v1/items/{id}/images [post]
+func (h *ServiceHandler) uploadItemImage(w http.ResponseWriter, r *http.Request) (any, error) {
+	itemID, err := getIdParam(r)
+	if err != nil || itemID <= 0 {
+		return nil, err
+	}
+
+	r.Body = http.MaxBytesReader(w, r.Body, maxUploadImageSize)
+	if err := r.ParseMultipartForm(maxUploadImageSize); err != nil {
+		return nil, pkgErr.NewBadRequest(errors.New("file too large or invalid multipart form"))
+	}
+
+	file, _, err := r.FormFile("file")
+	if err != nil {
+		return nil, pkgErr.NewBadRequest(errors.New("missing 'file' field"))
+	}
+	defer file.Close()
+
+	res, err := h.service.UploadItemImage(r.Context(), itemID, file)
+	if err != nil {
+		switch {
+		case errors.Is(err, model.ErrMaxItemImagesReached), errors.Is(err, model.ErrInvalidImageType):
+			return nil, pkgErr.NewBadRequest(err)
+		default:
+			return nil, err
+		}
+	}
+
+	return res, nil
+}
+
+// @Summary Получить файл изображения товара
+// @Tags items
+// @Produce image/jpeg,image/png,image/webp
+// @Param id path int true "ID товара"
+// @Param imageId path int true "ID изображения"
+// @Success 200 {file} binary
+// @Failure 404 {object} errors.ResponseError
+// @Router /api/v1/items/{id}/images/{imageId}/file [get]
+func (h *ServiceHandler) getItemImageFile(w http.ResponseWriter, r *http.Request) error {
+	itemID, err := getIdParam(r)
+	if err != nil {
+		return err
+	}
+
+	imageID, err := getImageIdParam(r)
+	if err != nil {
+		return err
+	}
+
+	fullPath, mimeType, err := h.service.GetItemImageFile(r.Context(), itemID, imageID)
+	if err != nil {
+		if errors.Is(err, model.ErrItemImageNotFound) {
+			return pkgErr.NewNotFound("", err)
+		}
+
+		return err
+	}
+
+	w.Header().Set("Content-Type", mimeType)
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+	http.ServeFile(w, r, fullPath)
+
+	return nil
+}
+
+// @Summary Удалить фото товара
+// @Tags items
+// @Param id path int true "ID товара"
+// @Param imageId path int true "ID изображения"
+// @Success 204
+// @Failure 404 {object} errors.ResponseError
+// @Router /api/v1/items/{id}/images/{imageId} [delete]
+func (h *ServiceHandler) deleteItemImage(w http.ResponseWriter, r *http.Request) error {
+	itemID, err := getIdParam(r)
+	if err != nil {
+		return err
+	}
+
+	imageID, err := getImageIdParam(r)
+	if err != nil {
+		return err
+	}
+
+	if err = h.service.DeleteItemImage(r.Context(), itemID, imageID); err != nil {
+		if errors.Is(err, model.ErrItemImageNotFound) {
+			return pkgErr.NewNotFound("", err)
+		}
+
+		return err
+	}
+
+	return nil
+}
+
+// deleteItem
+// @Tags Catalog
+// @Summary удаляет элемент номенклатуры
+// @Router /api/v1/items/{id} [delete]
+// @Param id path int true "идентификатор номенклатуры"
+// @Success 200
+func (h *ServiceHandler) deleteItem(w http.ResponseWriter, r *http.Request) error {
+	id, err := getIdParam(r)
+	if err != nil {
+		return err
+	}
+
+	if err := h.service.DeleteItem(r.Context(), id); err != nil {
+		return mapCatalogError(err)
+	}
+	return nil
+}
+
+// deleteManufacturer
+// @Tags Catalog
+// @Summary удаляет производителя
+// @Router /api/v1/manufacturers/{id} [delete]
+// @Param id path int true "идентификатор производителя"
+// @Success 200
+func (h *ServiceHandler) deleteManufacturer(w http.ResponseWriter, r *http.Request) error {
+	id, err := getIdParam(r)
+	if err != nil {
+		return err
+	}
+
+	if err := h.service.DeleteManufacturer(r.Context(), id); err != nil {
+		return mapCatalogError(err)
+	}
+	return nil
+}
+
+func mapCatalogError(err error) error {
+	// TODO: кастомные ошибки убрать в модель из репозитория
+	switch {
+	case errors.Is(err, repository.ErrNotFound):
+		return pkgErr.NewErrorNoRows(err)
+	case errors.Is(err, repository.ErrManufacturerInUse):
+		return newConflict("MANUFACTURER_IN_USE", err)
+	case errors.Is(err, repository.ErrItemHasMovements):
+		return newConflict("ITEM_HAS_MOVEMENTS", err)
+	default:
+		return err
+	}
 }
 
 func itemToDTO(in *model.Item) *dto.ItemResponse {

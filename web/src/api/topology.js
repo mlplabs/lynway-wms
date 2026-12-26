@@ -16,4 +16,12 @@ export const topologyApi = {
     batchPrintByAxes: (payload) => api.post('/cells/batch-print', payload),
     batchDeleteByAxes: (payload) => api.post('/cells/batch-delete-axes', payload),
 
+    getTopologyTree: (warehouseId, zoneId = null) =>
+        api.get('/topology/tree', {
+            params: {
+                warehouse_id: warehouseId,
+                ...(zoneId ? { zone_id: zoneId } : {})
+            }
+        }),
+    getTopologyCells: (params) => api.get('/topology/cells', { params }),
 }

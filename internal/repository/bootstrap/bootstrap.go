@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/golang-migrate/migrate/v4"
 	"github.com/golang-migrate/migrate/v4/database/postgres"
@@ -15,11 +16,32 @@ import (
 )
 
 const (
-	defaultLogin     = "admin"
-	defaultPassword  = "admin"
-	defaultAdminName = "Администратор"
-	defaultRole      = "admin"
+	defaultLogin    = "admin"
+	defaultPassword = "admin"
+	defaultRole     = "admin"
 )
+
+type seedLocale struct {
+	adminName     string
+	warehouseName string
+	zones         []string
+}
+
+func seedLocaleFor(lang string) seedLocale {
+	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(lang)), "ru") {
+		return seedLocale{
+			adminName:     "Администратор",
+			warehouseName: "Мой склад",
+			zones:         []string{"Приемка", "Хранение", "Отгрузка"},
+		}
+	}
+
+	return seedLocale{
+		adminName:     "Administrator",
+		warehouseName: "My warehouse",
+		zones:         []string{"Receiving", "Storage", "Dispatch"},
+	}
+}
 
 func RunMigrations(db *sql.DB) error {
 	source, err := iofs.New(lynway.MigrationsFS, "migrations/wms_db")
@@ -45,8 +67,11 @@ func RunMigrations(db *sql.DB) error {
 	return nil
 }
 
-// seedDefaults инициализирует пустую базу: 1 склад, 3 системные зоны с сервисными ячейками и admin/admin.
-func SeedDefaults(ctx context.Context, db *sql.DB) error {
+// SeedDefaults инициализирует пустую базу: 1 склад, 3 системные зоны с сервисными ячейками и admin/admin.
+// Названия предопределенных элементов создаются на языке lang (DEFAULT_LANG).
+func SeedDefaults(ctx context.Context, db *sql.DB, lang string) error {
+	locale := seedLocaleFor(lang)
+
 	var whsCount int
 	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM public.warehouses`).Scan(&whsCount); err != nil {
 		return fmt.Errorf("check warehouses count: %w", err)
@@ -60,17 +85,17 @@ func SeedDefaults(ctx context.Context, db *sql.DB) error {
 
 	if whsCount == 0 {
 		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO public.warehouses (id, name) VALUES (1, 'Мой склад')
-		`); err != nil {
+			INSERT INTO public.warehouses (id, name) VALUES (1, $1)
+		`, locale.warehouseName); err != nil {
 			return fmt.Errorf("seed warehouse: %w", err)
 		}
 
 		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO public.zones (id, name, type, is_system, warehouse_id) VALUES
-				(1, 'Приемка',  'RECEIVING', false, 1),
-				(2, 'Хранение', 'STORAGE',   false, 1),
-				(3, 'Отгрузка', 'DISPATCH',  false, 1)
-		`); err != nil {
+				(1, $1, 'RECEIVING', false, 1),
+				(2, $2, 'STORAGE',   false, 1),
+				(3, $3, 'DISPATCH',  false, 1)
+		`, locale.zones[0], locale.zones[1], locale.zones[2]); err != nil {
 			return fmt.Errorf("seed zones: %w", err)
 		}
 
@@ -100,7 +125,7 @@ func SeedDefaults(ctx context.Context, db *sql.DB) error {
 		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO public.users (login, name, password_hash)
 			VALUES ($1, $2, $3)
-		`, defaultLogin, defaultAdminName, string(hash)); err != nil {
+		`, defaultLogin, locale.adminName, string(hash)); err != nil {
 			return fmt.Errorf("seed default admin: %w", err)
 		}
 	}

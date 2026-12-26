@@ -10,7 +10,7 @@
     <!-- 3 колонки: 5 осей | Неактивные габариты | Статистика -->
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-bottom: 16px">
       <!-- 1. Карточка 5 осей координат -->
-      <div style="padding: 12px 14px; border-radius: 6px; border: 1px solid var(--border-subtle); background: var(--bg-app); display: flex; flex-direction: column; justify-content: space-between">
+      <div style="min-width: 0;padding: 12px 14px; border-radius: 6px; border: 1px solid var(--border-subtle); background: var(--bg-app); display: flex; flex-direction: column; justify-content: space-between">
         <div>
           <div class="axes-grid" style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px">
             <span>Ось</span>
@@ -28,11 +28,11 @@
             <n-select v-model:value="axes[axis.key].parity" :options="parityOptions" size="small" />
           </div>
         </div>
-      </div
+      </div>
 
       <!-- 2. Габариты и веса (неактивные, пока dimensions_enabled = false) -->
       <div
-          style="padding: 12px 14px; border-radius: 6px; border: 1px solid var(--border-subtle); background: var(--bg-app)"
+          style="min-width: 0;padding: 12px 14px; border-radius: 6px; border: 1px solid var(--border-subtle); background: var(--bg-app)"
           :style="!dimensionsEnabled ? 'opacity: 0.6' : ''"
       >
         <div style="font-size: 12px; font-weight: 600; margin-bottom: 8px">{{ t.topology.dimensionsTitle }}</div>
@@ -80,7 +80,7 @@
       </div>
 
       <!-- 3. Сводная статистика -->
-      <div style="padding: 12px 14px; border-radius: 6px; border: 1px solid var(--border-subtle); background: var(--bg-app); display: flex; flex-direction: column; justify-content: space-between">
+      <div style="min-width: 0;padding: 12px 14px; border-radius: 6px; border: 1px solid var(--border-subtle); background: var(--bg-app); display: flex; flex-direction: column; justify-content: space-between">
         <div>
           <div style="font-size: 12px; font-weight: 600; margin-bottom: 10px">{{ t.topology.statsTitle }}</div>
 

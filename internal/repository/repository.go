@@ -7,6 +7,7 @@ import (
 
 	"github.com/mlplabs/lynway-wms/internal/model"
 	"github.com/mlplabs/lynway-wms/internal/repository/dbo"
+	"github.com/mlplabs/lynway-wms/pkg/dto"
 )
 
 type DbTx interface {
@@ -35,6 +36,7 @@ type PgRepository interface {
 	FindManufacturerByName(ctx context.Context, name string) (*model.Manufacturer, error)
 	CreateManufacturer(ctx context.Context, p *dbo.CreateManufacturerParams) (*model.Manufacturer, error)
 	UpdateManufacturer(ctx context.Context, p *dbo.UpdateManufacturerParams) error
+	DeleteManufacturer(ctx context.Context, id int) error
 
 	SearchItems(ctx context.Context, query string, limit int) ([]model.SearchHit, error)
 	SearchItemsByBarcode(ctx context.Context, query string, limit int) ([]model.SearchHit, error)
@@ -45,6 +47,7 @@ type PgRepository interface {
 	FindExactItem(ctx context.Context, name string, mfgID *int, sku, barcode *string) (*model.Item, error)
 	CreateItem(ctx context.Context, p *dbo.CreateItemParams) (int, error)
 	UpdateItem(ctx context.Context, p dbo.UpdateItemParams) error
+	DeleteItem(ctx context.Context, id int) ([]int, error)
 
 	SearchTags(ctx context.Context, query string, limit int) ([]string, error)
 
@@ -68,6 +71,7 @@ type PgRepository interface {
 	SaveInboxRecord(ctx context.Context, rec model.InboxRecord) error
 
 	GetUserByLogin(ctx context.Context, login string) (*model.UserInfo, error)
+	GetUserByExternalSub(ctx context.Context, externalSub string) (*model.UserInfo, error)
 
 	GetUserByID(ctx context.Context, id int) (*dbo.User, error)
 	GetUsers(ctx context.Context) ([]dbo.User, error)
@@ -83,8 +87,24 @@ type PgRepository interface {
 
 	ListItemImages(ctx context.Context, itemID int) ([]model.ItemImage, error)
 	GetItemImage(ctx context.Context, itemID, imageID int) (model.ItemImage, error)
-	AddItemImage(ctx context.Context, itemID int, filePath, mimeType string) (model.ItemImage, error)
+	AddItemImage(ctx context.Context, itemID int, filePath, mimeType string, maxImages int) (model.ItemImage, error)
 	DeleteItemImage(ctx context.Context, itemID, imageID int) (string, error)
+
+	UpsertGeneratedCells(
+		ctx context.Context,
+		p model.GenerateCellsParams,
+		coords []model.CellCoord,
+		userID *int,
+	) (model.GenerateCellsResult, error)
+	FindCellIDsByAxes(ctx context.Context, zoneID int, axes model.CellAxes) ([]int, error)
+	DeleteEmptyCells(ctx context.Context, cellIDs []int) (int, error)
+	UpdateCell(ctx context.Context, id int, req dto.UpdateCellRequest, updatedBy *int) (*model.Cell, error)
+
+	GetWarehouseTopologyTree(ctx context.Context, warehouseID, zoneID int) ([]model.ZoneTreeSummary, error)
+	ListCellsFiltered(ctx context.Context, f model.ListCellsFilter) ([]model.Cell, error)
+
+	ListBalances(ctx context.Context, f model.BalanceFilter) ([]model.BalanceRow, *string, error)
+	ListHistory(ctx context.Context, f model.HistoryFilter) ([]model.HistoryRow, *string, error)
 }
 
 type pgRepository struct {

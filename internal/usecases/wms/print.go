@@ -18,6 +18,8 @@ type PrintRepository interface {
 	GetPrintTaskWithLock(ctx context.Context, agentId int) (int, error)
 	GetPrintTaskById(ctx context.Context, taskId int) (*model.PrintQueueTask, error)
 	UpdatePrintTaskStatus(ctx context.Context, status *model.PrintTaskStatus) error
+	EnqueuePrintJobs(ctx context.Context, printerID, printType, entityTypeID int,
+		entityIDs []int, createdBy *int) (int, error)
 }
 
 func (s *Service) GetAgentByToken(ctx context.Context, token string) (*model.Agent, error) {

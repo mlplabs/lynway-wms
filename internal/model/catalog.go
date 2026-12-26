@@ -7,13 +7,6 @@ import (
 
 type ResolveAction string
 
-const (
-	ActionFound   ResolveAction = "FOUND"
-	ActionUpdated ResolveAction = "UPDATED"
-	ActionCloned  ResolveAction = "CLONED"
-	ActionCreated ResolveAction = "CREATED"
-)
-
 type SearchHit struct {
 	ID   int
 	Type string
@@ -122,4 +115,13 @@ type ItemImageDTO struct {
 	ID        int
 	URL       string
 	SortOrder int
+}
+
+type ItemImage struct {
+	ID        int
+	ItemID    int
+	FilePath  string
+	MimeType  string
+	SortOrder int
+	CreatedAt time.Time
 }

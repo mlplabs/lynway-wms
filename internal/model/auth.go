@@ -1,12 +1,5 @@
 package model
 
-import "errors"
-
-var (
-	ErrInvalidCredentials = errors.New("invalid login or password")
-	ErrUserInactive       = errors.New("user account is inactive")
-)
-
 type Me struct {
 	ID       int
 	Login    string
@@ -15,9 +8,7 @@ type Me struct {
 }
 
 type TokenClaims struct {
-	LocalUserID int    // Заполняется для AuthModeLocal
-	ExternalSub string // Заполняется для AuthModeExternal (поле "sub" из внешнего JWT)
-	Name        string // Опционально: имя/email для автосоздания локального профиля
+	LocalUserID int // ID пользователя в локальной БД WMS
 }
 
 type UserInfo struct {

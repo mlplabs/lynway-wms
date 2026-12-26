@@ -280,6 +280,11 @@ input:-webkit-autofill:active {
     box-shadow: inset 3px 0 0 var(--accent-primary);
 }
 
+/* Отступ контента колонки «Ограничения» от вертикального скроллбара */
+.cell-flags-content {
+    padding-right: 5px;
+}
+
 /* === Обрезка списка тегов в одну строку с многоточием === */
 .table-tags-ellipsis {
     display: flex;
@@ -428,9 +433,13 @@ input:-webkit-autofill:active {
 
 .axes-grid {
     display: grid;
-    grid-template-columns: minmax(120px, 1fr) 68px 68px 112px;
-    gap: 8px;
+    grid-template-columns: minmax(68px, 84px) minmax(52px, 1fr) minmax(52px, 1fr) minmax(92px, 108px);
+    gap: 6px;
     align-items: center;
+}
+
+.axes-grid > * {
+    min-width: 0;
 }
 
 @media (max-width: 700px) {

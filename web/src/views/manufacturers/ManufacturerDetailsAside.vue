@@ -29,6 +29,21 @@
     </n-spin>
 
     <div class="aside-foot">
+      <n-popconfirm
+          v-if="manufacturerId"
+          :positive-text="t.common.delete"
+          :negative-text="t.common.cancel"
+          @positive-click="handleDelete"
+      >
+        <template #trigger>
+          <n-button size="small" type="error" secondary :loading="deleting" style="margin-right: auto">
+            <template #icon><n-icon><TrashOutline /></n-icon></template>
+            {{ t.common.delete }}
+          </n-button>
+        </template>
+        {{ t.common.confirmDelete }}
+      </n-popconfirm>
+
       <n-button size="small" @click="$emit('close')">{{ t.common.cancel }}</n-button>
       <n-button
           size="small"
@@ -40,13 +55,14 @@
         {{ t.common.save }}
       </n-button>
     </div>
+
   </aside>
 </template>
 
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { NButton, NIcon, NSpin, NForm, NFormItem, NInput, useMessage } from 'naive-ui'
-import { CloseOutline } from '@vicons/ionicons5'
+import { NPopconfirm, NButton, NIcon, NSpin, NForm, NFormItem, NInput, useMessage } from 'naive-ui'
+import { CloseOutline, TrashOutline } from '@vicons/ionicons5'
 import { catalogApi } from '@/api/catalog'
 import { useI18n } from '@/composables/useI18n'
 
@@ -54,8 +70,22 @@ const props = defineProps({
   manufacturer: Object,
   manufacturerId: [Number, String, null]
 })
-const emit = defineEmits(['close', 'saved'])
+const emit = defineEmits(['close', 'saved', 'deleted'])
 
+const deleting = ref(false)
+
+const handleDelete = async () => {
+  if (!props.manufacturerId) return
+  deleting.value = true
+  try {
+    await catalogApi.deleteManufacturer(props.manufacturerId)
+    emit('deleted', props.manufacturerId)
+  } catch (err) {
+    message.error(t.value.errors?.[err.code] || err.message)
+  } finally {
+    deleting.value = false
+  }
+}
 const { t } = useI18n()
 const message = useMessage()
 

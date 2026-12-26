@@ -18,11 +18,11 @@
     "nameTemplate": "Шаблон имени ячейки",
     "previewRange": "Предпросмотр",
     "totalCells": "Ячеек к обработке",
-    "axisSection": "Секция (section)",
-    "axisPassage": "Проход (passage)",
-    "axisRack": "Стеллаж (rack)",
-    "axisFloor": "Этаж (floor)",
-    "axisNumber": "Место (number)",
+    "axisSection": "Секция",
+    "axisPassage": "Проход",
+    "axisRack": "Стеллаж",
+    "axisFloor": "Этаж",
+    "axisNumber": "Место",
     "from": "От",
     "to": "До",
     "parity": "Чётность",
@@ -38,8 +38,8 @@
     "colCode": "Код ячейки",
     "colCoords": "Адрес",
     "colFlags": "Ограничения",
-    "flagNoIn": "Вход запрещён",
-    "flagNoOut": "Выход запрещён",
+    "flagNoIn": "Размещение запрещёно",
+    "flagNoOut": "Отбор запрещён",
     "flagService": "Сервисная",
     "cellContent": "Содержимое ячейки",
     "emptyCell": "Ячейка пуста",
@@ -65,6 +65,7 @@
       "RECEIVING": "Приёмка",
       "DISPATCH": "Отгрузка",
       "QUARANTINE": "Карантин"
-    }
+    },
+    "tabMain": "Основное"
   }
 }

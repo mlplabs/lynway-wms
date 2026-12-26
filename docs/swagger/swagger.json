@@ -8,7 +8,7 @@
     "paths": {
         "/api/v1/auth/login": {
             "post": {
-                "description": "Выполняет вход по логину/табельному номеру (и паролю, если require_password=true) в режиме auth.mode=local и возвращает JWT-токен.",
+                "description": "Проверяет учетные данные (и пароль, если require_password=true) и возвращает JWT-токен. Проверка выполняется на стороне сервера.",
                 "consumes": [
                     "application/json"
                 ],
@@ -18,7 +18,7 @@
                 "tags": [
                     "auth"
                 ],
-                "summary": "Локальная авторизация пользователя",
+                "summary": "Авторизация пользователя",
                 "parameters": [
                     {
                         "description": "Учетные данные пользователя",
@@ -43,7 +43,7 @@
                         }
                     },
                     "400": {
-                        "description": "Некорректный запрос или локальный вход отключен",
+                        "description": "Некорректный запрос или авторизация отключена",
                         "schema": {
                             "type": "object",
                             "properties": {
@@ -98,13 +98,60 @@
                                 }
                             }
                         }
+                    },
+                    "501": {
+                        "description": "Внешняя авторизация не реализована",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string"
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/me": {
+            "get": {
+                "tags": [
+                    "auth"
+                ],
+                "summary": "возвращает профиль текущего пользователя",
+                "responses": {
+                    "200": {
+                        "description": "профиль пользователя",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_mlplabs_lynway-wms_pkg_dto.MeResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
                     }
                 }
             }
         },
         "/api/v1/cells": {
             "get": {
-                "description": "возвращает рабочие ячейки зоны в порядке маршрута обхода (`passage_id, rack_id, section_id, floor, number, name, id`)",
+                "description": "возвращает рабочие ячейки зоны в порядке маршрута обхода (`section_id, passage_id, rack_id, floor, number, name, id`)",
                 "tags": [
                     "Topology"
                 ],
@@ -143,6 +190,162 @@
                 }
             }
         },
+        "/api/v1/cells/batch-delete": {
+            "post": {
+                "tags": [
+                    "Topology"
+                ],
+                "summary": "массовое удаление ячеек по списку ID",
+                "parameters": [
+                    {
+                        "description": "список ID ячеек",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.BatchDeleteCellsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "количество удалённых ячеек",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.BatchDeleteCellsResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/cells/batch-delete-axes": {
+            "post": {
+                "tags": [
+                    "Topology"
+                ],
+                "summary": "массовое удаление ячеек по диапазону осей",
+                "parameters": [
+                    {
+                        "description": "диапазон осей для удаления",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.BatchDeleteCellsByAxesRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "количество удалённых ячеек",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.BatchDeleteCellsResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/cells/batch-print": {
+            "post": {
+                "tags": [
+                    "Topology"
+                ],
+                "summary": "массовая печать этикеток ячеек по диапазону осей",
+                "parameters": [
+                    {
+                        "description": "параметры печати",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.BatchPrintCellsByAxesRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "задание печати",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.BatchPrintCellsResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/cells/generate": {
+            "post": {
+                "tags": [
+                    "Topology"
+                ],
+                "summary": "генерация или массовое обновление ячеек по диапазону осей",
+                "parameters": [
+                    {
+                        "description": "параметры генерации ячеек",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.GenerateCellsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "результат генерации",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.GenerateCellsResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/cells/{id}": {
             "get": {
                 "tags": [
@@ -171,6 +374,50 @@
                                     "properties": {
                                         "data": {
                                             "$ref": "#/definitions/dto.CellDetailsResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "tags": [
+                    "Topology"
+                ],
+                "summary": "обновление параметров и названия ячейки",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID ячейки",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "параметры ячейки",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UpdateCellRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "обновлённая ячейка",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.CellResponse"
                                         }
                                     }
                                 }
@@ -256,6 +503,123 @@
                 }
             }
         },
+        "/api/v1/items": {
+            "get": {
+                "description": "используется в Web клиенте",
+                "tags": [
+                    "Catalog (Web)"
+                ],
+                "summary": "список номенклатуры (бесконечный скролл)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "количество записей (по умолчанию 50, макс 200)",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "курсор пагинации",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "поиск по названию, артикулу или штрихкоду",
+                        "name": "q",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "фильтр по тегу",
+                        "name": "tag",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "фильтр по производителю",
+                        "name": "manufacturer_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "только товары с остатком в зонах хранения",
+                        "name": "in_stock_only",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "список номенклатуры",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.ItemsListResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/items/barcodes/search": {
+            "get": {
+                "description": "Глобальный поиск номенклатуры по штрихкоду и точному артикулу",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Catalog"
+                ],
+                "summary": "Поиск номенклатуры по штрихкоду",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "поисковая строка",
+                        "name": "q",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "количество результатов, по-умолчанию 10",
+                        "name": "l",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "результаты поиска",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.SearchHit"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/items/resolve": {
             "post": {
                 "description": "**«FCC»**:\n- Передан `base_id` + ключевые поля (`name`, `sku`, `barcode`) **изменены** -\u003e создает новый `Item`, наследуя `image_path`, `tags`, `attributes` из оригинала.\n- Передан `base_id` + ключевые поля **не изменены** -\u003e возвращает оригинал.",
@@ -287,6 +651,56 @@
                                     "properties": {
                                         "data": {
                                             "$ref": "#/definitions/dto.ResolveItemResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/items/search": {
+            "get": {
+                "description": "Глобальный поиск номенклатуры по названию, артикулу и описанию",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Catalog"
+                ],
+                "summary": "Поиск номенклатуры",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "поисковая строка",
+                        "name": "q",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "количество результатов, по-умолчанию 10",
+                        "name": "l",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "результаты поиска",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.SearchHit"
+                                            }
                                         }
                                     }
                                 }
@@ -333,6 +747,102 @@
                                             "type": "array",
                                             "items": {
                                                 "$ref": "#/definitions/dto.ItemSuggest"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/items/tags/search": {
+            "get": {
+                "description": "Глобальный поиск по тегам номенклатуры",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Catalog"
+                ],
+                "summary": "Поиск тегов номенклатуры",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "поисковая строка",
+                        "name": "q",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "количество результатов, по-умолчанию 10",
+                        "name": "l",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "результаты поиска",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.SearchHit"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/items/tags/suggest": {
+            "get": {
+                "description": "возвращает уникальные теги из существующей номенклатуры",
+                "tags": [
+                    "Catalog"
+                ],
+                "summary": "поиск тегов для автокомплита",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "поисковая строка",
+                        "name": "q",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "количество результатов, по-умолчанию 20",
+                        "name": "l",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "список тегов",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
                                             }
                                         }
                                     }
@@ -461,6 +971,176 @@
                 }
             }
         },
+        "/api/v1/items/{id}/images": {
+            "post": {
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "items"
+                ],
+                "summary": "Загрузить фото товара (максимум 5)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID товара",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Изображение (JPEG, PNG, WebP)",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ItemImageDTO"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/errors.ResponseError"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/items/{id}/images/{imageId}": {
+            "delete": {
+                "tags": [
+                    "items"
+                ],
+                "summary": "Удалить фото товара",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID товара",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "ID изображения",
+                        "name": "imageId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/errors.ResponseError"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/items/{id}/images/{imageId}/file": {
+            "get": {
+                "produces": [
+                    "image/jpeg",
+                    "image/png",
+                    "image/webp"
+                ],
+                "tags": [
+                    "items"
+                ],
+                "summary": "Получить файл изображения товара",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID товара",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "ID изображения",
+                        "name": "imageId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/errors.ResponseError"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/manufacturers": {
+            "get": {
+                "tags": [
+                    "Catalog"
+                ],
+                "summary": "список производителей (бесконечный скролл)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "количество записей (по умолчанию 50, макс 200)",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "курсор пагинации",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "поиск по названию",
+                        "name": "q",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "список производителей",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.ManufacturersListResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/manufacturers/resolve": {
             "post": {
                 "description": "**«FCC»**:\n- Передан `base_id` + ключевые поля (`name`) **изменены** -\u003e создает новый `Manufacturer`.\n- Передан `base_id` + ключевые поля **не изменены** -\u003e возвращает оригинал.",
@@ -492,6 +1172,56 @@
                                     "properties": {
                                         "data": {
                                             "$ref": "#/definitions/dto.ResolveManufacturerResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/manufacturers/search": {
+            "get": {
+                "description": "Глобальный поиск производителей по наименованию",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Catalog"
+                ],
+                "summary": "Поиск производителей",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "поисковая строка",
+                        "name": "q",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "количество результатов, по-умолчанию 10",
+                        "name": "l",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "результаты поиска",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.SearchHit"
+                                            }
                                         }
                                     }
                                 }
@@ -1114,6 +1844,56 @@
                 }
             }
         },
+        "/api/v1/storage/search": {
+            "get": {
+                "description": "Глобальный поиск по ячейкам и контейнерам склада",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Storage"
+                ],
+                "summary": "Поиск по складу",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "поисковая строка",
+                        "name": "q",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "количество результатов, по-умолчанию 10",
+                        "name": "l",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "результаты поиска",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.SearchHit"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/system/connect-qr": {
             "get": {
                 "description": "Генерирует PNG-изображение QR-кода со строкой подключения `wms://connect?url=...\u0026name=...\u0026aud=...`.",
@@ -1144,7 +1924,7 @@
         },
         "/api/v1/system/info": {
             "get": {
-                "description": "Возвращает версию API, текущий режим авторизации (none, local, external) и необходимость ввода пароля при входе.",
+                "description": "Возвращает версию API, включена ли авторизация и требуется ли пароль при входе.",
                 "produces": [
                     "application/json"
                 ],
@@ -1162,6 +1942,114 @@
                                     "$ref": "#/definitions/dto.SystemInfoResponse"
                                 }
                             }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/topology/cells": {
+            "get": {
+                "description": "возвращает ячейки по warehouse_id / zone_id с опциональными фильтрами section_id, passage_id и строкой поиска q",
+                "tags": [
+                    "Topology"
+                ],
+                "summary": "список ячеек по фильтрам топологии",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "идентификатор склада",
+                        "name": "warehouse_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "идентификатор зоны",
+                        "name": "zone_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "фильтр по секции",
+                        "name": "section_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "фильтр по проезду",
+                        "name": "passage_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "поиск по коду ячейки",
+                        "name": "q",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "список ячеек",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.CellResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/topology/tree": {
+            "get": {
+                "description": "возвращает свёрнутую статистику ячеек по секциям и проездам для выбранного склада",
+                "tags": [
+                    "Topology"
+                ],
+                "summary": "дерево топологии склада (Зона -\u003e Секция -\u003e Проезд)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "идентификатор склада",
+                        "name": "warehouse_id",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "опциональный фильтр по зоне",
+                        "name": "zone_id",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "дерево топологии склада",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.WarehouseTreeResponse"
+                                        }
+                                    }
+                                }
+                            ]
                         }
                     }
                 }
@@ -1312,6 +2200,52 @@
                 }
             }
         },
+        "/api/v1/warehouses/{id}": {
+            "patch": {
+                "tags": [
+                    "Topology"
+                ],
+                "summary": "обновляет данные (название) склада",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "идентификатор склада",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "данные склада",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UpdateWarehouseRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "обновленный склад",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.WarehouseResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/zones": {
             "get": {
                 "description": "возвращает зоны выбранного склада с флагом адресности (`has_cells`) и доступности корзин (`allow_carry`)",
@@ -1375,6 +2309,124 @@
                 }
             }
         },
+        "dto.AxisRange": {
+            "type": "object",
+            "properties": {
+                "from": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "parity": {
+                    "description": "\"all\" | \"even\" | \"odd\"",
+                    "type": "string"
+                },
+                "to": {
+                    "type": "integer",
+                    "minimum": 0
+                }
+            }
+        },
+        "dto.BatchDeleteCellsByAxesRequest": {
+            "type": "object",
+            "required": [
+                "axes",
+                "whs_id",
+                "zone_id"
+            ],
+            "properties": {
+                "axes": {
+                    "$ref": "#/definitions/dto.CellAxes"
+                },
+                "whs_id": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "zone_id": {
+                    "type": "integer",
+                    "minimum": 1
+                }
+            }
+        },
+        "dto.BatchDeleteCellsRequest": {
+            "type": "object",
+            "required": [
+                "cell_ids"
+            ],
+            "properties": {
+                "cell_ids": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "integer"
+                    }
+                }
+            }
+        },
+        "dto.BatchDeleteCellsResponse": {
+            "type": "object",
+            "properties": {
+                "deleted": {
+                    "type": "integer"
+                }
+            }
+        },
+        "dto.BatchPrintCellsByAxesRequest": {
+            "type": "object",
+            "required": [
+                "axes",
+                "printer_id",
+                "whs_id",
+                "zone_id"
+            ],
+            "properties": {
+                "axes": {
+                    "$ref": "#/definitions/dto.CellAxes"
+                },
+                "printer_id": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "whs_id": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "zone_id": {
+                    "type": "integer",
+                    "minimum": 1
+                }
+            }
+        },
+        "dto.BatchPrintCellsResponse": {
+            "type": "object",
+            "properties": {
+                "cells_count": {
+                    "type": "integer"
+                },
+                "job_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "dto.CellAxes": {
+            "type": "object",
+            "properties": {
+                "floor": {
+                    "$ref": "#/definitions/dto.AxisRange"
+                },
+                "number": {
+                    "$ref": "#/definitions/dto.AxisRange"
+                },
+                "passage": {
+                    "$ref": "#/definitions/dto.AxisRange"
+                },
+                "rack": {
+                    "$ref": "#/definitions/dto.AxisRange"
+                },
+                "section": {
+                    "$ref": "#/definitions/dto.AxisRange"
+                }
+            }
+        },
         "dto.CellDetailsResponse": {
             "type": "object",
             "properties": {
@@ -1384,10 +2436,19 @@
                         "$ref": "#/definitions/dto.NestedContainerEntry"
                     }
                 },
+                "floor": {
+                    "type": "integer"
+                },
                 "id": {
                     "type": "integer"
                 },
                 "is_service": {
+                    "type": "boolean"
+                },
+                "is_size_free": {
+                    "type": "boolean"
+                },
+                "is_weight_free": {
                     "type": "boolean"
                 },
                 "items": {
@@ -1404,6 +2465,33 @@
                 },
                 "not_allowed_out": {
                     "type": "boolean"
+                },
+                "number": {
+                    "type": "integer"
+                },
+                "passage_id": {
+                    "type": "integer"
+                },
+                "rack_id": {
+                    "type": "integer"
+                },
+                "section_id": {
+                    "type": "integer"
+                },
+                "sz_height": {
+                    "type": "integer"
+                },
+                "sz_length": {
+                    "type": "integer"
+                },
+                "sz_volume": {
+                    "type": "number"
+                },
+                "sz_weight": {
+                    "type": "number"
+                },
+                "sz_width": {
+                    "type": "integer"
                 },
                 "whs_id": {
                     "type": "integer"
@@ -1431,6 +2519,15 @@
                 "id": {
                     "type": "integer"
                 },
+                "is_service": {
+                    "type": "boolean"
+                },
+                "is_size_free": {
+                    "type": "boolean"
+                },
+                "is_weight_free": {
+                    "type": "boolean"
+                },
                 "name": {
                     "type": "string"
                 },
@@ -1450,6 +2547,21 @@
                     "type": "integer"
                 },
                 "section_id": {
+                    "type": "integer"
+                },
+                "sz_height": {
+                    "type": "integer"
+                },
+                "sz_length": {
+                    "type": "integer"
+                },
+                "sz_volume": {
+                    "type": "number"
+                },
+                "sz_weight": {
+                    "type": "number"
+                },
+                "sz_width": {
                     "type": "integer"
                 },
                 "whs_id": {
@@ -1645,6 +2757,66 @@
                 "EntityTypeIdTypeCell"
             ]
         },
+        "dto.GenerateCellsRequest": {
+            "type": "object",
+            "required": [
+                "axes",
+                "whs_id",
+                "zone_id"
+            ],
+            "properties": {
+                "axes": {
+                    "$ref": "#/definitions/dto.CellAxes"
+                },
+                "is_size_free": {
+                    "type": "boolean"
+                },
+                "is_weight_free": {
+                    "type": "boolean"
+                },
+                "mode": {
+                    "description": "\"create_only\" | \"upsert\" | \"update_only\"",
+                    "type": "string"
+                },
+                "sz_height": {
+                    "type": "number"
+                },
+                "sz_length": {
+                    "type": "number"
+                },
+                "sz_volume": {
+                    "type": "number"
+                },
+                "sz_weight": {
+                    "type": "number"
+                },
+                "sz_width": {
+                    "type": "number"
+                },
+                "whs_id": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "zone_id": {
+                    "type": "integer",
+                    "minimum": 1
+                }
+            }
+        },
+        "dto.GenerateCellsResponse": {
+            "type": "object",
+            "properties": {
+                "created": {
+                    "type": "integer"
+                },
+                "skipped": {
+                    "type": "integer"
+                },
+                "updated": {
+                    "type": "integer"
+                }
+            }
+        },
         "dto.GetPrintTaskResponse": {
             "type": "object",
             "properties": {
@@ -1708,8 +2880,17 @@
                 "created_at": {
                     "type": "string"
                 },
+                "description": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "integer"
+                },
+                "images": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ItemImageDTO"
+                    }
                 },
                 "locations": {
                     "type": "array",
@@ -1743,6 +2924,20 @@
                 }
             }
         },
+        "dto.ItemImageDTO": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                },
+                "sort_order": {
+                    "type": "integer"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.ItemResponse": {
             "type": "object",
             "properties": {
@@ -1756,6 +2951,9 @@
                     "type": "string"
                 },
                 "created_at": {
+                    "type": "string"
+                },
+                "description": {
                     "type": "string"
                 },
                 "id": {
@@ -1801,6 +2999,12 @@
                 },
                 "quantity": {
                     "type": "integer"
+                },
+                "whs_id": {
+                    "type": "integer"
+                },
+                "whs_name": {
+                    "type": "string"
                 },
                 "zone_id": {
                     "type": "integer"
@@ -1854,6 +3058,23 @@
                 }
             }
         },
+        "dto.ItemsListResponse": {
+            "type": "object",
+            "properties": {
+                "has_more": {
+                    "type": "boolean"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ItemResponse"
+                    }
+                },
+                "next_cursor": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.LocationDTO": {
             "type": "object",
             "properties": {
@@ -1875,10 +3096,12 @@
             "type": "object",
             "properties": {
                 "id": {
+                    "description": "ID пользователя",
                     "type": "integer",
                     "example": 4
                 },
                 "name": {
+                    "description": "Имя пользователя",
                     "type": "string",
                     "example": "Иван Сборщик"
                 }
@@ -1902,6 +3125,23 @@
                     "type": "integer"
                 },
                 "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.ManufacturersListResponse": {
+            "type": "object",
+            "properties": {
+                "has_more": {
+                    "type": "boolean"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ManufacturerResponse"
+                    }
+                },
+                "next_cursor": {
                     "type": "string"
                 }
             }
@@ -1971,6 +3211,23 @@
                 }
             }
         },
+        "dto.PassageSummary": {
+            "type": "object",
+            "properties": {
+                "blocked_count": {
+                    "type": "integer"
+                },
+                "cells_count": {
+                    "type": "integer"
+                },
+                "passage_id": {
+                    "type": "integer"
+                },
+                "service_count": {
+                    "type": "integer"
+                }
+            }
+        },
         "dto.PlaceContainerRequest": {
             "type": "object",
             "properties": {
@@ -2025,12 +3282,14 @@
             "enum": [
                 "FOUND",
                 "CLONED",
-                "CREATED"
+                "CREATED",
+                "UPDATED"
             ],
             "x-enum-varnames": [
                 "ActionFound",
                 "ActionCloned",
-                "ActionCreated"
+                "ActionCreated",
+                "ActionUpdated"
             ]
         },
         "dto.ResolveItemRequest": {
@@ -2134,6 +3393,43 @@
                 }
             }
         },
+        "dto.SearchHit": {
+            "type": "object",
+            "properties": {
+                "attr": {
+                    "type": "object"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.SectionSummary": {
+            "type": "object",
+            "properties": {
+                "blocked_count": {
+                    "type": "integer"
+                },
+                "cells_count": {
+                    "type": "integer"
+                },
+                "passages": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PassageSummary"
+                    }
+                },
+                "section_id": {
+                    "type": "integer"
+                }
+            }
+        },
         "dto.StockItemEntry": {
             "type": "object",
             "properties": {
@@ -2171,13 +3467,19 @@
                 "audience": {
                     "type": "string"
                 },
-                "auth_mode": {
-                    "type": "string"
+                "auth_enabled": {
+                    "type": "boolean"
                 },
                 "carry_enabled": {
                     "type": "boolean"
                 },
                 "connect_uri": {
+                    "type": "string"
+                },
+                "default_lang": {
+                    "type": "string"
+                },
+                "default_theme": {
                     "type": "string"
                 },
                 "instance_name": {
@@ -2229,6 +3531,44 @@
                 }
             }
         },
+        "dto.UpdateCellRequest": {
+            "type": "object",
+            "properties": {
+                "is_service": {
+                    "type": "boolean"
+                },
+                "is_size_free": {
+                    "type": "boolean"
+                },
+                "is_weight_free": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "not_allowed_in": {
+                    "type": "boolean"
+                },
+                "not_allowed_out": {
+                    "type": "boolean"
+                },
+                "sz_height": {
+                    "type": "integer"
+                },
+                "sz_length": {
+                    "type": "integer"
+                },
+                "sz_volume": {
+                    "type": "number"
+                },
+                "sz_weight": {
+                    "type": "number"
+                },
+                "sz_width": {
+                    "type": "integer"
+                }
+            }
+        },
         "dto.UpdateItemRequest": {
             "type": "object",
             "properties": {
@@ -2239,6 +3579,9 @@
                     }
                 },
                 "barcode": {
+                    "type": "string"
+                },
+                "description": {
                     "type": "string"
                 },
                 "manufacturer_id": {
@@ -2294,6 +3637,14 @@
                 }
             }
         },
+        "dto.UpdateWarehouseRequest": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.User": {
             "type": "object",
             "properties": {
@@ -2319,6 +3670,20 @@
                 },
                 "name": {
                     "type": "string"
+                }
+            }
+        },
+        "dto.WarehouseTreeResponse": {
+            "type": "object",
+            "properties": {
+                "warehouse_id": {
+                    "type": "integer"
+                },
+                "zones": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ZoneTreeSummary"
+                    }
                 }
             }
         },
@@ -2348,14 +3713,72 @@
                 }
             }
         },
+        "dto.ZoneTreeSummary": {
+            "type": "object",
+            "properties": {
+                "allow_carry": {
+                    "type": "boolean"
+                },
+                "blocked_count": {
+                    "type": "integer"
+                },
+                "cells_count": {
+                    "type": "integer"
+                },
+                "is_system": {
+                    "type": "boolean"
+                },
+                "sections": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.SectionSummary"
+                    }
+                },
+                "zone_id": {
+                    "type": "integer"
+                },
+                "zone_name": {
+                    "type": "string"
+                },
+                "zone_type": {
+                    "type": "string"
+                }
+            }
+        },
+        "errors.Response": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "data": {},
+                "message": {
+                    "type": "string"
+                },
+                "service": {
+                    "description": "Need for understanding to get name service with error",
+                    "type": "string"
+                }
+            }
+        },
+        "errors.ResponseError": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "$ref": "#/definitions/errors.Response"
+                }
+            }
+        },
         "github_com_mlplabs_lynway-wms_pkg_dto.LoginRequest": {
             "type": "object",
             "properties": {
                 "login": {
+                    "description": "Логин",
                     "type": "string",
                     "example": "picker_04"
                 },
                 "password": {
+                    "description": "Пароль",
                     "type": "string",
                     "example": "secret123"
                 }
@@ -2365,11 +3788,37 @@
             "type": "object",
             "properties": {
                 "token": {
+                    "description": "Токен",
                     "type": "string",
                     "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
                 },
                 "user": {
-                    "$ref": "#/definitions/dto.LoginUserDTO"
+                    "description": "Данные пользователя",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.LoginUserDTO"
+                        }
+                    ]
+                }
+            }
+        },
+        "github_com_mlplabs_lynway-wms_pkg_dto.MeResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "description": "ID пользователя",
+                    "type": "integer"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "login": {
+                    "description": "Логин",
+                    "type": "string"
+                },
+                "name": {
+                    "description": "Имя пользователя",
+                    "type": "string"
                 }
             }
         },

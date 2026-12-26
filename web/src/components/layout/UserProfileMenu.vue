@@ -44,7 +44,26 @@
         />
       </div>
 
-      <div v-if="store.systemInfo.auth_mode !== 'none'" style="border-top: 1px solid var(--border-subtle); padding-top: 8px">
+      <div
+          v-if="connectUri"
+          style="border-top: 1px solid var(--border-subtle); padding-top: 10px; display: flex; flex-direction: column; align-items: center; gap: 6px"
+      >
+        <div style="font-size: 11px; color: var(--text-secondary)">
+          {{ t.profile?.connectQr || t.profile.connectApp }}
+        </div>
+        <div style="padding: 10px; background: #ffffff; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center">
+          <n-qr-code
+              :value="connectUri"
+              :size="148"
+              :padding="0"
+              background-color="#ffffff"
+              color="#000000"
+          />
+        </div>
+      </div>
+
+
+      <div v-if="store.systemInfo.auth_enabled" style="border-top: 1px solid var(--border-subtle); padding-top: 8px">
         <n-button quaternary size="small" block style="justify-content: flex-start" @click="handleLogout">
           <template #icon><n-icon><LogOutOutline /></n-icon></template>
           {{ t.profile.logout }}
@@ -57,7 +76,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { NPopover, NSelect, NButton, NIcon } from 'naive-ui'
+import { NPopover, NSelect, NButton, NIcon, NQrCode } from 'naive-ui'
 import { ChevronDownOutline, LogOutOutline } from '@vicons/ionicons5'
 import { useAppStore } from '@/stores/app'
 import { useI18n } from '@/composables/useI18n'
@@ -67,6 +86,10 @@ const store = useAppStore()
 const { t } = useI18n()
 
 const displayName = computed(() => store.user?.name || store.user?.login || 'Operator')
+
+const connectUri = computed(() =>
+    (store.systemInfo.connectURI || store.systemInfo.connect_uri || '').trim()
+)
 
 const initials = computed(() =>
     displayName.value

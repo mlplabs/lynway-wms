@@ -31,7 +31,8 @@ func (r *pgRepository) StorageSearch(ctx context.Context, query string, limit in
 				(c.name ILIKE $1 || '%') AS prefix_match
 			FROM cells c
 			LEFT JOIN zones z ON z.id = c.zone_id
-			WHERE c.name ILIKE '%' || $1 || '%'
+			WHERE c.is_service = false
+			  AND c.name ILIKE '%' || $1 || '%'
 		)
 		UNION ALL
 		(
@@ -41,18 +42,28 @@ func (r *pgRepository) StorageSearch(ctx context.Context, query string, limit in
 				cnt.name AS name,
 				jsonb_strip_nulls(
 					jsonb_build_object(
-						'cell_id', cnt.cell_id,
+						'cell_id', loc.cell_id,
 						'cell_name', c.name,
-						'zone_id', COALESCE(c.zone_id, cnt.zone_id),
+						'zone_id', loc.zone_id,
 						'zone_name', z.name
 					)
 				) AS attr,
 				(LOWER(cnt.name) = LOWER($1)) AS exact_match,
 				(cnt.name ILIKE $1 || '%') AS prefix_match
 			FROM containers cnt
-			LEFT JOIN cells c ON c.id = cnt.cell_id
-			LEFT JOIN zones z ON z.id = COALESCE(c.zone_id, cnt.zone_id)
-			WHERE cnt.name ILIKE '%' || $1 || '%'
+			LEFT JOIN LATERAL (
+				SELECT s.zone_id, s.cell_id
+				FROM storage s
+				WHERE s.container_id = cnt.id
+				  AND s.item_id IS NULL
+				GROUP BY s.zone_id, s.cell_id
+				HAVING SUM(s.quantity) > 0
+				LIMIT 1
+			) loc ON true
+			LEFT JOIN cells c ON c.id = loc.cell_id
+			LEFT JOIN zones z ON z.id = loc.zone_id
+			WHERE cnt.name IS NOT NULL
+			  AND cnt.name ILIKE '%' || $1 || '%'
 		)
 		ORDER BY exact_match DESC, prefix_match DESC, name ASC
 		LIMIT $2
@@ -68,9 +79,11 @@ func (r *pgRepository) StorageSearch(ctx context.Context, query string, limit in
 	for rows.Next() {
 		var h model.SearchHit
 		var exact, prefix bool
+
 		if err := rows.Scan(&h.ID, &h.Type, &h.Name, &h.Attr, &exact, &prefix); err != nil {
 			return nil, err
 		}
+
 		hits = append(hits, h)
 	}
 	return hits, rows.Err()

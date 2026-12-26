@@ -1,4 +1,4 @@
-import { ref, watch } from 'vue'
+import { ref, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useTableKeyboard } from './useTableKeyboard'
 
@@ -40,6 +40,15 @@ export function useMasterDetail({
         reload?.()
     }
 
+    // const onDeleted = (deletedId) => {
+    //     items.value = items.value.filter((row) => row.id !== deletedId)
+    //     closeAside()
+    // }
+    const onDeleted = (deletedId) => {
+        const targetId = Number(deletedId)
+        items.value = items.value.filter((row) => Number(row.id) !== targetId)
+        closeAside()
+    }
     const rowClassName = (row) =>
         asideOpen.value && activeId.value === row.id ? 'row-selected' : ''
 
@@ -48,26 +57,42 @@ export function useMasterDetail({
         onClick: () => openDetail(row.id)
     })
 
+    const scrollToSelectedRow = async () => {
+        await nextTick()
+        setTimeout(() => {
+            const el = document.querySelector('.split-main .row-selected')
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+            }
+        }, 80)
+    }
+
     // Переход из глобального поиска (?focus=ID&q=...)
     watch(
         () => route.query.focus,
-        (focusId) => {
+        async (focusId) => {
             if (!focusId) return
             const targetId = Number(focusId) || focusId
             openDetail(targetId)
 
-            const alreadyVisible = items.value.some((row) => row.id === targetId)
-            if (!alreadyVisible) {
+            const alreadyLoaded = items.value.some((row) => row.id === targetId)
+            if (!alreadyLoaded) {
                 resetFilters?.()
                 if (filters && route.query.q && 'q' in filters.value) {
                     filters.value.q = String(route.query.q)
                 }
             }
 
-            router.replace({ query: { ...route.query, focus: undefined, q: undefined } })
+            await scrollToSelectedRow()
+
+            const nextQuery = { ...route.query }
+            delete nextQuery.focus
+            delete nextQuery.q
+            router.replace({ query: nextQuery })
         },
         { immediate: true }
     )
+
 
     // Дополнительные query-параметры раздела (например, ?tag=...)
     if (onRouteQuery) {
@@ -91,6 +116,7 @@ export function useMasterDetail({
         closeAside,
         onSaved,
         rowClassName,
-        rowProps
+        rowProps,
+        onDeleted
     }
 }

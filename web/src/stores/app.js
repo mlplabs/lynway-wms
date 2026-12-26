@@ -11,7 +11,7 @@ export const useAppStore = defineStore('app', () => {
     const user = ref(null)
     const systemInfo = ref({
         version: '',
-        auth_mode: 'local',      // 'none' | 'local' | 'external'
+        auth_enabled: true,      // требуется ли авторизация
         require_password: true,
         instance_name: '',
         audience: '',
@@ -46,7 +46,7 @@ export const useAppStore = defineStore('app', () => {
             // Если бэкенд временно недоступен, оставляем дефолты
         }
 
-        if (systemInfo.value.auth_mode === 'none' || tokenStorage.get()) {
+        if (!systemInfo.value.auth_enabled || tokenStorage.get()) {
             await loadSessionData()
         }
         initialized.value = true
@@ -73,12 +73,11 @@ export const useAppStore = defineStore('app', () => {
     }
 
 
-    async function login({ login, password, externalToken }) {
-        const isExternal = systemInfo.value.auth_mode === 'external'
+    async function login({ login, password }) {
+        const payload = { login }
+        if (password) payload.password = password
 
-        const res = isExternal
-            ? await api.post('/auth/login', {}, { token: externalToken, skipAuthRedirect: true })
-            : await api.post('/auth/login', { login, ...(password ? { password } : {}) }, { skipAuthRedirect: true })
+        const res = await api.post('/auth/login', payload, { skipAuthRedirect: true })
 
         if (res?.token) {
             tokenStorage.set(res.token)

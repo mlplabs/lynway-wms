@@ -160,6 +160,9 @@ func cellsToDTO(in []model.Cell) *dto.CellsResponse {
 			Number:        c.Number,
 			NotAllowedIn:  c.NotAllowedIn,
 			NotAllowedOut: c.NotAllowedOut,
+			IsService:     c.IsService,
+			IsSizeFree:    c.IsSizeFree,
+			IsWeightFree:  c.IsWeightFree,
 		})
 	}
 

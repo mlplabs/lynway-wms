@@ -3,7 +3,8 @@
     "workstation": "Workstation (printers)",
     "themeLight": "Light theme",
     "themeDark": "Dark theme",
-    "logout": "Log out"
+    "logout": "Log out",
+    "connectApp": "Connect app"
   },
   "workstation": {
     "title": "Workstation Setup",
@@ -17,6 +18,7 @@
   "common": {
     "save": "Save",
     "cancel": "Cancel",
+    "confirmDelete": "Delete this record?",
     "inDevelopment": "Section in development"
   },
   "manufacturers": {

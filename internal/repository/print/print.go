@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/lib/pq"
 	pkgErr "github.com/mlplabs/common-go-pkg/pkg/http/errors/custom"
 	"github.com/mlplabs/lynway-wms/internal/model"
 	"github.com/mlplabs/lynway-wms/internal/repository/dbo"
@@ -146,4 +147,33 @@ func (r *pgPrint) UpdatePrintTaskStatus(ctx context.Context, status *model.Print
 	}
 
 	return nil
+}
+
+func (r *pgPrint) EnqueuePrintJobs(
+	ctx context.Context,
+	printerID, printType, entityTypeID int,
+	entityIDs []int,
+	createdBy *int,
+) (int, error) {
+	if len(entityIDs) == 0 {
+		return 0, nil
+	}
+
+	var firstJobID int
+	err := r.conn.QueryRowContext(ctx, `
+		WITH inserted AS (
+			INSERT INTO print_jobs (
+				printer_id, print_type, entity_type_id, entity_id, copies, status, created_by
+			)
+			SELECT
+				$1, $2, $3, unnest($4::int[]), 1, 0, $5
+			RETURNING id
+		)
+		SELECT COALESCE(MIN(id), 0) FROM inserted
+	`, printerID, printType, entityTypeID, pq.Array(entityIDs), createdBy).Scan(&firstJobID)
+	if err != nil {
+		return 0, fmt.Errorf("enqueue print jobs: %w", err)
+	}
+
+	return firstJobID, nil
 }
