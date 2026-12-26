@@ -39,7 +39,7 @@ type (
 		Whs `envPrefix:"WHS_"`
 	}
 	Whs struct {
-		CellNameTemplate string `env:"CELL_NAME_TEMPLATE" envDefault:"%02d-%02d-%03d-%02d-%02d"`
+		CellNameTemplate string `env:"CELL_NAME_TEMPLATE" envDefault:"%02d-%01d-%02d-%03d-%02d-%02d"`
 		MaxItemImages    int    `env:"MAX_ITEM_IMAGES" envDefault:"6"`
 	}
 
