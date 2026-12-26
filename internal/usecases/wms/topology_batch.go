@@ -28,7 +28,7 @@ func (s *Service) GenerateCells(ctx context.Context, p model.GenerateCellsParams
 		return empty, fmt.Errorf("%w: invalid mode %q", model.ErrInvalidAxesRange, p.Mode)
 	}
 
-	coords, err := expandCellAxes(p.Axes, MaxBatchCellsLimit, s.cfg.CellNameTemplate)
+	coords, err := expandCellAxes(p.ZoneID, p.Axes, MaxBatchCellsLimit, s.cfg.CellNameTemplate)
 	if err != nil {
 		return empty, err
 	}
@@ -200,7 +200,7 @@ func expandAxisValues(a model.AxisRange) []int {
 	return vals
 }
 
-func expandCellAxes(axes model.CellAxes, maxLimit int, templateCell string) ([]model.CellCoord, error) {
+func expandCellAxes(zoneID int, axes model.CellAxes, maxLimit int, templateCell string) ([]model.CellCoord, error) {
 	if err := validateAxesRanges(axes); err != nil {
 		return nil, err
 	}
@@ -232,7 +232,7 @@ func expandCellAxes(axes model.CellAxes, maxLimit int, templateCell string) ([]m
 							Rack:    rck,
 							Floor:   flr,
 							Number:  num,
-							Name:    fmt.Sprintf(templateCell, sec, pas, rck, flr, num),
+							Name:    fmt.Sprintf(templateCell, zoneID, sec, pas, rck, flr, num),
 						})
 					}
 				}
