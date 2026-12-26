@@ -10,7 +10,9 @@ This repository contains the **Community Edition (CE)** — the open-source back
 
 The paid editions — **Business** and **Cloud** — are developed in a private repository and are not published on GitHub.
 
-* **Swagger UI:** http://localhost:8888/api/v1/docs/index.html
+* **Web UI:** http://localhost:8128/
+* **Swagger UI:** http://localhost:8128/api/v1/docs/index.html
+* **Documentation:** https://docs.lynway.org
 
 ---
 
@@ -29,13 +31,31 @@ The paid editions — **Business** and **Cloud** — are developed in a private 
 
 1. Clone the repository and start the database in Docker:
    ```bash
-   sudo docker compose up -d
+   docker compose up -d
    ```
-2. Run the service (the database will be initialized automatically on first start):
+   If Docker requires root privileges, use `sudo docker compose up -d`.
+
+2. Create a `.env` file in the repository root:
+   ```env
+   DB_HOST=localhost
+   DB_PORT=5001
+   DB_USERNAME=wms_user
+   DB_PASSWORD=wms_pass
+   DB_NAME=wms_db
+   ```
+
+3. Run the service (on the first start the tables and initial data are created automatically):
    ```bash
    make run
+   # or: go run ./cmd/lynway-wms
    ```
    Default administrator credentials: `admin` / `admin`.
+
+After startup:
+
+* **Web UI:** http://localhost:8128/
+* **Swagger UI:** http://localhost:8128/api/v1/docs/index.html
+* **Health check:** http://localhost:8128/health
 
 
 ## 📦 Product Editions
@@ -63,7 +83,7 @@ The paid editions — **Business** and **Cloud** — are developed in a private 
 * [x] Append-only ledger engine (`storage`) and zone/cell restriction checks
 * [x] Nested container math (`containers`: nest, unnest, deep inspection)
 * [x] Item resolution service ("Find, Clone or Create" + `pg_trgm`)
-* [ ] REST API for Android app, Vue 3 SPA, and CUPS Print Agent
+* [ ] Stabilize REST API and complete Android / Web UI / CUPS Print Agent flows
 
 
 ## Support the Project
