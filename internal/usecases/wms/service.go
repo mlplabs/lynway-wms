@@ -114,6 +114,7 @@ func (s *Service) GetSystemInfo() model.SystemInfo {
 
 	return model.SystemInfo{
 		Version:         "v0.0.1-alpha",
+		Edition:         s.cfg.Edition,
 		DefaultLang:     s.cfg.DefaultLang,
 		DefaultTheme:    s.cfg.DefaultTheme,
 		AuthEnabled:     authEnabled,

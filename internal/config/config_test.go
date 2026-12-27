@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/mlplabs/lynway-wms/internal/cellname"
 )
 
 func TestEnsureJwtSecretGeneratesAndPersists(t *testing.T) {
@@ -73,5 +75,35 @@ func TestEnsureJwtSecretSkipsWhenAuthDisabled(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(baseDir, jwtSecretFileName)); !os.IsNotExist(err) {
 		t.Fatalf("expected no secret file with disabled auth, stat err: %v", err)
+	}
+}
+
+func setRequiredDBEnv(t *testing.T) {
+	t.Helper()
+	t.Setenv("DB_HOST", "localhost")
+	t.Setenv("DB_PORT", "5432")
+	t.Setenv("DB_USERNAME", "test")
+	t.Setenv("DB_PASSWORD", "test")
+	t.Setenv("DB_NAME", "test")
+}
+
+func TestNewConfigDefaultCellNameTemplate(t *testing.T) {
+	setRequiredDBEnv(t)
+
+	cfg, err := NewConfig()
+	if err != nil {
+		t.Fatalf("NewConfig: %v", err)
+	}
+	if cfg.CellNameTemplate != cellname.DefaultTemplate {
+		t.Fatalf("expected default template %q, got %q", cellname.DefaultTemplate, cfg.CellNameTemplate)
+	}
+}
+
+func TestNewConfigRejectsInvalidCellNameTemplate(t *testing.T) {
+	setRequiredDBEnv(t)
+	t.Setenv("WHS_CELL_NAME_TEMPLATE", "{zone:02}\n{number:02}")
+
+	if _, err := NewConfig(); err == nil {
+		t.Fatal("expected error for invalid cell name template")
 	}
 }

@@ -2,6 +2,7 @@ package dto
 
 type SystemInfoResponse struct {
 	Version         string `json:"version"`
+	Edition         string `json:"edition"`
 	DefaultLang     string `json:"default_lang"`
 	DefaultTheme    string `json:"default_theme"`
 	AuthEnabled     bool   `json:"auth_enabled"`

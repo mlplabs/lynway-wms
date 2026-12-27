@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/mlplabs/lynway-wms/internal/cellname"
 	"github.com/mlplabs/lynway-wms/internal/model"
 	"github.com/mlplabs/lynway-wms/internal/repository"
 	"github.com/mlplabs/lynway-wms/pkg/dto"
@@ -226,13 +227,25 @@ func expandCellAxes(zoneID int, axes model.CellAxes, maxLimit int, templateCell 
 			for _, rck := range racks {
 				for _, flr := range floors {
 					for _, num := range numbers {
+						name, err := cellname.Format(templateCell, cellname.Coords{
+							Zone:    zoneID,
+							Section: sec,
+							Passage: pas,
+							Rack:    rck,
+							Floor:   flr,
+							Number:  num,
+						})
+						if err != nil {
+							return nil, err
+						}
+
 						coords = append(coords, model.CellCoord{
 							Section: sec,
 							Passage: pas,
 							Rack:    rck,
 							Floor:   flr,
 							Number:  num,
-							Name:    fmt.Sprintf(templateCell, zoneID, sec, pas, rck, flr, num),
+							Name:    name,
 						})
 					}
 				}
