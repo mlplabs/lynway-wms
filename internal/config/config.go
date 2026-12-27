@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/caarlos0/env/v6"
+	"github.com/mlplabs/lynway-wms/internal/cellname"
 )
 
 const (
@@ -23,6 +24,7 @@ const (
 
 type (
 	Config struct {
+		Edition      string
 		InstanceName string `env:"INSTANCE_NAME" envDefault:""`
 		PublicURL    string `env:"PUBLIC_URL" envDefault:"http://localhost"`
 		DefaultLang  string `env:"DEFAULT_LANG" envDefault:"en"`
@@ -39,7 +41,7 @@ type (
 		Whs `envPrefix:"WHS_"`
 	}
 	Whs struct {
-		CellNameTemplate string `env:"CELL_NAME_TEMPLATE" envDefault:"%02d-%01d-%02d-%03d-%02d-%02d"`
+		CellNameTemplate string `env:"CELL_NAME_TEMPLATE" envDefault:"{zone:02}-{section:1}-{passage:02}-{rack:03}-{floor:02}-{number:02}"`
 		MaxItemImages    int    `env:"MAX_ITEM_IMAGES" envDefault:"6"`
 	}
 
@@ -79,6 +81,10 @@ func NewConfig() (*Config, error) {
 	case "", AuthModeNone, AuthModeLocal, AuthModeExternal:
 	default:
 		return nil, fmt.Errorf("unsupported auth mode %q (allowed: none, local, external)", cfg.Auth.Mode)
+	}
+
+	if err := cellname.Validate(cfg.CellNameTemplate); err != nil {
+		return nil, fmt.Errorf("config error: WHS_CELL_NAME_TEMPLATE: %w", err)
 	}
 
 	return &cfg, nil

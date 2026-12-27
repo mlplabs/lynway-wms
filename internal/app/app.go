@@ -34,6 +34,8 @@ func Run(cfg *config.Config) {
 	}))
 	slog.SetDefault(logger)
 
+	cfg.Edition = getEdition()
+
 	if err := cfg.EnsureJwtSecret(); err != nil {
 		log.Printf("failed to initialize jwt secret: %s", err)
 		return
@@ -86,6 +88,7 @@ func Run(cfg *config.Config) {
 	apiRouter := chi.NewRouter()
 
 	v1.NewServiceHandler(apiRouter, cfg, service, service)
+	registerEeRoutes(apiRouter, cfg, service)
 
 	router.Mount("/api", apiRouter)
 	router.Handle("/*", webui.Handler())
