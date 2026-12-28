@@ -20,8 +20,8 @@ lint:
 	golangci-lint run -c .golangci.yml
 
 .PHONY: build-web
-build-web: ## Собрать фронтенд (Vue 3 SPA)
-	cd $(WEB_DIR) && npm ci && npm run build
+build-web: ## Собрать фронт
+	cd $(WEB_DIR) && npm ci && npm run build && touch ../internal/webui/dist/.gitkeep
 
 .PHONY: run
 run: build-web ## Собрать фронт и запустить сервер
@@ -32,7 +32,7 @@ run-backend: ## Запустить только Go-бэкенд (без пере
 	GOBIN=$(LOCAL_BIN) go run ./cmd/$(APP_NAME)
 
 .PHONY: build
-build: build-web ## Собрать статический бинарник Community Edition (включая фронт)
+build: build-web ## Собрать статический бинарник CE (включая фронт)
 	GOBIN=$(LOCAL_BIN) CGO_ENABLED=0 go build -mod=vendor -ldflags="-s -w" -o ./.build/$(APP_NAME)-ce $(MAIN_PATH)
 
 .PHONY: build-enterprise

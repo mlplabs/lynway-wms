@@ -44,7 +44,7 @@ This repository contains the **Community Edition (CE)** — the open-source back
 2. Create a `.env` file in the repository root:
    ```env
    DB_HOST=localhost
-   DB_PORT=5001
+   DB_PORT=5432
    DB_USERNAME=wms_user
    DB_PASSWORD=wms_pass
    DB_NAME=wms_db
