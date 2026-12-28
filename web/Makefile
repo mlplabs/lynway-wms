@@ -11,4 +11,4 @@ favicon: $(SVG_ICON)
 
 .PHONY: build
 build:
-	npm run build
+	npm run build && touch ../internal/webui/dist/.gitkeep
