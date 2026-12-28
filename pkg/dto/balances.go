@@ -13,7 +13,7 @@ type ListBalancesRequest struct {
 }
 
 type BalanceItem struct {
-	ID            string  `json:"id" example:"1:2:15:0:42"`
+	ID            string  `json:"id" example:"1:2:15:0:42:0:0"`
 	RowType       string  `json:"row_type" example:"item"`
 	WarehouseID   int     `json:"warehouse_id" example:"1"`
 	WarehouseName string  `json:"warehouse_name" example:"Основной склад"`
@@ -28,10 +28,12 @@ type BalanceItem struct {
 	ItemName      *string `json:"item_name,omitempty" example:"Шуруповерт аккумуляторный"`
 	ItemSKU       *string `json:"item_sku,omitempty" example:"SKU-0042"`
 	ItemBarcode   *string `json:"item_barcode,omitempty" example:"4601234567890"`
+	LotID         *int    `json:"lot_id,omitempty" example:"7"`
+	SerialID      *int    `json:"serial_id,omitempty" example:"15"`
 	Quantity      int     `json:"quantity" example:"12"`
 }
 
 type ListBalancesResponse struct {
 	Items      []BalanceItem `json:"items"`
-	NextCursor *string       `json:"next_cursor,omitempty" example:"1:2:15:10:42"`
+	NextCursor *string       `json:"next_cursor,omitempty" example:"1:2:15:10:42:0:0"`
 }

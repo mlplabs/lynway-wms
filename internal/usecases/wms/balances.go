@@ -57,6 +57,8 @@ func (s *Service) ListBalances(ctx context.Context, req *dto.ListBalancesRequest
 			ItemName:      r.ItemName,
 			ItemSKU:       r.ItemSKU,
 			ItemBarcode:   r.ItemBarcode,
+			LotID:         r.LotID,
+			SerialID:      r.SerialID,
 			Quantity:      r.Quantity,
 		})
 	}

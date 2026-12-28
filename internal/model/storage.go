@@ -12,6 +12,8 @@ type Location struct {
 	ZoneID      int
 	CellID      *int
 	ContainerID *int
+	LotID       *int
+	SerialID    *int
 }
 
 // StorageRow строка регистра хранения
@@ -23,6 +25,8 @@ type StorageRow struct {
 	CellID      *int
 	ContainerID *int
 	ItemID      *int
+	LotID       *int
+	SerialID    *int
 	Quantity    int
 	CreatedBy   *int
 }
@@ -57,6 +61,8 @@ type ContainerMeta struct {
 type ContainerStockItem struct {
 	ContainerID int
 	ItemID      *int
+	LotID       *int
+	SerialID    *int
 	Quantity    int
 }
 

@@ -48,6 +48,8 @@ func (r *pgRepository) ListHistory(ctx context.Context, f model.HistoryFilter) (
 			s.item_id,
 			itm.name AS item_name,
 			itm.sku AS item_sku,
+			s.lot_id,
+			s.serial_id,
 			s.quantity,
 			s.created_by,
 			COALESCE(u.name, u.login) AS user_name
@@ -125,6 +127,8 @@ func (r *pgRepository) ListHistory(ctx context.Context, f model.HistoryFilter) (
 			&row.ItemID,
 			&row.ItemName,
 			&row.ItemSKU,
+			&row.LotID,
+			&row.SerialID,
 			&row.Quantity,
 			&row.UserID,
 			&row.UserName,

@@ -31,6 +31,8 @@ type HistoryRow struct {
 	ItemID        *int
 	ItemName      *string
 	ItemSKU       *string
+	LotID         *int
+	SerialID      *int
 	Quantity      int // > 0 приход в локацию, < 0 расход из локации
 	UserID        *int
 	UserName      *string

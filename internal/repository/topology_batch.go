@@ -192,7 +192,7 @@ func (r *pgRepository) DeleteEmptyCells(ctx context.Context, cellIDs []int) (int
 		FROM storage s
 		JOIN cells c ON c.id = s.cell_id
 		WHERE s.cell_id = ANY($1)
-		GROUP BY c.id, c.name, s.item_id, s.container_id
+		GROUP BY c.id, c.name, s.item_id, s.container_id, s.lot_id, s.serial_id
 		HAVING SUM(s.quantity) > 0
 		LIMIT 1
 	`, pq.Array(cellIDs)).Scan(&busyCellName)

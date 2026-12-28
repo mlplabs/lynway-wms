@@ -101,6 +101,8 @@ type ItemStockLocation struct {
 	CellName      *string
 	ContainerID   *int
 	ContainerName *string
+	LotID         *int
+	SerialID      *int
 	Quantity      int
 }
 

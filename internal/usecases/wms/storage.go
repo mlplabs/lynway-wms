@@ -52,6 +52,8 @@ func (s *Service) ReceiveItemTx(ctx context.Context, txRepo repository.PgReposit
 		CellID:      targetLoc.CellID,
 		ContainerID: targetLoc.ContainerID,
 		ItemID:      &itemID,
+		LotID:       targetLoc.LotID,
+		SerialID:    targetLoc.SerialID,
 		Quantity:    qty,
 		CreatedBy:   model.UserIdPtrFromContext(ctx),
 	}
@@ -149,6 +151,8 @@ func (s *Service) MoveItemTx(ctx context.Context, txRepo repository.PgRepository
 			CellID:      from.CellID,
 			ContainerID: from.ContainerID,
 			ItemID:      &itemID,
+			LotID:       from.LotID,
+			SerialID:    from.SerialID,
 			Quantity:    -qty,
 			CreatedBy:   createdBy,
 		},
@@ -160,6 +164,8 @@ func (s *Service) MoveItemTx(ctx context.Context, txRepo repository.PgRepository
 			CellID:      targetLoc.CellID,
 			ContainerID: targetLoc.ContainerID,
 			ItemID:      &itemID,
+			LotID:       targetLoc.LotID,
+			SerialID:    targetLoc.SerialID,
 			Quantity:    qty,
 			CreatedBy:   createdBy,
 		},
@@ -446,6 +452,8 @@ func (s *Service) DispatchItemTx(ctx context.Context, txRepo repository.PgReposi
 	if err != nil {
 		return uuid.Nil, err
 	}
+	dispatchLoc.LotID = from.LotID
+	dispatchLoc.SerialID = from.SerialID
 	return s.MoveItemTx(ctx, txRepo, from, dispatchLoc, itemID, qty)
 }
 
@@ -471,7 +479,7 @@ func (s *Service) StorageSearch(ctx context.Context, query string, limit int) ([
 	if limit <= 0 || limit > 50 {
 		limit = 10
 	}
-	
+
 	return s.whs.StorageSearch(ctx, q, limit)
 }
 
@@ -549,6 +557,8 @@ func (s *Service) relocateSubtree(
 				CellID:      from.CellID,
 				ContainerID: &cntID,
 				ItemID:      b.ItemID,
+				LotID:       b.LotID,
+				SerialID:    b.SerialID,
 				Quantity:    -b.Quantity,
 				CreatedBy:   createdBy,
 			},
@@ -560,6 +570,8 @@ func (s *Service) relocateSubtree(
 				CellID:      to.CellID,
 				ContainerID: &cntID,
 				ItemID:      b.ItemID,
+				LotID:       b.LotID,
+				SerialID:    b.SerialID,
 				Quantity:    b.Quantity,
 				CreatedBy:   createdBy,
 			},
@@ -637,7 +649,7 @@ func (s *Service) validateLocationOut(ctx context.Context, txRepo repository.PgR
 }
 
 func buildLockKey(loc model.Location, itemID *int) string {
-	cID, cntID, iID := 0, 0, 0
+	cID, cntID, iID, lotID, serialID := 0, 0, 0, 0, 0
 	if loc.CellID != nil {
 		cID = *loc.CellID
 	}
@@ -650,7 +662,15 @@ func buildLockKey(loc model.Location, itemID *int) string {
 		iID = *itemID
 	}
 
-	return fmt.Sprintf("stk:%d:%d:%d:%d:%d", loc.WhsID, loc.ZoneID, cID, cntID, iID)
+	if loc.LotID != nil {
+		lotID = *loc.LotID
+	}
+
+	if loc.SerialID != nil {
+		serialID = *loc.SerialID
+	}
+
+	return fmt.Sprintf("stk:%d:%d:%d:%d:%d:%d:%d", loc.WhsID, loc.ZoneID, cID, cntID, iID, lotID, serialID)
 }
 
 func sortedUniqueKeys(keys ...string) []string {
