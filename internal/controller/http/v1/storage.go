@@ -33,6 +33,8 @@ func locationToModel(in dto.LocationDTO) model.Location {
 		ZoneID:      in.ZoneID,
 		CellID:      in.CellID,
 		ContainerID: in.ContainerID,
+		LotID:       in.LotID,
+		SerialID:    in.SerialID,
 	}
 }
 

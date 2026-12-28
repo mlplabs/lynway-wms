@@ -6,6 +6,8 @@ type LocationDTO struct {
 	ZoneID      int  `json:"zone_id"`
 	CellID      *int `json:"cell_id,omitempty"`
 	ContainerID *int `json:"container_id,omitempty"`
+	LotID       *int `json:"lot_id,omitempty"`
+	SerialID    *int `json:"serial_id,omitempty"`
 }
 
 // StorageOperationResponse возвращает идентификатор транзакционной проводки в регистре storage.

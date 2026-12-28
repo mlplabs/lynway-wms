@@ -493,6 +493,7 @@ func (r *pgRepository) GetItemStockLocation(ctx context.Context, id int) ([]mode
 			s.zone_id, z.name, z.type,
 			s.cell_id, c.name,
 			s.container_id, cnt.name,
+			s.lot_id, s.serial_id,
 			SUM(s.quantity) AS qty
 		FROM public.storage s
 		JOIN public.zones z ON z.id = s.zone_id
@@ -500,9 +501,9 @@ func (r *pgRepository) GetItemStockLocation(ctx context.Context, id int) ([]mode
 		LEFT JOIN public.cells c ON c.id = s.cell_id
 		LEFT JOIN public.containers cnt ON cnt.id = s.container_id
 		WHERE s.item_id = $1
-		GROUP BY w.id, w.name, s.zone_id, z.name, z.type, s.cell_id, c.name, s.container_id, cnt.name
+		GROUP BY w.id, w.name, s.zone_id, z.name, z.type, s.cell_id, c.name, s.container_id, cnt.name, s.lot_id, s.serial_id
 		HAVING SUM(s.quantity) > 0
-		ORDER BY w.id ASC, s.zone_id ASC, s.cell_id NULLS LAST, s.container_id NULLS LAST`, id)
+		ORDER BY w.id ASC, s.zone_id ASC, s.cell_id NULLS LAST, s.container_id NULLS LAST, s.lot_id NULLS LAST, s.serial_id NULLS LAST`, id)
 
 	if err != nil {
 		return nil, err
@@ -517,6 +518,7 @@ func (r *pgRepository) GetItemStockLocation(ctx context.Context, id int) ([]mode
 			&loc.ZoneID, &loc.ZoneName, &loc.ZoneType,
 			&loc.CellID, &loc.CellName,
 			&loc.ContainerID, &loc.ContainerName,
+			&loc.LotID, &loc.SerialID,
 			&loc.Quantity,
 		); err != nil {
 			return nil, err

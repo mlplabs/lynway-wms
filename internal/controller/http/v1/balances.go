@@ -18,7 +18,7 @@ import (
 // @Param container_id query int false "Фильтр по ID контейнера"
 // @Param item_id query int false "Фильтр по ID товара"
 // @Param row_type query string false "Тип строки: item (товары) или empty_container (пустая тара)"
-// @Param cursor query string false "Курсор пагинации (whs:zone:cell:cnt:itm)"
+// @Param cursor query string false "Курсор пагинации (whs:zone:cell:cnt:itm:lot:serial)"
 // @Param limit query int false "Размер страницы (по умолчанию 50, максимум 200)"
 // @Success 200 {object} wrapper.Data{data=dto.ListBalancesResponse} "список остатков"
 func (h *ServiceHandler) listBalances(w http.ResponseWriter, r *http.Request) (any, error) {

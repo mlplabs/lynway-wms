@@ -6,8 +6,8 @@ import (
 
 	"github.com/mlplabs/lynway-wms/internal/model"
 	"github.com/mlplabs/lynway-wms/internal/repository/dbo"
+	"github.com/mlplabs/lynway-wms/internal/usecases/wms/users"
 	"github.com/mlplabs/lynway-wms/pkg/dto"
-	"golang.org/x/crypto/bcrypt"
 )
 
 func (s *Service) GetUsers(ctx context.Context) ([]dto.User, error) {
@@ -30,7 +30,7 @@ func (s *Service) GetUsers(ctx context.Context) ([]dto.User, error) {
 }
 
 func (s *Service) CreateUser(ctx context.Context, user *dto.CreateUserRequest) (int, error) {
-	passwordHash, err := hashOptionalPassword(user.Password)
+	passwordHash, err := users.HashOptionalPassword(user.Password)
 	if err != nil {
 		return 0, fmt.Errorf("failed to hash password: %w", err)
 	}
@@ -49,7 +49,7 @@ func (s *Service) CreateUser(ctx context.Context, user *dto.CreateUserRequest) (
 }
 
 func (s *Service) UpdateUser(ctx context.Context, user *dto.UpdateUserRequest) error {
-	passwordHash, err := hashOptionalPassword(user.Password)
+	passwordHash, err := users.HashOptionalPassword(user.Password)
 	if err != nil {
 		return fmt.Errorf("failed to hash password: %w", err)
 	}
@@ -66,18 +66,4 @@ func (s *Service) UpdateUser(ctx context.Context, user *dto.UpdateUserRequest) e
 		return fmt.Errorf("error updating user: %w", err)
 	}
 	return nil
-}
-
-func hashOptionalPassword(raw *string) (*string, error) {
-	if raw == nil || *raw == "" {
-		return nil, nil
-	}
-
-	hash, err := bcrypt.GenerateFromPassword([]byte(*raw), bcrypt.DefaultCost)
-	if err != nil {
-		return nil, err
-	}
-
-	res := string(hash)
-	return &res, nil
 }

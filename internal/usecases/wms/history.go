@@ -58,6 +58,8 @@ func (s *Service) ListHistory(ctx context.Context, req *dto.ListHistoryRequest) 
 			ItemID:        r.ItemID,
 			ItemName:      r.ItemName,
 			ItemSKU:       r.ItemSKU,
+			LotID:         r.LotID,
+			SerialID:      r.SerialID,
 			Quantity:      r.Quantity,
 			UserID:        r.UserID,
 			UserName:      r.UserName,

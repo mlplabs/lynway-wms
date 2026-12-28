@@ -28,5 +28,7 @@ type BalanceRow struct {
 	ItemName      *string
 	ItemSKU       *string
 	ItemBarcode   *string
+	LotID         *int
+	SerialID      *int
 	Quantity      int
 }

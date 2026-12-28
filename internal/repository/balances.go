@@ -9,23 +9,26 @@ import (
 	"github.com/mlplabs/lynway-wms/internal/model"
 )
 
-func parseBalanceCursor(cursor string) (whs, zone, cell, cnt, itm int, ok bool) {
+func parseBalanceCursor(cursor string) (whs, zone, cell, cnt, itm, lot, serial int, ok bool) {
 	if cursor == "" {
-		return 0, 0, 0, 0, 0, false
+		return 0, 0, 0, 0, 0, 0, 0, false
 	}
 	parts := strings.Split(cursor, ":")
-	if len(parts) != 5 {
-		return 0, 0, 0, 0, 0, false
+	if len(parts) != 5 && len(parts) != 7 {
+		return 0, 0, 0, 0, 0, 0, 0, false
 	}
-	vals := make([]int, 5)
+	vals := make([]int, len(parts))
 	for i, p := range parts {
 		v, err := strconv.Atoi(p)
 		if err != nil {
-			return 0, 0, 0, 0, 0, false
+			return 0, 0, 0, 0, 0, 0, 0, false
 		}
 		vals[i] = v
 	}
-	return vals[0], vals[1], vals[2], vals[3], vals[4], true
+	if len(vals) == 5 {
+		return vals[0], vals[1], vals[2], vals[3], vals[4], 0, 0, true
+	}
+	return vals[0], vals[1], vals[2], vals[3], vals[4], vals[5], vals[6], true
 }
 
 func (r *pgRepository) ListBalances(ctx context.Context, f model.BalanceFilter) ([]model.BalanceRow, *string, error) {
@@ -33,7 +36,7 @@ func (r *pgRepository) ListBalances(ctx context.Context, f model.BalanceFilter) 
 		f.Limit = 50
 	}
 
-	cWhs, cZone, cCell, cCnt, cItm, hasCursor := parseBalanceCursor(f.Cursor)
+	cWhs, cZone, cCell, cCnt, cItm, cLot, cSerial, hasCursor := parseBalanceCursor(f.Cursor)
 
 	// Запрашиваем limit + 1 для определения next_cursor
 	query := `
@@ -44,6 +47,8 @@ func (r *pgRepository) ListBalances(ctx context.Context, f model.BalanceFilter) 
 				s.cell_id,
 				s.container_id,
 				s.item_id,
+				s.lot_id,
+				s.serial_id,
 				SUM(s.quantity)::int AS quantity
 			FROM public.storage s
 			WHERE ($1::int IS NULL OR s.whs_id = $1)
@@ -51,7 +56,7 @@ func (r *pgRepository) ListBalances(ctx context.Context, f model.BalanceFilter) 
 			  AND ($3::int IS NULL OR s.cell_id = $3)
 			  AND ($4::int IS NULL OR s.container_id = $4)
 			  AND ($5::int IS NULL OR s.item_id = $5)
-			GROUP BY s.whs_id, s.zone_id, s.cell_id, s.container_id, s.item_id
+			GROUP BY s.whs_id, s.zone_id, s.cell_id, s.container_id, s.item_id, s.lot_id, s.serial_id
 			HAVING SUM(s.quantity) > 0
 		),
 		filtered AS (
@@ -61,6 +66,8 @@ func (r *pgRepository) ListBalances(ctx context.Context, f model.BalanceFilter) 
 				a.cell_id,
 				a.container_id,
 				a.item_id,
+				a.lot_id,
+				a.serial_id,
 				a.quantity,
 				CASE WHEN a.item_id IS NULL THEN 'empty_container' ELSE 'item' END AS row_type
 			FROM aggregated a
@@ -75,7 +82,7 @@ func (r *pgRepository) ListBalances(ctx context.Context, f model.BalanceFilter) 
 							FROM public.storage s_in
 							WHERE s_in.container_id = a.container_id
 							  AND s_in.item_id IS NOT NULL
-							GROUP BY s_in.item_id
+							GROUP BY s_in.item_id, s_in.lot_id, s_in.serial_id
 							HAVING SUM(s_in.quantity) > 0
 						)
 						AND NOT EXISTS (
@@ -88,8 +95,8 @@ func (r *pgRepository) ListBalances(ctx context.Context, f model.BalanceFilter) 
 				AND ($6 = '' OR ($6 = 'item' AND a.item_id IS NOT NULL) OR ($6 = 'empty_container' AND a.item_id IS NULL))
 				AND (
 					NOT $7::boolean
-					OR (a.whs_id, a.zone_id, COALESCE(a.cell_id, 0), COALESCE(a.container_id, 0), COALESCE(a.item_id, 0))
-					   > ($8, $9, $10, $11, $12)
+					OR (a.whs_id, a.zone_id, COALESCE(a.cell_id, 0), COALESCE(a.container_id, 0), COALESCE(a.item_id, 0), COALESCE(a.lot_id, 0), COALESCE(a.serial_id, 0))
+					   > ($8, $9, $10, $11, $12, $13, $14)
 				)
 		)
 		SELECT
@@ -107,6 +114,8 @@ func (r *pgRepository) ListBalances(ctx context.Context, f model.BalanceFilter) 
 			itm.name AS item_name,
 			itm.sku AS item_sku,
 			itm.barcode AS item_barcode,
+			f.lot_id,
+			f.serial_id,
 			f.quantity
 		FROM filtered f
 		JOIN public.warehouses w ON w.id = f.whs_id
@@ -129,21 +138,21 @@ func (r *pgRepository) ListBalances(ctx context.Context, f model.BalanceFilter) 
 			FROM chain
 		) cp ON f.container_id IS NOT NULL
 		WHERE (
-			$13 = ''
-			OR itm.name ILIKE '%' || $13 || '%'
-			OR itm.sku ILIKE '%' || $13 || '%'
-			OR itm.barcode ILIKE '%' || $13 || '%'
-			OR cel.name ILIKE '%' || $13 || '%'
-			OR cnt.name ILIKE '%' || $13 || '%'
+			$15 = ''
+			OR itm.name ILIKE '%' || $15 || '%'
+			OR itm.sku ILIKE '%' || $15 || '%'
+			OR itm.barcode ILIKE '%' || $15 || '%'
+			OR cel.name ILIKE '%' || $15 || '%'
+			OR cnt.name ILIKE '%' || $15 || '%'
 		)
-		ORDER BY f.whs_id ASC, f.zone_id ASC, COALESCE(f.cell_id, 0) ASC, COALESCE(f.container_id, 0) ASC, COALESCE(f.item_id, 0) ASC
-		LIMIT $14
+		ORDER BY f.whs_id ASC, f.zone_id ASC, COALESCE(f.cell_id, 0) ASC, COALESCE(f.container_id, 0) ASC, COALESCE(f.item_id, 0) ASC, COALESCE(f.lot_id, 0) ASC, COALESCE(f.serial_id, 0) ASC
+		LIMIT $16
 	`
 
 	rows, err := r.conn.QueryContext(ctx, query,
 		f.WarehouseID, f.ZoneID, f.CellID, f.ContainerID, f.ItemID,
 		f.RowType,
-		hasCursor, cWhs, cZone, cCell, cCnt, cItm,
+		hasCursor, cWhs, cZone, cCell, cCnt, cItm, cLot, cSerial,
 		strings.TrimSpace(f.Query),
 		f.Limit+1,
 	)
@@ -170,12 +179,14 @@ func (r *pgRepository) ListBalances(ctx context.Context, f model.BalanceFilter) 
 			&row.ItemName,
 			&row.ItemSKU,
 			&row.ItemBarcode,
+			&row.LotID,
+			&row.SerialID,
 			&row.Quantity,
 		); err != nil {
 			return nil, nil, fmt.Errorf("scan balance row: %w", err)
 		}
 
-		cellVal, cntVal, itmVal := 0, 0, 0
+		cellVal, cntVal, itmVal, lotVal, serialVal := 0, 0, 0, 0, 0
 		if row.CellID != nil {
 			cellVal = *row.CellID
 		}
@@ -185,7 +196,13 @@ func (r *pgRepository) ListBalances(ctx context.Context, f model.BalanceFilter) 
 		if row.ItemID != nil {
 			itmVal = *row.ItemID
 		}
-		row.ID = fmt.Sprintf("%d:%d:%d:%d:%d", row.WarehouseID, row.ZoneID, cellVal, cntVal, itmVal)
+		if row.LotID != nil {
+			lotVal = *row.LotID
+		}
+		if row.SerialID != nil {
+			serialVal = *row.SerialID
+		}
+		row.ID = fmt.Sprintf("%d:%d:%d:%d:%d:%d:%d", row.WarehouseID, row.ZoneID, cellVal, cntVal, itmVal, lotVal, serialVal)
 
 		result = append(result, row)
 	}

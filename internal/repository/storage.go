@@ -152,11 +152,13 @@ func (r *pgRepository) GetBalance(ctx context.Context, loc model.Location, itemI
 		  AND cell_id IS NOT DISTINCT FROM $3
 		  AND container_id IS NOT DISTINCT FROM $4
 		  AND item_id IS NOT DISTINCT FROM $5
+		  AND lot_id IS NOT DISTINCT FROM $6
+		  AND serial_id IS NOT DISTINCT FROM $7
 	`
 
 	var balance int
 
-	err := r.conn.QueryRowContext(ctx, query, loc.WhsID, loc.ZoneID, loc.CellID, loc.ContainerID, itemID).Scan(&balance)
+	err := r.conn.QueryRowContext(ctx, query, loc.WhsID, loc.ZoneID, loc.CellID, loc.ContainerID, itemID, loc.LotID, loc.SerialID).Scan(&balance)
 	if err != nil {
 		return 0, fmt.Errorf("get balance: %w", err)
 	}
@@ -252,13 +254,13 @@ func (r *pgRepository) GetSubtreeBalances(ctx context.Context, loc model.Locatio
 	}
 
 	query := `
-		SELECT container_id, item_id, SUM(quantity) as qty
+		SELECT container_id, item_id, lot_id, serial_id, SUM(quantity) as qty
 		FROM storage
 		WHERE whs_id = $1
 		  AND zone_id = $2
 		  AND cell_id IS NOT DISTINCT FROM $3
 		  AND container_id = ANY($4)
-		GROUP BY container_id, item_id
+		GROUP BY container_id, item_id, lot_id, serial_id
 		HAVING SUM(quantity) > 0
 	`
 
@@ -272,7 +274,7 @@ func (r *pgRepository) GetSubtreeBalances(ctx context.Context, loc model.Locatio
 
 	for rows.Next() {
 		var it model.ContainerStockItem
-		if err := rows.Scan(&it.ContainerID, &it.ItemID, &it.Quantity); err != nil {
+		if err := rows.Scan(&it.ContainerID, &it.ItemID, &it.LotID, &it.SerialID, &it.Quantity); err != nil {
 			return nil, err
 		}
 
@@ -345,8 +347,8 @@ func (r *pgRepository) GetDispatchLocation(ctx context.Context, whsID int) (mode
 
 func (r *pgRepository) InsertRows(ctx context.Context, rows []model.StorageRow) error {
 	stmt, err := r.conn.PrepareContext(ctx, `
-		INSERT INTO storage (row_id, row_time, whs_id, zone_id, cell_id, container_id, item_id, quantity)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		INSERT INTO storage (row_id, row_time, whs_id, zone_id, cell_id, container_id, item_id, lot_id, serial_id, quantity)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 	`)
 	if err != nil {
 		return fmt.Errorf("prepare insert storage: %w", err)
@@ -356,7 +358,7 @@ func (r *pgRepository) InsertRows(ctx context.Context, rows []model.StorageRow) 
 	for _, row := range rows {
 		_, err := stmt.ExecContext(ctx,
 			row.RowID, row.RowTime, row.WhsID, row.ZoneID,
-			row.CellID, row.ContainerID, row.ItemID, row.Quantity,
+			row.CellID, row.ContainerID, row.ItemID, row.LotID, row.SerialID, row.Quantity,
 		)
 		if err != nil {
 			return fmt.Errorf("exec insert storage: %w", err)
