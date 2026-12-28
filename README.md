@@ -1,12 +1,12 @@
-# Lynway WMS (v1.0-alpha)
+# Lynway WMS (v0.0.1-alpha)
 
 [Русская версия](README_ru.md) | [Website](https://lynway.org) | [Documentation](https://docs.lynway.org)
 
-**A lightweight, open-source Warehouse Management System built for teams that have outgrown basic inventory tracking—without the cost and complexity of Enterprise WMS.**
+**Lightweight, open-source warehouse management system (WMS) for individual use and small businesses**
 
 This repository contains the **Community Edition (CE)** — the open-source backend of Lynway WMS, distributed under the **AGPLv3** license (see [LICENSE](LICENSE)).
 
-> **Status:** Active development towards `v1.0-alpha`. Star this repository or watch releases to follow progress.
+> **Status:** Active development towards `v0.0.1-alpha`. Star this repository or watch releases to follow progress.
 
 ---
 
@@ -85,7 +85,7 @@ The paid editions (**Business** and **Cloud**) are developed in a private reposi
 
 ---
 
-## Roadmap Status (v1.0-alpha)
+## Roadmap Status (v0.0.1-alpha)
 
 * [x] Core database schema
 * [x] Database auto-creation, embedded migrations (`golang-migrate`), and initial seeding
