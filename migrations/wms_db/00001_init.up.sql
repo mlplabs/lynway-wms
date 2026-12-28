@@ -205,3 +205,73 @@ CREATE TABLE public.operations_inbox (
 );
 
 CREATE INDEX idx_operations_inbox_created_at ON public.operations_inbox (created_at);
+
+
+-- Транспортные упаковки (короба, палеты с кодами SSCC / GS1-128)
+CREATE TABLE logistic_units (
+                                id              BIGSERIAL PRIMARY KEY,
+                                sscc            VARCHAR(32) NOT NULL UNIQUE,         -- код SSCC (18 цифр, AI 00) или внутренний код места
+                                parent_id       BIGINT NULL REFERENCES logistic_units(id) ON DELETE SET NULL, -- вложенность (короб внутри палеты)
+                                location_id     BIGINT NULL,                         -- текущая ячейка хранения (FK на locations.id)
+                                unit_type       VARCHAR(20) NOT NULL DEFAULT 'BOX',  -- 'PALLET', 'BOX', 'TOTE'
+                                status          VARCHAR(20) NOT NULL DEFAULT 'SEALED', -- 'SEALED' (закрыт), 'OPENED' (вскрыт/разагрегирован), 'SHIPPED'
+                                receipt_id      BIGINT NULL,                         -- документ приёмки, в котором пришёл короб
+                                shipment_id     BIGINT NULL,                         -- документ отгрузки, если отгружен целиком
+                                created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                                updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_logistic_units_location ON logistic_units(location_id);
+CREATE INDEX idx_logistic_units_parent ON logistic_units(parent_id);
+
+-- Универсальный реестр серийных экземпляров / кодов маркировки
+CREATE TABLE track_codes (
+                             id                BIGSERIAL PRIMARY KEY,
+                             product_id        BIGINT NOT NULL,                   -- FK на products.id
+                             code_type         VARCHAR(20) NOT NULL DEFAULT 'GS1_DM', -- 'GS1_DM' (Честный ЗНАК/Фарма), 'SERIAL', 'IMEI'
+                             unique_key        VARCHAR(128) NOT NULL UNIQUE,      -- нормализованный ключ (напр. "01<GTIN>21<Serial>" или "IMEI:...")
+                             raw_code          TEXT NOT NULL,                     -- полная строка с \x1d и криптохвостом (для УПД, МойСклад и печати)
+                             gtin              VARCHAR(14) NULL,                  -- AI (01)
+                             serial_number     VARCHAR(64) NULL,                  -- AI (21) или S/N
+                             batch_lot         VARCHAR(32) NULL,                  -- AI (10) номер партии
+                             expiry_date       DATE NULL,                         -- AI (17) срок годности
+                             logistic_unit_id  BIGINT NULL REFERENCES logistic_units(id) ON DELETE SET NULL, -- если код внутри закрытого SSCC
+                             location_id       BIGINT NULL,                       -- опционально: ячейка хранения (для строгой прослеживаемости в EE)
+                             status            VARCHAR(20) NOT NULL DEFAULT 'IN_STOCK',
+    -- Возможные статусы:
+    -- 'POOL'      — загружен из CSV/PDF для печати этикеток, ещё не нанесён
+    -- 'EXPECTED'  — ожидается по входящему УПД/накладной, физически ещё не принят
+    -- 'IN_STOCK'  — физически принят на склад и доступен к отгрузке
+    -- 'RESERVED'  — отсканирован в активный заказ на сборке/упаковке
+    -- 'SHIPPED'   — отгружен клиенту / выгружен в УПД
+    -- 'RETURNED'  — принят по возврату (требует проверки перед повторной продажей)
+    -- 'WRITTEN_OFF' — списан / брак / утерян
+                             receipt_id        BIGINT NULL,                       -- ID документа приёмки
+                             shipment_id       BIGINT NULL,                       -- ID документа отгрузки
+                             created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                             updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Индексы для мгновенного поиска при сканировании на ТСД и выгрузке в УПД
+CREATE INDEX idx_track_codes_product_status ON track_codes(product_id, status);
+CREATE INDEX idx_track_codes_shipment ON track_codes(shipment_id) WHERE shipment_id IS NOT NULL;
+CREATE INDEX idx_track_codes_receipt ON track_codes(receipt_id) WHERE receipt_id IS NOT NULL;
+CREATE INDEX idx_track_codes_logistic_unit ON track_codes(logistic_unit_id) WHERE logistic_unit_id IS NOT NULL;
+CREATE INDEX idx_track_codes_gtin ON track_codes(gtin);
+
+-- 3. Аудит-лог движения экземпляров (кто, когда и в каком документе отсканировал код)
+CREATE TABLE track_code_events (
+                                   id              BIGSERIAL PRIMARY KEY,
+                                   track_code_id   BIGINT NOT NULL REFERENCES track_codes(id) ON DELETE CASCADE,
+                                   event_type      VARCHAR(30) NOT NULL,                -- 'IMPORTED', 'PRINTED', 'RECEIVED', 'UNPACKED', 'PICKED', 'SHIPPED', 'RETURNED'
+                                   old_status      VARCHAR(20) NULL,
+                                   new_status      VARCHAR(20) NOT NULL,
+                                   doc_type        VARCHAR(30) NULL,                    -- 'RECEIPT', 'ORDER', 'SHIPMENT', 'INVENTORY'
+                                   doc_id          BIGINT NULL,
+                                   location_id     BIGINT NULL,
+                                   user_id         BIGINT NULL,                         -- оператор ТСД
+                                   created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_track_code_events_code_id ON track_code_events(track_code_id);
+CREATE INDEX idx_track_code_events_doc ON track_code_events(doc_type, doc_id);
