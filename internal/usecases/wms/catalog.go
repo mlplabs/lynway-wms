@@ -286,6 +286,7 @@ func (s *Service) ResolveItem(ctx context.Context, in *model.ResolveItemRequest)
 			SKU:            sku,
 			Barcode:        barcode,
 			Tags:           finalTags,
+			Description:    in.Description,
 			Attributes:     finalAttrs,
 			CreatedBy:      model.UserIdPtrFromContext(ctx),
 		})

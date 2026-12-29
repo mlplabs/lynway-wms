@@ -127,6 +127,7 @@ type ResolveItemRequest struct {
 	SKU            *string         `json:"sku"`
 	Barcode        *string         `json:"barcode"`
 	Tags           []string        `json:"tags"`
+	Description    *string         `json:"description"`
 	Attributes     json.RawMessage `json:"attributes"`
 }
 

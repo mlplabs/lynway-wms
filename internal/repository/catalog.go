@@ -500,10 +500,10 @@ func (r *pgRepository) CreateItem(ctx context.Context, p *dbo.CreateItemParams) 
 	var newID int
 
 	err := r.conn.QueryRowContext(ctx, `
-		INSERT INTO public.items (name, manufacturer_id, sku, barcode, tags, attributes, created_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		INSERT INTO public.items (name, manufacturer_id, sku, barcode, description, tags, attributes, created_by)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 		RETURNING id`,
-		p.Name, p.ManufacturerID, p.SKU, p.Barcode, pq.Array(p.Tags), p.Attributes, p.CreatedBy,
+		p.Name, p.ManufacturerID, p.SKU, p.Barcode, p.Description, pq.Array(p.Tags), p.Attributes, p.CreatedBy,
 	).Scan(&newID)
 	if err != nil {
 		var pqErr *pq.Error

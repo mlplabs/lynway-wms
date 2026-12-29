@@ -69,6 +69,7 @@ type ResolveItemRequest struct {
 	SKU            *string
 	Barcode        *string
 	Tags           []string
+	Description    *string
 	Attributes     json.RawMessage
 }
 

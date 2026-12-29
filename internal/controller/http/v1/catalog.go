@@ -693,6 +693,7 @@ func getResolveItemRequest(r *http.Request) (*model.ResolveItemRequest, error) {
 		SKU:            req.SKU,
 		Barcode:        req.Barcode,
 		Tags:           req.Tags,
+		Description:    req.Description,
 		Attributes:     req.Attributes,
 	}, nil
 }
