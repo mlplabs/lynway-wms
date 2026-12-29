@@ -1,3 +1,24 @@
+x-app-base: &app-base
+  depends_on:
+    lw-db-migrate:
+      condition: service_completed_successfully
+  networks:
+    - wms_network
+  ports:
+    - '8128:8080'
+  environment:
+    DB_HOST: lw-wms-db
+    DB_PORT: 5432
+    DB_USERNAME: wms_user
+    DB_PASSWORD: wms_pass
+    DB_NAME: wms_db
+    HTTP_HOST: 0.0.0.0
+    HTTP_PORT: 8080
+    STORAGE_BASE_DIR: /data
+  volumes:
+    - wms_volume_data:/data
+  restart: unless-stopped
+
 services:
   lw-wms-db:
     image: postgres:16
@@ -18,8 +39,8 @@ services:
       start_period: 10s
       interval: 10s
       timeout: 5s
-      retries: 3      
-    
+      retries: 3
+
   lw-db-migrate:
     image: migrate/migrate
     container_name: lw-db-migrate
@@ -30,12 +51,37 @@ services:
       - wms_network
     volumes:
       - ./migrations/wms_db:/migrations
-    command: ["-path", "/migrations", "-database",  "postgres://wms_user:wms_pass@lw-wms-db:5432/wms_db?sslmode=disable", "up"]
+    command: ["-path", "/migrations", "-database", "postgres://wms_user:wms_pass@lw-wms-db:5432/wms_db?sslmode=disable", "up"]
     links:
       - lw-wms-db
+
+  lw-wms-app:
+    <<: *app-base
+    profiles: ["ce"]
+    container_name: lw-wms-app
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PROJECT_NAME: lynway-wms
+        APP_VERSION: ${APP_VERSION:-dev}
+        BUILD_TAGS: ""
+
+  lw-wms-app-ee:
+    <<: *app-base
+    profiles: ["ee"]
+    container_name: lw-wms-app-ee
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PROJECT_NAME: lynway-wms
+        APP_VERSION: ${APP_VERSION:-dev}
+        BUILD_TAGS: "ee"
+
 networks:
   wms_network:
     driver: bridge
 volumes:
   wms_volume_db:
-
+  wms_volume_data:
