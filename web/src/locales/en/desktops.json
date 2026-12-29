@@ -1,0 +1,54 @@
+{
+  "home": {
+    "title": "Home",
+    "subtitle": "System workspace. Choose a section.",
+    "sections": {
+      "storage": {
+        "title": "Warehouse & Stock",
+        "description": "Balances, movement history, and item operations."
+      },
+      "catalog": {
+        "title": "Catalog",
+        "description": "Items and manufacturers."
+      },
+      "setup": {
+        "title": "Warehouse Setup",
+        "description": "Topology, zones, and storage cells."
+      },
+      "admin": {
+        "title": "Administration",
+        "description": "Users, agents, and print queue."
+      }
+    }
+  },
+  "storageDesktop": {
+    "subtitle": "Balances and item operations.",
+    "cards": {
+      "balances": {
+        "description": "Current stock by item, cell, container, lot, and serial."
+      },
+      "history": {
+        "description": "Log of all movements and stock changes."
+      }
+    }
+  },
+  "catalogDesktop": {
+    "subtitle": "Item and manufacturer directories.",
+    "cards": {
+      "items": {
+        "description": "Items, barcodes, attributes, and images."
+      },
+      "manufacturers": {
+        "description": "Manufacturer directory."
+      }
+    }
+  },
+  "setupDesktop": {
+    "subtitle": "Warehouse structure setup.",
+    "cards": {
+      "topology": {
+        "description": "Zones, passages, racks, and storage cells."
+      }
+    }
+  }
+}

@@ -1,5 +1,6 @@
 {
   "nav": {
+    "home": "Desktop",
     "groupStorage": "Warehouse & Stock",
     "balances": "Stock Balances",
     "history": "Movement History",

@@ -9,6 +9,9 @@ import errors from './errors.json'
 import users from './users.json'
 import agents from './agents.json'
 import printJobs from './printJobs.json'
+import adminDesktop from './adminDesktop.json'
+import desktop from './desktop.json'
+import desktops from './desktops.json'
 
 export default {
     ...common,
@@ -21,6 +24,9 @@ export default {
     ...errors,
     ...users,
     ...agents,
-    ...printJobs
+    ...printJobs,
+    ...adminDesktop,
+    ...desktop,
+    ...desktops
 }
 

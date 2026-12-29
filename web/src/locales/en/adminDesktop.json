@@ -1,0 +1,19 @@
+{
+  "adminDesktop": {
+    "subtitle": "Administration sections. Pin the items you need to show them in the main menu.",
+    "cards": {
+      "users": {
+        "title": "Users",
+        "description": "Accounts, passwords, and system access."
+      },
+      "agents": {
+        "title": "Agents",
+        "description": "Tokens and last activity of print and equipment agents."
+      },
+      "printJobs": {
+        "title": "Print queue",
+        "description": "Print jobs, their statuses, and error messages."
+      }
+    }
+  }
+}
