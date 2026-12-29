@@ -10,6 +10,9 @@ import ManufacturersView from "@/views/manufacturers/ManufacturersView.vue";
 import TopologyView from "@/views/topology/TopologyView.vue";
 import BalancesView from "@/views/balances/BalancesView.vue";
 import HistoryView from "@/views/history/HistoryView.vue";
+import UsersView from "@/views/users/UsersView.vue";
+import AgentsView from "@/views/agents/AgentsView.vue";
+import PrintJobsView from "@/views/printJobs/PrintJobsView.vue";
 
 const router = createRouter({
     history: createWebHistory(),
@@ -26,8 +29,9 @@ const router = createRouter({
                 { path: 'items', component: ItemsView },
                 { path: 'manufacturers', component: ManufacturersView },
                 { path: 'topology', component: TopologyView },
-                { path: 'print-jobs', component: PlaceholderView, meta: { titleKey: 'printJobs' } },
-                { path: 'users', component: PlaceholderView, meta: { titleKey: 'users' } }
+                { path: 'print-jobs', component: PrintJobsView },
+                { path: 'users', component: UsersView },
+                { path: 'agents', component: AgentsView }
             ]
         }
     ]

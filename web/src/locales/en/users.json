@@ -1,0 +1,30 @@
+{
+  "users": {
+    "title": "Users",
+    "addBtn": "Add user",
+    "searchPlaceholder": "Search by login or name...",
+    "colLogin": "Login",
+    "colName": "Name",
+    "colStatus": "Status",
+    "colMustChange": "Change password",
+    "colActions": "Actions",
+    "active": "Active",
+    "inactive": "Blocked",
+    "yes": "Yes",
+    "no": "No",
+    "newUser": "New user",
+    "editUser": "Edit user",
+    "fieldLogin": "Login",
+    "fieldName": "Name",
+    "fieldPassword": "Password",
+    "passwordKeepHint": "Leave empty to keep unchanged",
+    "passwordRequiredHint": "Password is required when password check is enabled",
+    "fieldActive": "Active",
+    "fieldMustChange": "Ask to change password on sign-in",
+    "edit": "Edit",
+    "saved": "User saved",
+    "loginRequired": "Login is required",
+    "nameRequired": "Name is required",
+    "passwordRequired": "Password is required"
+  }
+}

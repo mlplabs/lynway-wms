@@ -40,6 +40,17 @@ func (r *pgRepository) SearchItems(ctx context.Context, query string, limit int)
 			OR name ILIKE '%' || $1 || '%'
 			OR name % $1
 			OR COALESCE(description, '') ILIKE '%' || $1 || '%'
+			OR EXISTS (
+				SELECT 1
+				FROM storage s
+				LEFT JOIN item_lots lot ON lot.id = s.lot_id
+				LEFT JOIN item_serials srl ON srl.id = s.serial_id
+				WHERE s.item_id = items.id
+				  AND (
+					lot.name ILIKE '%' || $1 || '%'
+					OR srl.name ILIKE '%' || $1 || '%'
+				  )
+			)
 		ORDER BY
 			(LOWER(sku) = LOWER($1)) DESC,
 			(sku ILIKE $1 || '%') DESC,
@@ -158,6 +169,17 @@ func (r *pgRepository) ListItems(ctx context.Context, f model.ListItemsFilter) (
 				  SELECT 1
 				  FROM unnest(i.tags) AS tag
 				  WHERE tag ILIKE '%' || $2 || '%'
+				)
+				OR EXISTS (
+				  SELECT 1
+				  FROM storage s
+				  LEFT JOIN item_lots lot ON lot.id = s.lot_id
+				  LEFT JOIN item_serials srl ON srl.id = s.serial_id
+				  WHERE s.item_id = i.id
+				    AND (
+					  lot.name ILIKE '%' || $2 || '%'
+					  OR srl.name ILIKE '%' || $2 || '%'
+				    )
 				)
 			  )
 			  AND ($3 = '' OR $3 = ANY(i.tags))
@@ -395,6 +417,17 @@ func (r *pgRepository) ItemsSuggest(ctx context.Context, query string, limit int
 			   OR i.sku ILIKE $1 || '%'
 			   OR LOWER(TRIM(i.barcode)) = LOWER($1)
 			   OR EXISTS (SELECT 1 FROM unnest(i.tags) t WHERE t ILIKE '%' || $1 || '%')
+			   OR EXISTS (
+				SELECT 1
+				FROM public.storage s
+				LEFT JOIN public.item_lots lot ON lot.id = s.lot_id
+				LEFT JOIN public.item_serials srl ON srl.id = s.serial_id
+				WHERE s.item_id = i.id
+				  AND (
+					lot.name ILIKE '%' || $1 || '%'
+					OR srl.name ILIKE '%' || $1 || '%'
+				  )
+			   )
 			ORDER BY 
 				CASE WHEN LOWER(TRIM(i.barcode)) = LOWER($1) THEN 0 WHEN i.sku ILIKE $1 THEN 1 ELSE 2 END,
 				word_similarity($1, i.name) DESC,
@@ -493,15 +526,17 @@ func (r *pgRepository) GetItemStockLocation(ctx context.Context, id int) ([]mode
 			s.zone_id, z.name, z.type,
 			s.cell_id, c.name,
 			s.container_id, cnt.name,
-			s.lot_id, s.serial_id,
+			s.lot_id, lot.name, s.serial_id, srl.name,
 			SUM(s.quantity) AS qty
 		FROM public.storage s
 		JOIN public.zones z ON z.id = s.zone_id
 		JOIN public.warehouses w ON w.id = z.warehouse_id
 		LEFT JOIN public.cells c ON c.id = s.cell_id
 		LEFT JOIN public.containers cnt ON cnt.id = s.container_id
+		LEFT JOIN public.item_lots lot ON lot.id = s.lot_id
+		LEFT JOIN public.item_serials srl ON srl.id = s.serial_id
 		WHERE s.item_id = $1
-		GROUP BY w.id, w.name, s.zone_id, z.name, z.type, s.cell_id, c.name, s.container_id, cnt.name, s.lot_id, s.serial_id
+		GROUP BY w.id, w.name, s.zone_id, z.name, z.type, s.cell_id, c.name, s.container_id, cnt.name, s.lot_id, lot.name, s.serial_id, srl.name
 		HAVING SUM(s.quantity) > 0
 		ORDER BY w.id ASC, s.zone_id ASC, s.cell_id NULLS LAST, s.container_id NULLS LAST, s.lot_id NULLS LAST, s.serial_id NULLS LAST`, id)
 
@@ -518,7 +553,7 @@ func (r *pgRepository) GetItemStockLocation(ctx context.Context, id int) ([]mode
 			&loc.ZoneID, &loc.ZoneName, &loc.ZoneType,
 			&loc.CellID, &loc.CellName,
 			&loc.ContainerID, &loc.ContainerName,
-			&loc.LotID, &loc.SerialID,
+			&loc.LotID, &loc.LotName, &loc.SerialID, &loc.SerialName,
 			&loc.Quantity,
 		); err != nil {
 			return nil, err

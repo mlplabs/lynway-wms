@@ -2,7 +2,6 @@ package v1
 
 import (
 	"github.com/go-chi/chi/v5"
-	"github.com/mlplabs/common-go-pkg/pkg/http/jwtutils"
 	"github.com/mlplabs/common-go-pkg/pkg/http/response/wrapper"
 	_ "github.com/mlplabs/lynway-wms/docs/swagger"
 	"github.com/mlplabs/lynway-wms/internal/config"
@@ -15,7 +14,6 @@ import (
 
 type ServiceHandler struct {
 	service *wms.Service
-	apiKeys map[string]struct{}
 }
 
 func NewServiceHandler(router *chi.Mux,
@@ -25,9 +23,7 @@ func NewServiceHandler(router *chi.Mux,
 ) {
 	h := &ServiceHandler{
 		service: service,
-		apiKeys: make(map[string]struct{}),
 	}
-	h.apiKeys["12345"] = struct{}{}
 
 	wrap := wrapper.NewWrapper()
 	router.NotFound(webui.Handler().ServeHTTP)
@@ -51,6 +47,10 @@ func NewServiceHandler(router *chi.Mux,
 		r.Group(func(r chi.Router) {
 			r.Use(httpInternal.Auth(cfg, tokenVerifier))
 			r.Get("/auth/me", wrap.Data(h.getMe)) // Информация пользователя по токену
+			r.Post("/auth/change-password", wrap.Empty(h.changePassword))
+			r.Get("/me", wrap.Data(h.getMe)) // Профиль и настройки текущего пользователя
+			r.Get("/me/settings", wrap.Data(h.getMySettings))
+			r.Patch("/me/settings", wrap.Data(h.updateMySettings))
 			r.Get("/scan", wrap.Data(h.scan))
 			r.Route("/warehouses", func(r chi.Router) {
 				r.Get("/", wrap.Data(h.listWarehouses))
@@ -110,6 +110,15 @@ func NewServiceHandler(router *chi.Mux,
 				r.Post("/", wrap.Data(h.createUser))
 				r.Patch("/{id}", wrap.Data(h.updateUser))
 			})
+			r.Route("/agents", func(r chi.Router) {
+				r.Get("/", wrap.Data(h.listAgents))
+				r.Post("/", wrap.Data(h.createAgent))
+				r.Patch("/{id}", wrap.Data(h.updateAgent))
+				r.Post("/{id}/token", wrap.Data(h.rotateAgentToken))
+			})
+			r.Route("/print-jobs", func(r chi.Router) {
+				r.Get("/", wrap.Data(h.listPrintJobs))
+			})
 			r.Route("/storage", func(r chi.Router) {
 				r.Get("/search", wrap.Data(h.storageSearch))
 				r.Group(func(r chi.Router) {
@@ -130,17 +139,9 @@ func NewServiceHandler(router *chi.Mux,
 				})
 			})
 		})
-		// для админки
+		// с токеном агента (без JWT)
 		r.Group(func(r chi.Router) {
-			r.Use(jwtutils.TokenValidate("12345")) // TODO: перевести на общий токен
-			r.With().Group(func(r chi.Router) {
-				//r.Get("/users/me", wrap.Data(h.me))
-			})
-		})
-
-		// с токеном
-		r.Group(func(r chi.Router) {
-			r.Use(httpInternal.APIKeyValidate(h.apiKeys))
+			r.Use(httpInternal.AgentTokenValidate(service))
 			r.Route("/print", func(r chi.Router) {
 				r.Route("/agents", func(r chi.Router) {
 					r.Post("/sync", wrap.Empty(h.createAgentInfo))

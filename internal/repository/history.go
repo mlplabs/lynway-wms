@@ -49,7 +49,9 @@ func (r *pgRepository) ListHistory(ctx context.Context, f model.HistoryFilter) (
 			itm.name AS item_name,
 			itm.sku AS item_sku,
 			s.lot_id,
+			lot.name AS lot_name,
 			s.serial_id,
+			srl.name AS serial_name,
 			s.quantity,
 			s.created_by,
 			COALESCE(u.name, u.login) AS user_name
@@ -59,6 +61,8 @@ func (r *pgRepository) ListHistory(ctx context.Context, f model.HistoryFilter) (
 		LEFT JOIN public.cells cel ON cel.id = s.cell_id
 		LEFT JOIN public.containers cnt ON cnt.id = s.container_id
 		LEFT JOIN public.items itm ON itm.id = s.item_id
+		LEFT JOIN public.item_lots lot ON lot.id = s.lot_id
+		LEFT JOIN public.item_serials srl ON srl.id = s.serial_id
 		LEFT JOIN public.users u ON u.id = s.created_by
 		WHERE ($1::int IS NULL OR s.whs_id = $1)
 		  AND ($2::int IS NULL OR s.zone_id = $2)
@@ -78,6 +82,8 @@ func (r *pgRepository) ListHistory(ctx context.Context, f model.HistoryFilter) (
 			  OR itm.sku ILIKE '%' || $9 || '%'
 			  OR cnt.name ILIKE '%' || $9 || '%'
 			  OR cel.name ILIKE '%' || $9 || '%'
+			  OR lot.name ILIKE '%' || $9 || '%'
+			  OR srl.name ILIKE '%' || $9 || '%'
 			  OR s.row_id = $9
 		  )
 		  AND (
@@ -128,7 +134,9 @@ func (r *pgRepository) ListHistory(ctx context.Context, f model.HistoryFilter) (
 			&row.ItemName,
 			&row.ItemSKU,
 			&row.LotID,
+			&row.LotName,
 			&row.SerialID,
+			&row.SerialName,
 			&row.Quantity,
 			&row.UserID,
 			&row.UserName,

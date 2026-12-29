@@ -1,6 +1,6 @@
 {
   "topbar": {
-    "searchPlaceholder": "Search item, cell, container or barcode...",
+    "searchPlaceholder": "Search item, cell, container, lot, serial or barcode...",
     "warehouse": "Warehouse",
     "renameWarehouse": "Rename warehouse",
     "warehouseName": "Warehouse name"

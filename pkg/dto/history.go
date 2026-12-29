@@ -32,7 +32,9 @@ type HistoryItem struct {
 	ItemName      *string   `json:"item_name,omitempty" example:"Шуруповерт аккумуляторный"`
 	ItemSKU       *string   `json:"item_sku,omitempty" example:"SKU-0042"`
 	LotID         *int      `json:"lot_id,omitempty" example:"7"`
+	LotName       *string   `json:"lot_name,omitempty" example:"LOT-2026-001"`
 	SerialID      *int      `json:"serial_id,omitempty" example:"15"`
+	SerialName    *string   `json:"serial_name,omitempty" example:"SN-000015"`
 	Quantity      int       `json:"quantity" example:"-5"`
 	UserID        *int      `json:"user_id,omitempty" example:"1"`
 	UserName      *string   `json:"user_name,omitempty" example:"Иван Петров"`

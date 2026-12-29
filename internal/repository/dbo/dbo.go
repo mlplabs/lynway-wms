@@ -1,5 +1,7 @@
 package dbo
 
+import "time"
+
 type Warehouse struct {
 	ID   int
 	Name string
@@ -75,6 +77,12 @@ type Printer struct {
 	Id      int    // ID принтера в системе
 	Name    string // Наименование принтера
 	AgentId int    // ID агента, на котором настроен принтер
+	Type    string // Тип принтера: thermal | document
+}
+
+type UserSettings struct {
+	ThermalPrinterID  *int
+	DocumentPrinterID *int
 }
 type CreateAgentInfoParams struct {
 	Token     string
@@ -90,28 +98,62 @@ type UpdateAgentInfoParams struct {
 }
 
 type User struct {
-	ID       int
-	Login    string
-	Name     string
-	IsActive bool
+	ID                 int
+	Login              string
+	Name               string
+	PasswordHash       *string
+	IsActive           bool
+	MustChangePassword bool
 }
 
 type CreateUserParams struct {
-	Login        string
-	Name         string
-	PasswordHash *string
-	ExternalSub  *string
-	IsActive     bool
-	CreatedBy    *int
+	Login              string
+	Name               string
+	PasswordHash       *string
+	ExternalSub        *string
+	IsActive           bool
+	MustChangePassword bool
+	CreatedBy          *int
 }
 
 type UpdateUserParams struct {
-	ID           int
-	Login        string
-	Name         string
-	PasswordHash *string
-	IsActive     bool
-	UpdatedBy    *int
+	ID                 int
+	Login              string
+	Name               string
+	PasswordHash       *string
+	IsActive           bool
+	MustChangePassword bool
+	UpdatedBy          *int
+}
+
+type Agent struct {
+	ID          int
+	Name        string
+	Type        string
+	Description *string
+	Token       string
+	IsActive    bool
+	LastSeenAt  *time.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type CreateAgentParams struct {
+	Name        string
+	Type        string
+	Description *string
+	Token       string
+	IsActive    bool
+	CreatedBy   *int
+}
+
+type UpdateAgentParams struct {
+	ID          int
+	Name        string
+	Type        string
+	Description *string
+	IsActive    bool
+	UpdatedBy   *int
 }
 
 type CreateContainerParams struct {

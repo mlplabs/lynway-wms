@@ -10,7 +10,7 @@ import (
 
 func (r *pgRepository) GetUserByLogin(ctx context.Context, login string) (*model.UserInfo, error) {
 	const query = `
-		SELECT id, login, name, password_hash, external_sub, is_active
+		SELECT id, login, name, password_hash, external_sub, is_active, must_change_password
 		FROM users
 		WHERE login = $1
 	`
@@ -20,7 +20,7 @@ func (r *pgRepository) GetUserByLogin(ctx context.Context, login string) (*model
 
 func (r *pgRepository) GetUserByExternalSub(ctx context.Context, externalSub string) (*model.UserInfo, error) {
 	const query = `
-		SELECT id, login, name, password_hash, external_sub, is_active
+		SELECT id, login, name, password_hash, external_sub, is_active, must_change_password
 		FROM users
 		WHERE external_sub = $1
 	`
@@ -38,6 +38,7 @@ func (r *pgRepository) scanUserInfo(ctx context.Context, query string, arg any) 
 		&u.PasswordHash,
 		&u.ExternalSub,
 		&u.IsActive,
+		&u.MustChangePassword,
 	)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {

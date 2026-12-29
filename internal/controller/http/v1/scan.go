@@ -109,7 +109,9 @@ func itemDetailsToDTO(in *model.ItemDetails) *dto.ItemDetailsResponse {
 			ContainerID:   l.ContainerID,
 			ContainerName: l.ContainerName,
 			LotID:         l.LotID,
+			LotName:       l.LotName,
 			SerialID:      l.SerialID,
+			SerialName:    l.SerialName,
 			Quantity:      l.Quantity,
 		})
 	}
@@ -235,7 +237,9 @@ func stockItemsToDTO(in []model.StockItemEntry) []dto.StockItemEntry {
 			SKU:              it.SKU,
 			Barcode:          it.Barcode,
 			LotID:            it.LotID,
+			LotName:          it.LotName,
 			SerialID:         it.SerialID,
+			SerialName:       it.SerialName,
 			Quantity:         it.Quantity,
 		})
 	}

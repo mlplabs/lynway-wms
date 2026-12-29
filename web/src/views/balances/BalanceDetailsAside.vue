@@ -3,7 +3,7 @@
     <div class="aside-head">
       <div style="min-width: 0">
         <div style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">
-          {{ current?.item_name || current?.item?.name || 'Детали остатка' }}
+          {{ current?.item_name || current?.item?.name || t.balances?.detailsTitle || 'Детали остатка' }}
         </div>
         <div v-if="balanceId" class="mono" style="font-size: 12px; color: var(--accent-primary)">
           #{{ balanceId }}
@@ -18,20 +18,28 @@
     <n-spin :show="loading" style="flex: 1; min-height: 0; display: flex; flex-direction: column">
       <div class="aside-body">
         <n-descriptions :column="1" label-placement="left" size="small" bordered>
-          <n-descriptions-item label="Количество">
+          <n-descriptions-item :label="t.balances?.fieldQty || 'Количество'">
             <span class="mono" style="font-weight: 600">{{ current?.quantity ?? '—' }}</span>
           </n-descriptions-item>
-          <n-descriptions-item label="Склад">
+          <n-descriptions-item :label="t.balances?.fieldWarehouse || 'Склад'">
             {{ current?.warehouse_name || '—' }}
           </n-descriptions-item>
-          <n-descriptions-item label="Зона">
+          <n-descriptions-item :label="t.balances?.fieldZone || 'Зона'">
             {{ current?.zone_name || '—' }}
           </n-descriptions-item>
-          <n-descriptions-item label="Ячейка">
+          <n-descriptions-item :label="t.balances?.fieldCell || 'Ячейка'">
             {{ current?.cell_name || '—' }}
           </n-descriptions-item>
-          <n-descriptions-item label="Контейнер">
+          <n-descriptions-item :label="t.balances?.fieldContainer || 'Контейнер'">
             {{ current?.container_name || '—' }}
+          </n-descriptions-item>
+          <n-descriptions-item :label="t.balances?.fieldLot || 'Партия'">
+            <span v-if="current?.lot_name" class="mono">{{ current.lot_name }}</span>
+            <span v-else style="color: var(--text-muted)">—</span>
+          </n-descriptions-item>
+          <n-descriptions-item :label="t.balances?.fieldSerial || 'Серия'">
+            <span v-if="current?.serial_name" class="mono">{{ current.serial_name }}</span>
+            <span v-else style="color: var(--text-muted)">—</span>
           </n-descriptions-item>
         </n-descriptions>
 

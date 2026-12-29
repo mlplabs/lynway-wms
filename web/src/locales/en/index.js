@@ -6,6 +6,9 @@ import search from './search.json'
 import items from './items.json'
 import topology from './topology.json'
 import errors from './errors.json'
+import users from './users.json'
+import agents from './agents.json'
+import printJobs from './printJobs.json'
 
 export default {
     ...common,
@@ -16,5 +19,8 @@ export default {
     ...items,
     ...topology,
     ...errors,
+    ...users,
+    ...agents,
+    ...printJobs
 }
 

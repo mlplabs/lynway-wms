@@ -11,7 +11,7 @@ import (
 // @Summary список складских остатков (товары и пустая тара)
 // @Description Возвращает агрегированные положительные остатки по локациям, контейнерам и номенклатуре с курсорной пагинацией. Поддерживает 3 случая хранения: штучный товар, товар в таре и пустой контейнер.
 // @Router /api/v1/balances [get]
-// @Param q query string false "Поиск по названию товара, SKU, ШК, ячейке или таре"
+// @Param q query string false "Поиск по названию товара, SKU, ШК, ячейке, таре, партии или серии"
 // @Param warehouse_id query int false "Фильтр по ID склада"
 // @Param zone_id query int false "Фильтр по ID зоны"
 // @Param cell_id query int false "Фильтр по ID ячейки"

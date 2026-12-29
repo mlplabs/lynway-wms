@@ -623,7 +623,7 @@ const printSelected = async () => {
       printer_id: printerId,
       entity_type: 'cell',
       entity_ids: checkedCellIds.value
-    })
+    }, { skipAuthRedirect: true })
     message.success(t.value.items.printQueued)
   } catch (err) {
     message.error(err.message)

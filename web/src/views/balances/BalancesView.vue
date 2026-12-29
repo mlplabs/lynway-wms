@@ -15,7 +15,7 @@
           size="small"
           clearable
           style="width: 280px"
-          :placeholder="t.balances?.searchPlaceholder || 'Товар, SKU, ячейка или тара...'"
+          :placeholder="t.balances?.searchPlaceholder || 'Товар, SKU, ячейка, тара, партия или серия...'"
           @clear="filters.q = ''"
       />
       <!-- Место для будущих фильтров: Склад, Зона, Только в наличии и т.д. -->
@@ -99,6 +99,24 @@ const columns = computed(() => [
         row.container_name
             ? h(NTag, { size: 'small', bordered: false }, () => row.container_name)
             : h('span', { style: 'color: var(--text-muted)' }, '—')
+  },
+  {
+    title: t.value.balances?.colLot || 'Партия',
+    key: 'lot_name',
+    width: 150,
+    ellipsis: { tooltip: true },
+    render: (row) => row.lot_name
+        ? h('span', { class: 'mono' }, row.lot_name)
+        : h('span', { style: 'color: var(--text-muted)' }, '—')
+  },
+  {
+    title: t.value.balances?.colSerial || 'Серия',
+    key: 'serial_name',
+    width: 150,
+    ellipsis: { tooltip: true },
+    render: (row) => row.serial_name
+        ? h('span', { class: 'mono' }, row.serial_name)
+        : h('span', { style: 'color: var(--text-muted)' }, '—')
   },
   {
     title: t.value.balances?.colQty || 'Количество',

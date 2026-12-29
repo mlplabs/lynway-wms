@@ -3,8 +3,8 @@ package wms
 import (
 	"testing"
 
-	"github.com/mlplabs/lynway-wms/internal/cellname"
 	"github.com/mlplabs/lynway-wms/internal/model"
+	"github.com/mlplabs/lynway-wms/internal/usecases/wms/cells"
 )
 
 func TestExpandCellAxesNames(t *testing.T) {
@@ -16,7 +16,7 @@ func TestExpandCellAxesNames(t *testing.T) {
 		Number:  model.AxisRange{From: 1, To: 2},
 	}
 
-	coords, err := expandCellAxes(2, axes, 100, cellname.DefaultTemplate)
+	coords, err := expandCellAxes(2, axes, 100, cells.DefaultTemplate)
 	if err != nil {
 		t.Fatalf("expandCellAxes: %v", err)
 	}

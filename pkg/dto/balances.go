@@ -29,7 +29,9 @@ type BalanceItem struct {
 	ItemSKU       *string `json:"item_sku,omitempty" example:"SKU-0042"`
 	ItemBarcode   *string `json:"item_barcode,omitempty" example:"4601234567890"`
 	LotID         *int    `json:"lot_id,omitempty" example:"7"`
+	LotName       *string `json:"lot_name,omitempty" example:"LOT-2026-001"`
 	SerialID      *int    `json:"serial_id,omitempty" example:"15"`
+	SerialName    *string `json:"serial_name,omitempty" example:"SN-000015"`
 	Quantity      int     `json:"quantity" example:"12"`
 }
 

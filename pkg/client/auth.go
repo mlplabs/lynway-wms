@@ -38,7 +38,7 @@ func (c *HttpClient) GetMe(ctx context.Context) (*dto.MeResponse, error) {
 	resp, err := c.client.R().
 		SetContext(ctx).
 		SetResult(&result).
-		Get("/api/v1/auth/me")
+		Get("/api/v1/me")
 
 	if err != nil {
 		return nil, fmt.Errorf("get me error: %w", err)

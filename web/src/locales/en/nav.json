@@ -12,6 +12,9 @@
     "printJobs": "Print Queue",
     "groupAdmin": "Administration",
     "users": "Users",
-    "pinned": "Pinned", "showMore": "Show all", "showLess": "Show less"
+    "pinned": "Pinned",
+    "showMore": "Show all",
+    "showLess": "Show less",
+    "agents": "Agents"
   }
 }

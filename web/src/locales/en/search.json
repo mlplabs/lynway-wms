@@ -1,7 +1,7 @@
 {
   "search": {
     "empty": "Nothing found",
-    "hint": "Enter name, SKU, barcode, tag, or cell code",
+    "hint": "Enter name, SKU, barcode, tag, lot, serial, or cell code",
     "types": {
       "item": "Item",
       "barcode": "Barcode",

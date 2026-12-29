@@ -154,12 +154,14 @@ func (r *pgRepository) GetContainerDetails(ctx context.Context, id int) (*model.
 	res.Items = make([]model.StockItemEntry, 0)
 
 	iRows, err := r.conn.QueryContext(ctx, `
-		SELECT s.item_id, i.name, m.name, i.sku, i.barcode, s.lot_id, s.serial_id, SUM(s.quantity) AS qty
+		SELECT s.item_id, i.name, m.name, i.sku, i.barcode, s.lot_id, lot.name, s.serial_id, srl.name, SUM(s.quantity) AS qty
 		FROM public.storage s
 		JOIN public.items i ON i.id = s.item_id
 		LEFT JOIN public.manufacturers m ON m.id = i.manufacturer_id
+		LEFT JOIN public.item_lots lot ON lot.id = s.lot_id
+		LEFT JOIN public.item_serials srl ON srl.id = s.serial_id
 		WHERE s.container_id = $1 AND s.item_id IS NOT NULL
-		GROUP BY s.item_id, i.name, m.name, i.sku, i.barcode, s.lot_id, s.serial_id
+		GROUP BY s.item_id, i.name, m.name, i.sku, i.barcode, s.lot_id, lot.name, s.serial_id, srl.name
 		HAVING SUM(s.quantity) > 0
 		ORDER BY i.name ASC, s.lot_id NULLS LAST, s.serial_id NULLS LAST`, id)
 	if err != nil {
@@ -169,7 +171,7 @@ func (r *pgRepository) GetContainerDetails(ctx context.Context, id int) (*model.
 
 	for iRows.Next() {
 		var item model.StockItemEntry
-		if err := iRows.Scan(&item.ItemID, &item.Name, &item.ManufacturerName, &item.SKU, &item.Barcode, &item.LotID, &item.SerialID, &item.Quantity); err != nil {
+		if err := iRows.Scan(&item.ItemID, &item.Name, &item.ManufacturerName, &item.SKU, &item.Barcode, &item.LotID, &item.LotName, &item.SerialID, &item.SerialName, &item.Quantity); err != nil {
 			return nil, err
 		}
 
@@ -256,15 +258,17 @@ func (r *pgRepository) GetCellDetails(ctx context.Context, id int) (*model.CellD
 	res.Items = make([]model.StockItemEntry, 0)
 
 	iRows, err := r.conn.QueryContext(ctx, `
-		SELECT s.item_id, i.name, m.name, i.sku, i.barcode, s.lot_id, s.serial_id, SUM(s.quantity) AS qty
+		SELECT s.item_id, i.name, m.name, i.sku, i.barcode, s.lot_id, lot.name, s.serial_id, srl.name, SUM(s.quantity) AS qty
 		FROM public.storage s
 		JOIN public.items i ON i.id = s.item_id
 		LEFT JOIN public.manufacturers m ON m.id = i.manufacturer_id
+		LEFT JOIN public.item_lots lot ON lot.id = s.lot_id
+		LEFT JOIN public.item_serials srl ON srl.id = s.serial_id
 		WHERE s.zone_id = $1
 		  AND s.cell_id = $2
 		  AND s.container_id IS NULL
 		  AND s.item_id IS NOT NULL
-		GROUP BY s.item_id, i.name, m.name, i.sku, i.barcode, s.lot_id, s.serial_id
+		GROUP BY s.item_id, i.name, m.name, i.sku, i.barcode, s.lot_id, lot.name, s.serial_id, srl.name
 		HAVING SUM(s.quantity) > 0
 		ORDER BY i.name ASC, s.lot_id NULLS LAST, s.serial_id NULLS LAST`, res.ZoneID, res.ID)
 	if err != nil {
@@ -274,7 +278,7 @@ func (r *pgRepository) GetCellDetails(ctx context.Context, id int) (*model.CellD
 
 	for iRows.Next() {
 		var item model.StockItemEntry
-		if err := iRows.Scan(&item.ItemID, &item.Name, &item.ManufacturerName, &item.SKU, &item.Barcode, &item.LotID, &item.SerialID, &item.Quantity); err != nil {
+		if err := iRows.Scan(&item.ItemID, &item.Name, &item.ManufacturerName, &item.SKU, &item.Barcode, &item.LotID, &item.LotName, &item.SerialID, &item.SerialName, &item.Quantity); err != nil {
 			return nil, err
 		}
 

@@ -23,7 +23,7 @@ const maxUploadImageSize = 10 << 20 // 10 МБ
 // @Router /api/v1/items [get]
 // @Param l query int false "количество записей (по умолчанию 50, макс 200)"
 // @Param c query string false "курсор пагинации"
-// @Param q query string false "поиск по названию, артикулу или штрихкоду"
+// @Param q query string false "поиск по названию, артикулу, штрихкоду, партии или серии"
 // @Param tag query string false "фильтр по тегу"
 // @Param manufacturer_id query int false "фильтр по производителю"
 // @Param in_stock_only query bool false "только товары с остатком в зонах хранения"
@@ -116,7 +116,7 @@ func (h *ServiceHandler) listManufacturers(w http.ResponseWriter, r *http.Reques
 
 // searchItems godoc
 // @Summary      Поиск номенклатуры
-// @Description  Глобальный поиск номенклатуры по названию, артикулу и описанию
+// @Description  Глобальный поиск номенклатуры по названию, артикулу, описанию, партии или серии
 // @Tags         Catalog
 // @Produce      json
 // @Param        q query string true "поисковая строка"
@@ -212,7 +212,7 @@ func (h *ServiceHandler) searchManufacturers(w http.ResponseWriter, r *http.Requ
 // itemsSuggest
 // @Tags Catalog
 // @Summary поиск номенклатуры для автокомплита
-// @Description точное совпадение по `barcode`/`sku` или нечеткое по `name` и `tags` через `pg_trgm`)
+// @Description точное совпадение по `barcode`/`sku`, нечеткое по `name` и `tags` через `pg_trgm`, а также поиск по партии и серии
 // @Router /api/v1/items/suggest [get]
 // @Param q query string true "поисковая строка"
 // @Param l query int false "количество результатов, по-умолчанию 10"
@@ -483,7 +483,7 @@ func (h *ServiceHandler) getItemImageFile(w http.ResponseWriter, r *http.Request
 		return err
 	}
 
-	fullPath, mimeType, err := h.service.GetItemImageFile(r.Context(), itemID, imageID)
+	rc, mimeType, size, err := h.service.GetItemImageFile(r.Context(), itemID, imageID)
 	if err != nil {
 		if errors.Is(err, model.ErrItemImageNotFound) {
 			return pkgErr.NewNotFound("", err)
@@ -491,10 +491,16 @@ func (h *ServiceHandler) getItemImageFile(w http.ResponseWriter, r *http.Request
 
 		return err
 	}
+	defer rc.Close()
 
 	w.Header().Set("Content-Type", mimeType)
 	w.Header().Set("Cache-Control", "public, max-age=86400")
-	http.ServeFile(w, r, fullPath)
+	if size > 0 {
+		w.Header().Set("Content-Length", strconv.FormatInt(size, 10))
+	}
+
+	w.WriteHeader(http.StatusOK)
+	_, _ = io.Copy(w, rc)
 
 	return nil
 }

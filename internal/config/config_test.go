@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/mlplabs/lynway-wms/internal/cellname"
+	"github.com/mlplabs/lynway-wms/internal/usecases/wms/cells"
 )
 
 func TestEnsureJwtSecretGeneratesAndPersists(t *testing.T) {
@@ -94,8 +94,8 @@ func TestNewConfigDefaultCellNameTemplate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewConfig: %v", err)
 	}
-	if cfg.CellNameTemplate != cellname.DefaultTemplate {
-		t.Fatalf("expected default template %q, got %q", cellname.DefaultTemplate, cfg.CellNameTemplate)
+	if cfg.CellNameTemplate != cells.DefaultTemplate {
+		t.Fatalf("expected default template %q, got %q", cells.DefaultTemplate, cfg.CellNameTemplate)
 	}
 }
 
