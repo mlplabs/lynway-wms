@@ -25,6 +25,39 @@ export const useAppStore = defineStore('app', () => {
 
     const warehouse = ref({ id: null, name: '—' })
     const printers = ref([])
+    const serverOnline = ref(null)
+
+    let serverPingTimer = null
+    let serverPingInFlight = false
+
+    async function checkServerHealth() {
+        if (serverPingInFlight) return
+        serverPingInFlight = true
+        try {
+            await api.get('/system/info', {
+                skipAuthRedirect: true,
+                timeout: 1500
+            })
+            serverOnline.value = true
+        } catch {
+            serverOnline.value = false
+        } finally {
+            serverPingInFlight = false
+        }
+    }
+
+    function startServerPing(intervalMs = 2000) {
+        if (serverPingTimer) return
+        checkServerHealth()
+        serverPingTimer = setInterval(checkServerHealth, intervalMs)
+    }
+
+    function stopServerPing() {
+        if (serverPingTimer) {
+            clearInterval(serverPingTimer)
+            serverPingTimer = null
+        }
+    }
 
     const workstation = ref({
         thermalPrinterId: null,
@@ -148,8 +181,11 @@ export const useAppStore = defineStore('app', () => {
         systemInfo,
         warehouse,
         printers,
+        serverOnline,
         workstation,
         pinnedPaths,
+        startServerPing,
+        stopServerPing,
         bootstrap,
         login,
         logout,

@@ -58,7 +58,8 @@ import {
   HardwareChipOutline,
   BookmarkOutline,
   CloseOutline,
-  EllipsisHorizontal
+  EllipsisHorizontal,
+  HomeOutline
 } from '@vicons/ionicons5'
 import { useI18n } from '@/composables/useI18n'
 import { useAppStore } from '@/stores/app'
@@ -98,6 +99,29 @@ const renderItemLabel = (item, mode) => () => {
   ])
 }
 
+// Кликабельный заголовок раздела: открывает его рабочий стол.
+const renderSectionLabel = (g) => () =>
+    h(
+        'div',
+        {
+          class: ['nav-section-row', route.path === g.desktop ? 'active' : ''],
+          role: 'link',
+          tabindex: 0,
+          title: g.label,
+          onClick: (e) => {
+            e.stopPropagation()
+            router.push(g.desktop)
+          },
+          onKeydown: (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              router.push(g.desktop)
+            }
+          }
+        },
+        [h('span', { class: 'nav-section-text' }, g.label)]
+    )
+
 const rawGroups = computed(() => {
   const storage = [
     { label: t.value.nav.balances, key: '/balances', icon: icon(CubeOutline) },
@@ -112,10 +136,11 @@ const rawGroups = computed(() => {
   }
 
   return [
-    { key: 'g-storage', label: t.value.nav.groupStorage, items: storage },
+    { key: 'g-storage', label: t.value.nav.groupStorage, desktop: '/storage', items: storage },
     {
       key: 'g-catalog',
       label: t.value.nav.groupCatalog,
+      desktop: '/catalog',
       items: [
         { label: t.value.nav.items, key: '/items', icon: icon(PricetagsOutline) },
         { label: t.value.nav.manufacturers, key: '/manufacturers', icon: icon(BusinessOutline) }
@@ -124,6 +149,7 @@ const rawGroups = computed(() => {
     {
       key: 'g-setup',
       label: t.value.nav.groupSetup,
+      desktop: '/setup',
       items: [
         { label: t.value.nav.topology, key: '/topology', icon: icon(GridOutline) }
       ]
@@ -131,6 +157,7 @@ const rawGroups = computed(() => {
     {
       key: 'g-admin',
       label: t.value.nav.groupAdmin,
+      desktop: '/admin',
       items: [
         { label: t.value.nav.users, key: '/users', icon: icon(PeopleOutline) },
         { label: t.value.nav.agents, key: '/agents', icon: icon(HardwareChipOutline) },
@@ -159,13 +186,22 @@ const menuOptions = computed(() => {
       .filter(Boolean)
 
   // В свёрнутом состоянии: закреплённые иконки -> разделитель -> остальные без заголовков
+  const homeItem = {
+    label: t.value.nav.home,
+    key: '/',
+    //icon: icon(HomeOutline)
+  }
+
   if (collapsed.value) {
-    const unpinned = allItems.filter((i) => !store.pinnedPaths.includes(i.key))
+    const unpinned = [
+      homeItem,
+      ...allItems.filter((i) => !store.pinnedPaths.includes(i.key))
+    ]
     if (!pinnedRaw.length) return unpinned
     return [...pinnedRaw, { type: 'divider', key: 'div-pinned' }, ...unpinned]
   }
 
-  const result = []
+  const result = [homeItem]
 
   // 1. Закреплённый блок (кнопка только на снятие)
   if (pinnedRaw.length) {
@@ -198,7 +234,12 @@ const menuOptions = computed(() => {
       })
     }
 
-    result.push({ type: 'group', label: g.label, key: g.key, children })
+    result.push({
+      type: 'group',
+      label: g.desktop ? renderSectionLabel(g) : g.label,
+      key: g.key,
+      children
+    })
   }
 
   return result

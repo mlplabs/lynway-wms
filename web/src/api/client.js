@@ -16,7 +16,7 @@ export class ApiError extends Error {
     }
 }
 
-async function request(method, path, { params, body, headers: customHeaders, token: overrideToken, skipAuthRedirect } = {}) {
+async function request(method, path, { params, body, headers: customHeaders, token: overrideToken, skipAuthRedirect, timeout } = {}) {
     let url = `/api/v1${path}`
     if (params) {
         const query = new URLSearchParams()
@@ -48,7 +48,19 @@ async function request(method, path, { params, body, headers: customHeaders, tok
         }
     }
 
-    const res = await fetch(url, init)
+    let timeoutId = null
+    if (timeout) {
+        const controller = new AbortController()
+        init.signal = controller.signal
+        timeoutId = setTimeout(() => controller.abort(), timeout)
+    }
+
+    let res
+    try {
+        res = await fetch(url, init)
+    } finally {
+        if (timeoutId) clearTimeout(timeoutId)
+    }
 
     if (res.status === 401 && !skipAuthRedirect) {
         tokenStorage.clear()

@@ -88,7 +88,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import {
   NLayout, NLayoutContent, NAlert, NButton, NIcon, NDrawer, NForm, NFormItem, NInput, useMessage
 } from 'naive-ui'
@@ -112,6 +112,9 @@ const mustChangePassword = computed(() =>
 const requirePassword = computed(() =>
     store.systemInfo.auth_enabled && Boolean(store.systemInfo.require_password)
 )
+
+onMounted(() => store.startServerPing(2000))
+onBeforeUnmount(() => store.stopServerPing())
 
 watch(() => store.passwordPanelOpen, (open) => {
   if (open) {

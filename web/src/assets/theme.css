@@ -335,6 +335,27 @@ input:-webkit-autofill:active {
     background: var(--bg-elevated);
 }
 
+/* Кликабельный заголовок раздела меню (открывает рабочий стол раздела) */
+.nav-section-row {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    cursor: pointer;
+    border-radius: 4px;
+    outline: none;
+    transition: color 0.15s;
+}
+.nav-section-row:hover,
+.nav-section-row:focus-visible,
+.nav-section-row.active {
+    color: var(--accent-primary);
+}
+.nav-section-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 /* === Закрепление пунктов меню === */
 .nav-item-row {
     display: flex;
