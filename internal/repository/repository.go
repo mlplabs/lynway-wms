@@ -77,6 +77,9 @@ type PgRepository interface {
 	GetUsers(ctx context.Context) ([]dbo.User, error)
 	CreateUser(ctx context.Context, p *dbo.CreateUserParams) (int, error)
 	UpdateUser(ctx context.Context, p *dbo.UpdateUserParams) error
+	UpdateUserPassword(ctx context.Context, id int, passwordHash string, updatedBy *int) error
+	GetUserSettings(ctx context.Context, userID int) (*dbo.UserSettings, error)
+	UpsertUserSettings(ctx context.Context, userID int, thermalPrinterID, documentPrinterID *int) error
 
 	FindItemsByExactCode(ctx context.Context, code string) ([]model.Item, error)
 	GetContainerDetails(ctx context.Context, id int) (*model.ContainerDetails, error)

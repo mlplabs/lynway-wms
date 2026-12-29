@@ -65,9 +65,10 @@ func (h *ServiceHandler) updateUser(w http.ResponseWriter, r *http.Request) (any
 	}
 
 	return &dto.User{
-		ID:       req.ID,
-		Login:    req.Login,
-		Name:     req.Name,
-		IsActive: req.IsActive,
+		ID:                 req.ID,
+		Login:              req.Login,
+		Name:               req.Name,
+		IsActive:           req.IsActive,
+		MustChangePassword: req.MustChangePassword,
 	}, nil
 }

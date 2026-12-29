@@ -1,0 +1,30 @@
+{
+  "users": {
+    "title": "Пользователи",
+    "addBtn": "Добавить пользователя",
+    "searchPlaceholder": "Поиск по логину или имени...",
+    "colLogin": "Логин",
+    "colName": "Имя",
+    "colStatus": "Статус",
+    "colMustChange": "Сменить пароль",
+    "colActions": "Действия",
+    "active": "Активен",
+    "inactive": "Заблокирован",
+    "yes": "Да",
+    "no": "Нет",
+    "newUser": "Новый пользователь",
+    "editUser": "Редактирование пользователя",
+    "fieldLogin": "Логин",
+    "fieldName": "Имя",
+    "fieldPassword": "Пароль",
+    "passwordKeepHint": "Оставьте пустым, чтобы не менять",
+    "passwordRequiredHint": "Пароль нужен при включённой проверке пароля",
+    "fieldActive": "Активен",
+    "fieldMustChange": "Попросить сменить пароль при входе",
+    "edit": "Редактировать",
+    "saved": "Пользователь сохранён",
+    "loginRequired": "Укажите логин",
+    "nameRequired": "Укажите имя",
+    "passwordRequired": "Укажите пароль"
+  }
+}

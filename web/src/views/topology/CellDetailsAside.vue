@@ -145,7 +145,7 @@
 
               <div
                   v-for="it in details?.items || []"
-                  :key="`i-${it.item_id}`"
+                  :key="`i-${it.item_id}-${it.lot_id ?? 0}-${it.serial_id ?? 0}`"
                   class="surface-card"
                   style="padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px"
               >
@@ -154,6 +154,15 @@
                     {{ it.name }}
                   </div>
                   <div class="mono" style="font-size: 11px; color: var(--text-muted)">{{ it.sku }}</div>
+                  <div
+                      v-if="it.lot_name || it.serial_name"
+                      class="mono"
+                      style="font-size: 11px; color: var(--text-muted); margin-top: 2px"
+                  >
+                    <span v-if="it.lot_name">{{ t.items.fieldLot }}: {{ it.lot_name }}</span>
+                    <span v-if="it.lot_name && it.serial_name"> • </span>
+                    <span v-if="it.serial_name">{{ t.items.fieldSerial }}: {{ it.serial_name }}</span>
+                  </div>
                 </div>
                 <span class="mono" style="font-weight: 700; flex-shrink: 0">{{ it.quantity }}</span>
                 <n-button size="tiny" quaternary circle @click="startMoveItem(it)">
@@ -290,6 +299,7 @@ watch(
     { immediate: true }
 )
 
+const cellName = computed(() => form.value.name || props.cell?.name || '')
 const moveTarget = ref(null)
 
 const startMoveContainer = (cnt) => {
@@ -311,12 +321,19 @@ const startMoveItem = (it) => {
     entityType: 'item',
     entityId: it.item_id,
     title: it.name,
-    subtitle: `${it.sku ? it.sku + ' • ' : ''}Ячейка ${cellName.value}`,
+    subtitle: [
+      it.sku,
+      it.lot_name ? `${t.value.items.fieldLot}: ${it.lot_name}` : null,
+      it.serial_name ? `${t.value.items.fieldSerial}: ${it.serial_name}` : null,
+      `Ячейка ${cellName.value}`
+    ].filter(Boolean).join(' • '),
     maxQty: it.quantity,
     from: {
       whs_id: props.cell.whs_id,
       zone_id: props.cell.zone_id,
-      cell_id: props.cell.id
+      cell_id: props.cell.id,
+      ...(it.lot_id != null ? { lot_id: it.lot_id } : {}),
+      ...(it.serial_id != null ? { serial_id: it.serial_id } : {})
     }
   }
 }

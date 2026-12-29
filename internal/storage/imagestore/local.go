@@ -33,7 +33,7 @@ func (s *LocalStore) SaveItemImage(_ context.Context, itemID int, ext string, r 
 
 	fileName := uuid.NewString() + ext
 	relPath := filepath.ToSlash(filepath.Join(subDir, fileName))
-	fullPath := filepath.Join(s.baseDir, filepath.FromSlash(relPath))
+	fullPath := s.fullPath(relPath)
 
 	f, err := os.Create(fullPath)
 	if err != nil {
@@ -48,14 +48,28 @@ func (s *LocalStore) SaveItemImage(_ context.Context, itemID int, ext string, r 
 	return relPath, nil
 }
 
+func (s *LocalStore) Open(_ context.Context, relPath string) (io.ReadCloser, int64, error) {
+	f, err := os.Open(s.fullPath(relPath))
+	if err != nil {
+		return nil, 0, err
+	}
+
+	info, err := f.Stat()
+	if err != nil {
+		_ = f.Close()
+		return nil, 0, err
+	}
+
+	return f, info.Size(), nil
+}
+
 func (s *LocalStore) Delete(_ context.Context, relPath string) error {
-	fullPath := s.FullPath(relPath)
-	if err := os.Remove(fullPath); err != nil && !os.IsNotExist(err) {
+	if err := os.Remove(s.fullPath(relPath)); err != nil && !os.IsNotExist(err) {
 		return err
 	}
 	return nil
 }
 
-func (s *LocalStore) FullPath(relPath string) string {
+func (s *LocalStore) fullPath(relPath string) string {
 	return filepath.Join(s.baseDir, filepath.FromSlash(relPath))
 }

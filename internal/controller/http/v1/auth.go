@@ -45,8 +45,9 @@ func (h *ServiceHandler) login(w http.ResponseWriter, r *http.Request) (any, err
 	return &dto.LoginResponse{
 		Token: token,
 		User: dto.LoginUserDTO{
-			ID:   user.ID,
-			Name: user.Name,
+			ID:                 user.ID,
+			Name:               user.Name,
+			MustChangePassword: user.MustChangePassword,
 		},
 	}, nil
 }
@@ -55,6 +56,7 @@ func (h *ServiceHandler) login(w http.ResponseWriter, r *http.Request) (any, err
 // @Tags auth
 // @Summary возвращает профиль текущего пользователя
 // @Router /api/v1/auth/me [get]
+// @Router /api/v1/me [get]
 // @Success 200 {object} wrapper.Data{data=dto.MeResponse} "профиль пользователя"
 func (h *ServiceHandler) getMe(w http.ResponseWriter, r *http.Request) (any, error) {
 	userID := model.UserIdFromContext(r.Context())
@@ -72,12 +74,90 @@ func meToDTO(in *model.Me) *dto.MeResponse {
 		return nil
 	}
 
-	return &dto.MeResponse{
-		ID:       in.ID,
-		Login:    in.Login,
-		Name:     in.Name,
-		IsActive: in.IsActive,
+	printers := make([]dto.MePrinter, 0, len(in.Printers))
+	for _, p := range in.Printers {
+		printers = append(printers, dto.MePrinter{
+			ID:       p.Id,
+			Name:     p.Name,
+			Type:     p.Type,
+			IsOnline: p.IsOnline,
+		})
 	}
+
+	return &dto.MeResponse{
+		ID:                 in.ID,
+		Login:              in.Login,
+		Name:               in.Name,
+		IsActive:           in.IsActive,
+		MustChangePassword: in.MustChangePassword,
+		Settings:           userSettingsToDTO(in.Settings),
+		Printers:           printers,
+	}
+}
+
+func userSettingsToDTO(in model.UserSettings) dto.UserSettings {
+	return dto.UserSettings{
+		ThermalPrinterID:  in.ThermalPrinterID,
+		DocumentPrinterID: in.DocumentPrinterID,
+	}
+}
+
+// getMySettings
+// @Tags auth
+// @Summary настройки текущего пользователя
+// @Router /api/v1/me/settings [get]
+// @Success 200 {object} wrapper.Data{data=dto.UserSettings} "настройки пользователя"
+func (h *ServiceHandler) getMySettings(w http.ResponseWriter, r *http.Request) (any, error) {
+	userID := model.UserIdFromContext(r.Context())
+	settings, err := h.service.GetMySettings(r.Context(), userID)
+	if err != nil {
+		return nil, err
+	}
+	return userSettingsToDTO(settings), nil
+}
+
+// updateMySettings
+// @Tags auth
+// @Summary обновление настроек текущего пользователя
+// @Router /api/v1/me/settings [patch]
+// @Param request body dto.UpdateUserSettingsRequest true "настройки пользователя"
+// @Success 200 {object} wrapper.Data{data=dto.UserSettings} "эффективные настройки пользователя"
+func (h *ServiceHandler) updateMySettings(w http.ResponseWriter, r *http.Request) (any, error) {
+	req, err := getUpdateUserSettingsRequest(r)
+	if err != nil {
+		return nil, err
+	}
+	userID := model.UserIdFromContext(r.Context())
+	settings, err := h.service.UpdateMySettings(r.Context(), userID, req)
+	if err != nil {
+		return nil, err
+	}
+	return userSettingsToDTO(settings), nil
+}
+
+// changePassword
+// @Tags auth
+// @Summary смена пароля текущего пользователя
+// @Router /api/v1/auth/change-password [post]
+// @Param request body dto.ChangePasswordRequest true "текущий и новый пароль"
+// @Success 200
+func (h *ServiceHandler) changePassword(w http.ResponseWriter, r *http.Request) error {
+	var req dto.ChangePasswordRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		return pkgErr.NewBadRequest(fmt.Errorf("invalid request body: %w", err))
+	}
+
+	userID := model.UserIdFromContext(r.Context())
+	if err := h.service.ChangePassword(r.Context(), userID, req.CurrentPassword, req.NewPassword); err != nil {
+		if errors.Is(err, model.ErrInvalidCredentials) {
+			return pkgErr.NewBadRequest(errors.New("invalid current password"))
+		}
+		if errors.Is(err, model.ErrUserInactive) {
+			return pkgErr.NewForbidden(err)
+		}
+		return err
+	}
+	return nil
 }
 
 func mapAuthError(err error) error {

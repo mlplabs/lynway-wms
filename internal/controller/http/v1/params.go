@@ -189,6 +189,14 @@ func getCreateUserRequest(r *http.Request) (*dto.CreateUserRequest, error) {
 	return &req, nil
 }
 
+func getUpdateUserSettingsRequest(r *http.Request) (*dto.UpdateUserSettingsRequest, error) {
+	req := dto.UpdateUserSettingsRequest{}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body: %w", err))
+	}
+	return &req, nil
+}
+
 func getUpdateUserRequest(r *http.Request) (*dto.UpdateUserRequest, error) {
 	req := dto.UpdateUserRequest{}
 
@@ -201,6 +209,30 @@ func getUpdateUserRequest(r *http.Request) (*dto.UpdateUserRequest, error) {
 		return nil, pkgErr.NewBadRequest(fmt.Errorf("login is required"))
 	}
 
+	return &req, nil
+}
+
+func getCreateAgentRequest(r *http.Request) (*dto.CreateAgentRequest, error) {
+	req := dto.CreateAgentRequest{}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body, %w", err))
+	}
+	req.Name = strings.TrimSpace(req.Name)
+	if req.Name == "" {
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("name is required"))
+	}
+	return &req, nil
+}
+
+func getUpdateAgentRequest(r *http.Request) (*dto.UpdateAgentRequest, error) {
+	req := dto.UpdateAgentRequest{}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("invalid request body, %w", err))
+	}
+	req.Name = strings.TrimSpace(req.Name)
+	if req.Name == "" {
+		return nil, pkgErr.NewBadRequest(fmt.Errorf("name is required"))
+	}
 	return &req, nil
 }
 

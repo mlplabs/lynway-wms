@@ -1,0 +1,25 @@
+{
+  "printJobs": {
+    "title": "Очередь печати",
+    "colId": "ID",
+    "colPrinter": "Принтер",
+    "colPrinterType": "Тип принтера",
+    "colStatus": "Статус",
+    "detailsTitle": "Задание печати",
+    "fieldId": "ID",
+    "fieldPrinter": "Принтер",
+    "fieldPrinterType": "Тип принтера",
+    "fieldStatus": "Статус",
+    "fieldCreatedBy": "Кем создано",
+    "fieldCreatedAt": "Когда",
+    "fieldErrorText": "Текст ошибки",
+    "typeDocument": "Обычный принтер (A4)",
+    "typeThermal": "Термопринтер (этикетки)",
+    "statusPending": "Ожидание",
+    "statusProcessing": "В обработке",
+    "statusSuccess": "Завершено успешно",
+    "statusError": "Завершено с ошибкой",
+    "system": "Система",
+    "close": "Закрыть"
+  }
+}

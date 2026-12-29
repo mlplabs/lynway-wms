@@ -158,7 +158,7 @@ func (s *Service) UpdateManufacturer(ctx context.Context, id int, in *model.Upda
 	return updated, nil
 }
 
-// ItemsSuggest — поиск номенклатуры по barcode, sku, name (pg_trgm) или tags
+// ItemsSuggest — поиск номенклатуры по barcode, sku, name (pg_trgm), tags, партии или серии
 func (s *Service) ItemsSuggest(ctx context.Context, query string, limit int) ([]model.Item, error) {
 	q := strings.TrimSpace(query)
 

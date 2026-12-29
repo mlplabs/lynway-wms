@@ -19,6 +19,20 @@ const (
 )
 
 type AccessTokenKey struct{}
+type AgentKey struct{}
+
+// AgentTokenVerifier проверяет токен агента (без JWT).
+type AgentTokenVerifier interface {
+	VerifyAgentToken(ctx context.Context, token string) (*model.Agent, error)
+}
+
+// AgentFromContext возвращает агента, аутентифицированного по токену.
+func AgentFromContext(ctx context.Context) *model.Agent {
+	if v, ok := ctx.Value(AgentKey{}).(*model.Agent); ok {
+		return v
+	}
+	return nil
+}
 
 // Language упрощенный вариант определения запрашиваемого языка
 // использует первый из списка
@@ -61,6 +75,34 @@ func APIKeyValidate(apiKeys map[string]struct{}) func(http.Handler) http.Handler
 			}
 
 			ctx := context.WithValue(r.Context(), AccessTokenKey{}, key)
+			next.ServeHTTP(w, r.WithContext(ctx))
+		})
+	}
+}
+
+// AgentTokenValidate проверяет токен агента в заголовке X-Access-Token.
+// Агенты работают по собственным токенам, без JWT.
+func AgentTokenValidate(verifier AgentTokenVerifier) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			key := strings.TrimSpace(r.Header.Get("X-Access-Token"))
+			if key == "" {
+				httpErr.SetError(w, r, pkgErr.NewUnauthorized(errors.New("missing X-Access-Token")))
+				return
+			}
+			if verifier == nil {
+				httpErr.SetError(w, r, pkgErr.NewUnauthorized(errors.New("agent token verifier is not configured")))
+				return
+			}
+
+			agent, err := verifier.VerifyAgentToken(r.Context(), key)
+			if err != nil || agent == nil {
+				httpErr.SetError(w, r, pkgErr.NewUnauthorized(errors.New("invalid X-Access-Token")))
+				return
+			}
+
+			ctx := context.WithValue(r.Context(), AccessTokenKey{}, key)
+			ctx = context.WithValue(ctx, AgentKey{}, agent)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}

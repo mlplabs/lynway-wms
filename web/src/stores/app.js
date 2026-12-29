@@ -7,6 +7,7 @@ import { applyDefaultTheme } from '@/composables/useTheme'
 export const useAppStore = defineStore('app', () => {
     const initialized = ref(false)
     const mobileMenuOpen = ref(false)
+    const passwordPanelOpen = ref(false)
 
     const user = ref(null)
     const systemInfo = ref({
@@ -26,8 +27,8 @@ export const useAppStore = defineStore('app', () => {
     const printers = ref([])
 
     const workstation = ref({
-        thermalPrinterId: localStorage.getItem('wms_thermal_printer') || null,
-        docPrinterId: localStorage.getItem('wms_doc_printer') || null
+        thermalPrinterId: null,
+        docPrinterId: null
     })
 
     const defaultPinned = ['/balances', '/items', '/topology']
@@ -55,17 +56,18 @@ export const useAppStore = defineStore('app', () => {
 
     async function loadSessionData() {
         try {
-            const [me, whList, printerList] = await Promise.all([
-                api.get('/auth/me'),
-                api.get('/warehouses').catch(() => []),
-                api.get('/print/printers').catch(() => [])
+            const [me, whList] = await Promise.all([
+                api.get('/me'),
+                api.get('/warehouses').catch(() => [])
             ])
             user.value = me
             if (Array.isArray(whList) && whList.length > 0) {
                 warehouse.value = whList[0]
             }
-            if (Array.isArray(printerList)) {
-                printers.value = printerList
+            printers.value = Array.isArray(me?.printers) ? me.printers : []
+            workstation.value = {
+                thermalPrinterId: me?.settings?.thermal_printer_id ?? null,
+                docPrinterId: me?.settings?.document_printer_id ?? null
             }
         } catch {
             user.value = null
@@ -88,13 +90,33 @@ export const useAppStore = defineStore('app', () => {
     function logout() {
         tokenStorage.clear()
         user.value = null
+        printers.value = []
+        workstation.value = {
+            thermalPrinterId: null,
+            docPrinterId: null
+        }
+        passwordPanelOpen.value = false
     }
 
-    function saveWorkstation(thermalId, docId) {
-        workstation.value.thermalPrinterId = thermalId
-        workstation.value.docPrinterId = docId
-        thermalId ? localStorage.setItem('wms_thermal_printer', thermalId) : localStorage.removeItem('wms_thermal_printer')
-        docId ? localStorage.setItem('wms_doc_printer', docId) : localStorage.removeItem('wms_doc_printer')
+    async function changePassword({ currentPassword, newPassword }) {
+        const payload = { new_password: newPassword }
+        if (currentPassword) payload.current_password = currentPassword
+        await api.post('/auth/change-password', payload)
+        if (user.value) {
+            user.value = { ...user.value, must_change_password: false }
+        }
+    }
+
+    async function saveWorkstation(thermalId, docId) {
+        const settings = await api.patch('/me/settings', {
+            thermal_printer_id: thermalId ?? null,
+            document_printer_id: docId ?? null
+        })
+        workstation.value = {
+            thermalPrinterId: settings?.thermal_printer_id ?? null,
+            docPrinterId: settings?.document_printer_id ?? null
+        }
+        return settings
     }
 
     async function renameWarehouse(newName) {
@@ -121,6 +143,7 @@ export const useAppStore = defineStore('app', () => {
     return {
         initialized,
         mobileMenuOpen,
+        passwordPanelOpen,
         user,
         systemInfo,
         warehouse,
@@ -130,6 +153,7 @@ export const useAppStore = defineStore('app', () => {
         bootstrap,
         login,
         logout,
+        changePassword,
         saveWorkstation,
         renameWarehouse,
         pinNav,

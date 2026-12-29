@@ -2,7 +2,7 @@
   "items": {
     "title": "Items Catalog",
     "addBtn": "Add item",
-    "searchPlaceholder": "Filter by name, SKU or barcode...",
+    "searchPlaceholder": "Filter by name, SKU, barcode, lot or serial...",
     "allManufacturers": "All manufacturers",
     "colSku": "SKU",
     "colName": "Name",
@@ -29,6 +29,8 @@
     "saveFirstForMedia": "Save the item first to upload photos",
     "loadMore": "Load more",
     "colBarcode": "Barcode",
-    "inStockOnly": "In stock only"
+    "inStockOnly": "In stock only",
+    "fieldLot": "Lot",
+    "fieldSerial": "Serial"
   }
 }

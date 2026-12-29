@@ -10,7 +10,9 @@ type StockItemEntry struct {
 	SKU              *string `json:"sku,omitempty"`
 	Barcode          *string `json:"barcode,omitempty"`
 	LotID            *int    `json:"lot_id,omitempty"`
+	LotName          *string `json:"lot_name,omitempty"`
 	SerialID         *int    `json:"serial_id,omitempty"`
+	SerialName       *string `json:"serial_name,omitempty"`
 	Quantity         int     `json:"quantity"`
 }
 

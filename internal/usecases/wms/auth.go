@@ -15,30 +15,45 @@ import (
 )
 
 func (s *Service) GetMe(ctx context.Context, userID int) (*model.Me, error) {
+	var me *model.Me
 	// При отключенной авторизации userID в контексте равен 0
 	if userID == 0 {
-		return &model.Me{
+		me = &model.Me{
 			ID:       0,
 			Login:    "operator",
 			Name:     "Operator",
 			IsActive: true,
-		}, nil
+		}
+	} else {
+		user, err := s.whs.GetUserByID(ctx, userID)
+		if err != nil {
+			return nil, err
+		}
+		if !user.IsActive {
+			return nil, model.ErrUserInactive // или ваша доменная ошибка неактивного пользователя
+		}
+		me = &model.Me{
+			ID:                 user.ID,
+			Login:              user.Login,
+			Name:               user.Name,
+			IsActive:           user.IsActive,
+			MustChangePassword: user.MustChangePassword,
+		}
 	}
 
-	user, err := s.whs.GetUserByID(ctx, userID)
+	printers, err := s.listPrinters(ctx)
 	if err != nil {
 		return nil, err
 	}
-	if !user.IsActive {
-		return nil, model.ErrUserInactive // или ваша доменная ошибка неактивного пользователя
-	}
+	me.Printers = printers
 
-	return &model.Me{
-		ID:       user.ID,
-		Login:    user.Login,
-		Name:     user.Name,
-		IsActive: user.IsActive,
-	}, nil
+	settings, err := s.getEffectiveSettings(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	me.Settings = settings
+
+	return me, nil
 }
 
 // Login проверяет учетные данные и выпускает JWT WMS.
@@ -153,6 +168,46 @@ func (s *Service) Verify(_ context.Context, rawToken string) (*model.TokenClaims
 	return &model.TokenClaims{
 		LocalUserID: userID,
 	}, nil
+}
+
+// ChangePassword меняет пароль текущего пользователя и снимает флаг обязательной смены.
+func (s *Service) ChangePassword(ctx context.Context, userID int, currentPassword, newPassword string) error {
+	if s.cfg.IsAuthDisable() {
+		return pkgErr.NewBadRequest(fmt.Errorf("authorization is disabled"))
+	}
+	if userID <= 0 {
+		return pkgErr.NewBadRequest(fmt.Errorf("user is not authenticated"))
+	}
+	if newPassword == "" {
+		return pkgErr.NewBadRequest(fmt.Errorf("new password is required"))
+	}
+
+	user, err := s.whs.GetUserByID(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if !user.IsActive {
+		return model.ErrUserInactive
+	}
+
+	if s.cfg.Auth.RequirePassword && user.PasswordHash != nil && *user.PasswordHash != "" {
+		if currentPassword == "" {
+			return pkgErr.NewBadRequest(fmt.Errorf("current password is required"))
+		}
+		if err := bcrypt.CompareHashAndPassword([]byte(*user.PasswordHash), []byte(currentPassword)); err != nil {
+			return model.ErrInvalidCredentials
+		}
+	}
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
+	if err != nil {
+		return fmt.Errorf("hash password: %w", err)
+	}
+
+	if err := s.whs.UpdateUserPassword(ctx, userID, string(hash), model.UserIdPtrFromContext(ctx)); err != nil {
+		return fmt.Errorf("update user password: %w", err)
+	}
+	return nil
 }
 
 func (s *Service) issueToken(user *model.UserInfo) (string, error) {

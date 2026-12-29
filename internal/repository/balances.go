@@ -115,7 +115,9 @@ func (r *pgRepository) ListBalances(ctx context.Context, f model.BalanceFilter) 
 			itm.sku AS item_sku,
 			itm.barcode AS item_barcode,
 			f.lot_id,
+			lot.name AS lot_name,
 			f.serial_id,
+			srl.name AS serial_name,
 			f.quantity
 		FROM filtered f
 		JOIN public.warehouses w ON w.id = f.whs_id
@@ -123,6 +125,8 @@ func (r *pgRepository) ListBalances(ctx context.Context, f model.BalanceFilter) 
 		LEFT JOIN public.cells cel ON cel.id = f.cell_id
 		LEFT JOIN public.containers cnt ON cnt.id = f.container_id
 		LEFT JOIN public.items itm ON itm.id = f.item_id
+		LEFT JOIN public.item_lots lot ON lot.id = f.lot_id
+		LEFT JOIN public.item_serials srl ON srl.id = f.serial_id
 		-- Строим цепочку вложенности только для строк с контейнером (напр. "Паллета #1 / Короб #4")
 		LEFT JOIN LATERAL (
 			WITH RECURSIVE chain AS (
@@ -144,6 +148,8 @@ func (r *pgRepository) ListBalances(ctx context.Context, f model.BalanceFilter) 
 			OR itm.barcode ILIKE '%' || $15 || '%'
 			OR cel.name ILIKE '%' || $15 || '%'
 			OR cnt.name ILIKE '%' || $15 || '%'
+			OR lot.name ILIKE '%' || $15 || '%'
+			OR srl.name ILIKE '%' || $15 || '%'
 		)
 		ORDER BY f.whs_id ASC, f.zone_id ASC, COALESCE(f.cell_id, 0) ASC, COALESCE(f.container_id, 0) ASC, COALESCE(f.item_id, 0) ASC, COALESCE(f.lot_id, 0) ASC, COALESCE(f.serial_id, 0) ASC
 		LIMIT $16
@@ -180,7 +186,9 @@ func (r *pgRepository) ListBalances(ctx context.Context, f model.BalanceFilter) 
 			&row.ItemSKU,
 			&row.ItemBarcode,
 			&row.LotID,
+			&row.LotName,
 			&row.SerialID,
+			&row.SerialName,
 			&row.Quantity,
 		); err != nil {
 			return nil, nil, fmt.Errorf("scan balance row: %w", err)

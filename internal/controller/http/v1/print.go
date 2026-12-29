@@ -1,8 +1,11 @@
 package v1
 
 import (
+	"fmt"
 	"net/http"
 
+	pkgErr "github.com/mlplabs/common-go-pkg/pkg/http/errors/custom"
+	httpInternal "github.com/mlplabs/lynway-wms/internal/controller/http"
 	"github.com/mlplabs/lynway-wms/pkg/dto"
 )
 
@@ -38,14 +41,9 @@ func (h *ServiceHandler) createAgentInfo(w http.ResponseWriter, r *http.Request)
 func (h *ServiceHandler) getPrintTask(w http.ResponseWriter, r *http.Request) (any, error) {
 	ctx := r.Context()
 
-	agentToken, err := getAccessToken(r)
-	if err != nil {
-		return nil, err
-	}
-
-	agent, err := h.service.GetAgentByToken(ctx, agentToken)
-	if err != nil {
-		return nil, err
+	agent := httpInternal.AgentFromContext(ctx)
+	if agent == nil {
+		return nil, pkgErr.NewUnauthorized(fmt.Errorf("agent is not authenticated"))
 	}
 
 	task, err := h.service.GetPrintTask(ctx, agent.Id)

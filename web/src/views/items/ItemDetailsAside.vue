@@ -126,15 +126,24 @@
                 class="surface-card"
                 style="padding: 10px 12px; display: flex; justify-content: space-between; align-items: center"
             >
-              <div>
+              <div style="min-width: 0">
                 <div class="mono" style="font-size: 13px; font-weight: 600">
                   {{ loc.cell_name || loc.container_name || '—' }}
                 </div>
                 <div style="font-size: 12px; color: var(--text-secondary)">
                   {{ [loc.zone_name, loc.container_name && loc.cell_name ? loc.container_name : null].filter(Boolean).join(' • ') }}
                 </div>
+                <div
+                    v-if="loc.lot_name || loc.serial_name"
+                    class="mono"
+                    style="font-size: 11px; color: var(--text-muted); margin-top: 2px"
+                >
+                  <span v-if="loc.lot_name">{{ t.items.fieldLot }}: {{ loc.lot_name }}</span>
+                  <span v-if="loc.lot_name && loc.serial_name"> • </span>
+                  <span v-if="loc.serial_name">{{ t.items.fieldSerial }}: {{ loc.serial_name }}</span>
+                </div>
               </div>
-              <span class="mono" style="font-weight: 700">{{ loc.quantity }}</span>
+              <span class="mono" style="font-weight: 700; flex-shrink: 0">{{ loc.quantity }}</span>
             </div>
           </div>
         </n-tab-pane>

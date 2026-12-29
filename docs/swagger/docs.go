@@ -15,6 +15,181 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/api/v1/agents": {
+            "get": {
+                "tags": [
+                    "Agents"
+                ],
+                "summary": "список агентов",
+                "responses": {
+                    "200": {
+                        "description": "список агентов",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.Agent"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Agents"
+                ],
+                "summary": "создание агента и генерация токена",
+                "parameters": [
+                    {
+                        "description": "данные агента",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreateAgentRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "агент и токен (показывается один раз)",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.AgentWithToken"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/agents/{id}": {
+            "patch": {
+                "tags": [
+                    "Agents"
+                ],
+                "summary": "обновление агента",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "идентификатор агента",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "данные агента",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UpdateAgentRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "обновлённые данные агента",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Agent"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/agents/{id}/token": {
+            "post": {
+                "tags": [
+                    "Agents"
+                ],
+                "summary": "генерация нового токена агента",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "идентификатор агента",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "новый токен (показывается один раз)",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.AgentTokenResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/change-password": {
+            "post": {
+                "tags": [
+                    "auth"
+                ],
+                "summary": "смена пароля текущего пользователя",
+                "parameters": [
+                    {
+                        "description": "текущий и новый пароль",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ChangePasswordRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/auth/login": {
             "post": {
                 "description": "Проверяет учетные данные (и пароль, если require_password=true) и возвращает JWT-токен. Проверка выполняется на стороне сервера.",
@@ -35,7 +210,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/github_com_mlplabs_lynway-wms_pkg_dto.LoginRequest"
+                            "$ref": "#/definitions/dto.LoginRequest"
                         }
                     }
                 ],
@@ -46,7 +221,7 @@ const docTemplate = `{
                             "type": "object",
                             "properties": {
                                 "data": {
-                                    "$ref": "#/definitions/github_com_mlplabs_lynway-wms_pkg_dto.LoginResponse"
+                                    "$ref": "#/definitions/dto.LoginResponse"
                                 }
                             }
                         }
@@ -148,7 +323,92 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/github_com_mlplabs_lynway-wms_pkg_dto.MeResponse"
+                                            "$ref": "#/definitions/dto.MeResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/balances": {
+            "get": {
+                "description": "Возвращает агрегированные положительные остатки по локациям, контейнерам и номенклатуре с курсорной пагинацией. Поддерживает 3 случая хранения: штучный товар, товар в таре и пустой контейнер.",
+                "tags": [
+                    "Storage"
+                ],
+                "summary": "список складских остатков (товары и пустая тара)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Поиск по названию товара, SKU, ШК, ячейке, таре, партии или серии",
+                        "name": "q",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Фильтр по ID склада",
+                        "name": "warehouse_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Фильтр по ID зоны",
+                        "name": "zone_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Фильтр по ID ячейки",
+                        "name": "cell_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Фильтр по ID контейнера",
+                        "name": "container_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Фильтр по ID товара",
+                        "name": "item_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Тип строки: item (товары) или empty_container (пустая тара)",
+                        "name": "row_type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Курсор пагинации (whs:zone:cell:cnt:itm:lot:serial)",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Размер страницы (по умолчанию 50, максимум 200)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "список остатков",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.ListBalancesResponse"
                                         }
                                     }
                                 }
@@ -512,6 +772,103 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/history": {
+            "get": {
+                "description": "Возвращает записи регистра движений storage «как есть» с поддержкой отборов по ячейке, товару, контейнеру, зоне, исполнителю и row_id (связь со строкой документа).",
+                "tags": [
+                    "Storage"
+                ],
+                "summary": "журнал движений (проводки регистра storage)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Поиск по товару, SKU, ячейке, таре, партии, серии или row_id",
+                        "name": "q",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Направление движения: in (приход, \u003e 0) или out (расход, \u003c 0)",
+                        "name": "direction",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Точный фильтр по UUID операции / строки документа",
+                        "name": "row_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Фильтр по ID склада",
+                        "name": "warehouse_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Фильтр по ID зоны",
+                        "name": "zone_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Фильтр по ID ячейки",
+                        "name": "cell_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Фильтр по ID контейнера",
+                        "name": "container_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Фильтр по ID товара",
+                        "name": "item_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Фильтр по ID исполнителя",
+                        "name": "user_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Курсор пагинации",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Размер страницы (по умолчанию 50, максимум 200)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "журнал движений",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.ListHistoryResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/items": {
             "get": {
                 "description": "используется в Web клиенте",
@@ -523,18 +880,18 @@ const docTemplate = `{
                     {
                         "type": "integer",
                         "description": "количество записей (по умолчанию 50, макс 200)",
-                        "name": "limit",
+                        "name": "l",
                         "in": "query"
                     },
                     {
                         "type": "string",
                         "description": "курсор пагинации",
-                        "name": "cursor",
+                        "name": "c",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "поиск по названию, артикулу или штрихкоду",
+                        "description": "поиск по названию, артикулу, штрихкоду, партии или серии",
                         "name": "q",
                         "in": "query"
                     },
@@ -671,7 +1028,7 @@ const docTemplate = `{
         },
         "/api/v1/items/search": {
             "get": {
-                "description": "Глобальный поиск номенклатуры по названию, артикулу и описанию",
+                "description": "Глобальный поиск номенклатуры по названию, артикулу, описанию, партии или серии",
                 "produces": [
                     "application/json"
                 ],
@@ -721,7 +1078,7 @@ const docTemplate = `{
         },
         "/api/v1/items/suggest": {
             "get": {
-                "description": "точное совпадение по ` + "`" + `barcode` + "`" + `/` + "`" + `sku` + "`" + ` или нечеткое по ` + "`" + `name` + "`" + ` и ` + "`" + `tags` + "`" + ` через ` + "`" + `pg_trgm` + "`" + `)",
+                "description": "точное совпадение по ` + "`" + `barcode` + "`" + `/` + "`" + `sku` + "`" + `, нечеткое по ` + "`" + `name` + "`" + ` и ` + "`" + `tags` + "`" + ` через ` + "`" + `pg_trgm` + "`" + `, а также поиск по партии и серии",
                 "tags": [
                     "Catalog"
                 ],
@@ -895,6 +1252,26 @@ const docTemplate = `{
                                 }
                             ]
                         }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Catalog"
+                ],
+                "summary": "удаляет элемент номенклатуры",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "идентификатор номенклатуры",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
                     }
                 }
             },
@@ -1105,20 +1482,20 @@ const docTemplate = `{
         "/api/v1/manufacturers": {
             "get": {
                 "tags": [
-                    "Catalog"
+                    "Catalog (Web)"
                 ],
                 "summary": "список производителей (бесконечный скролл)",
                 "parameters": [
                     {
                         "type": "integer",
                         "description": "количество записей (по умолчанию 50, макс 200)",
-                        "name": "limit",
+                        "name": "l",
                         "in": "query"
                     },
                     {
                         "type": "string",
                         "description": "курсор пагинации",
-                        "name": "cursor",
+                        "name": "c",
                         "in": "query"
                     },
                     {
@@ -1323,6 +1700,26 @@ const docTemplate = `{
                     }
                 }
             },
+            "delete": {
+                "tags": [
+                    "Catalog"
+                ],
+                "summary": "удаляет производителя",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "идентификатор производителя",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
             "patch": {
                 "tags": [
                     "Catalog"
@@ -1359,6 +1756,130 @@ const docTemplate = `{
                                     "properties": {
                                         "data": {
                                             "$ref": "#/definitions/dto.ManufacturerResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/me": {
+            "get": {
+                "tags": [
+                    "auth"
+                ],
+                "summary": "возвращает профиль текущего пользователя",
+                "responses": {
+                    "200": {
+                        "description": "профиль пользователя",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.MeResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/me/settings": {
+            "get": {
+                "tags": [
+                    "auth"
+                ],
+                "summary": "настройки текущего пользователя",
+                "responses": {
+                    "200": {
+                        "description": "настройки пользователя",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.UserSettings"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "tags": [
+                    "auth"
+                ],
+                "summary": "обновление настроек текущего пользователя",
+                "parameters": [
+                    {
+                        "description": "настройки пользователя",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UpdateUserSettingsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "эффективные настройки пользователя",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.UserSettings"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/print-jobs": {
+            "get": {
+                "tags": [
+                    "Printing"
+                ],
+                "summary": "список заданий печати",
+                "responses": {
+                    "200": {
+                        "description": "очередь печати",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.PrintJobItem"
+                                            }
                                         }
                                     }
                                 }
@@ -2298,6 +2819,35 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "dto.Agent": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "last_seen_at": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.AgentInfoRequest": {
             "type": "object",
             "properties": {
@@ -2318,6 +2868,46 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.AgentTokenResponse": {
+            "type": "object",
+            "properties": {
+                "token": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.AgentWithToken": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "last_seen_at": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "token": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.AxisRange": {
             "type": "object",
             "properties": {
@@ -2332,6 +2922,91 @@ const docTemplate = `{
                 "to": {
                     "type": "integer",
                     "minimum": 0
+                }
+            }
+        },
+        "dto.BalanceItem": {
+            "type": "object",
+            "properties": {
+                "cell_id": {
+                    "type": "integer",
+                    "example": 15
+                },
+                "cell_name": {
+                    "type": "string",
+                    "example": "01-01-01-01-01"
+                },
+                "container_id": {
+                    "type": "integer",
+                    "example": 10
+                },
+                "container_name": {
+                    "type": "string",
+                    "example": "Короб #10"
+                },
+                "container_path": {
+                    "type": "string",
+                    "example": "Паллета #1 / Короб #10"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "1:2:15:0:42:0:0"
+                },
+                "item_barcode": {
+                    "type": "string",
+                    "example": "4601234567890"
+                },
+                "item_id": {
+                    "type": "integer",
+                    "example": 42
+                },
+                "item_name": {
+                    "type": "string",
+                    "example": "Шуруповерт аккумуляторный"
+                },
+                "item_sku": {
+                    "type": "string",
+                    "example": "SKU-0042"
+                },
+                "lot_id": {
+                    "type": "integer",
+                    "example": 7
+                },
+                "lot_name": {
+                    "type": "string",
+                    "example": "LOT-2026-001"
+                },
+                "quantity": {
+                    "type": "integer",
+                    "example": 12
+                },
+                "row_type": {
+                    "type": "string",
+                    "example": "item"
+                },
+                "serial_id": {
+                    "type": "integer",
+                    "example": 15
+                },
+                "serial_name": {
+                    "type": "string",
+                    "example": "SN-000015"
+                },
+                "warehouse_id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "warehouse_name": {
+                    "type": "string",
+                    "example": "Основной склад"
+                },
+                "zone_id": {
+                    "type": "integer",
+                    "example": 2
+                },
+                "zone_name": {
+                    "type": "string",
+                    "example": "Зона хранения"
                 }
             }
         },
@@ -2581,6 +3256,17 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.ChangePasswordRequest": {
+            "type": "object",
+            "properties": {
+                "current_password": {
+                    "type": "string"
+                },
+                "new_password": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.ContainerDetailsResponse": {
             "type": "object",
             "properties": {
@@ -2651,6 +3337,23 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.CreateAgentRequest": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.CreateContainerRequest": {
             "type": "object",
             "properties": {
@@ -2701,6 +3404,9 @@ const docTemplate = `{
                 },
                 "login": {
                     "type": "string"
+                },
+                "must_change_password": {
+                    "type": "boolean"
                 },
                 "name": {
                     "type": "string"
@@ -2874,6 +3580,95 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.HistoryItem": {
+            "type": "object",
+            "properties": {
+                "cell_id": {
+                    "type": "integer",
+                    "example": 15
+                },
+                "cell_name": {
+                    "type": "string",
+                    "example": "01-01-01-01-01"
+                },
+                "container_id": {
+                    "type": "integer",
+                    "example": 10
+                },
+                "container_name": {
+                    "type": "string",
+                    "example": "Короб #10"
+                },
+                "created_at": {
+                    "type": "string",
+                    "example": "2026-12-24T15:30:00Z"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "1735054200000000000:(0,1)"
+                },
+                "item_id": {
+                    "type": "integer",
+                    "example": 42
+                },
+                "item_name": {
+                    "type": "string",
+                    "example": "Шуруповерт аккумуляторный"
+                },
+                "item_sku": {
+                    "type": "string",
+                    "example": "SKU-0042"
+                },
+                "lot_id": {
+                    "type": "integer",
+                    "example": 7
+                },
+                "lot_name": {
+                    "type": "string",
+                    "example": "LOT-2026-001"
+                },
+                "quantity": {
+                    "type": "integer",
+                    "example": -5
+                },
+                "row_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "serial_id": {
+                    "type": "integer",
+                    "example": 15
+                },
+                "serial_name": {
+                    "type": "string",
+                    "example": "SN-000015"
+                },
+                "user_id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "user_name": {
+                    "type": "string",
+                    "example": "Иван Петров"
+                },
+                "warehouse_id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "warehouse_name": {
+                    "type": "string",
+                    "example": "Основной склад"
+                },
+                "zone_id": {
+                    "type": "integer",
+                    "example": 2
+                },
+                "zone_name": {
+                    "type": "string",
+                    "example": "Зона хранения"
+                }
+            }
+        },
         "dto.ItemDetailsResponse": {
             "type": "object",
             "properties": {
@@ -3006,8 +3801,20 @@ const docTemplate = `{
                 "container_name": {
                     "type": "string"
                 },
+                "lot_id": {
+                    "type": "integer"
+                },
+                "lot_name": {
+                    "type": "string"
+                },
                 "quantity": {
                     "type": "integer"
+                },
+                "serial_id": {
+                    "type": "integer"
+                },
+                "serial_name": {
+                    "type": "string"
                 },
                 "whs_id": {
                     "type": "integer"
@@ -3084,6 +3891,35 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.ListBalancesResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.BalanceItem"
+                    }
+                },
+                "next_cursor": {
+                    "type": "string",
+                    "example": "1:2:15:10:42:0:0"
+                }
+            }
+        },
+        "dto.ListHistoryResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.HistoryItem"
+                    }
+                },
+                "next_cursor": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.LocationDTO": {
             "type": "object",
             "properties": {
@@ -3091,6 +3927,12 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "container_id": {
+                    "type": "integer"
+                },
+                "lot_id": {
+                    "type": "integer"
+                },
+                "serial_id": {
                     "type": "integer"
                 },
                 "whs_id": {
@@ -3101,6 +3943,39 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.LoginRequest": {
+            "type": "object",
+            "properties": {
+                "login": {
+                    "description": "Логин",
+                    "type": "string",
+                    "example": "picker_04"
+                },
+                "password": {
+                    "description": "Пароль",
+                    "type": "string",
+                    "example": "secret123"
+                }
+            }
+        },
+        "dto.LoginResponse": {
+            "type": "object",
+            "properties": {
+                "token": {
+                    "description": "Токен",
+                    "type": "string",
+                    "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                },
+                "user": {
+                    "description": "Данные пользователя",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.LoginUserDTO"
+                        }
+                    ]
+                }
+            }
+        },
         "dto.LoginUserDTO": {
             "type": "object",
             "properties": {
@@ -3108,6 +3983,10 @@ const docTemplate = `{
                     "description": "ID пользователя",
                     "type": "integer",
                     "example": 4
+                },
+                "must_change_password": {
+                    "description": "Рекомендуется сменить пароль",
+                    "type": "boolean"
                 },
                 "name": {
                     "description": "Имя пользователя",
@@ -3152,6 +4031,66 @@ const docTemplate = `{
                 },
                 "next_cursor": {
                     "type": "string"
+                }
+            }
+        },
+        "dto.MePrinter": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "is_online": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Zebra ZD421"
+                },
+                "type": {
+                    "description": "thermal | document",
+                    "type": "string",
+                    "example": "thermal"
+                }
+            }
+        },
+        "dto.MeResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "description": "ID пользователя",
+                    "type": "integer"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "login": {
+                    "description": "Логин",
+                    "type": "string"
+                },
+                "must_change_password": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "description": "Имя пользователя",
+                    "type": "string"
+                },
+                "printers": {
+                    "description": "Доступные принтеры",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.MePrinter"
+                    }
+                },
+                "settings": {
+                    "description": "Настройки пользователя",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.UserSettings"
+                        }
+                    ]
                 }
             }
         },
@@ -3248,6 +4187,51 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.PrintJobItem": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string",
+                    "example": "2026-12-24T15:30:00Z"
+                },
+                "created_by": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "created_by_name": {
+                    "type": "string",
+                    "example": "Администратор"
+                },
+                "error_text": {
+                    "type": "string",
+                    "example": "Printer is offline"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 42
+                },
+                "print_type": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "printer_id": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "printer_name": {
+                    "type": "string",
+                    "example": "Zebra ZD421"
+                },
+                "printer_type": {
+                    "type": "string",
+                    "example": "thermal"
+                },
+                "status": {
+                    "type": "integer",
+                    "example": 0
+                }
+            }
+        },
         "dto.PrintTaskType": {
             "type": "integer",
             "enum": [
@@ -3268,6 +4252,10 @@ const docTemplate = `{
             "properties": {
                 "printer_name": {
                     "description": "Название принтера",
+                    "type": "string"
+                },
+                "type": {
+                    "description": "Тип принтера: thermal | document",
                     "type": "string"
                 }
             }
@@ -3448,6 +4436,12 @@ const docTemplate = `{
                 "item_id": {
                     "type": "integer"
                 },
+                "lot_id": {
+                    "type": "integer"
+                },
+                "lot_name": {
+                    "type": "string"
+                },
                 "manufacturer_name": {
                     "type": "string"
                 },
@@ -3456,6 +4450,12 @@ const docTemplate = `{
                 },
                 "quantity": {
                     "type": "integer"
+                },
+                "serial_id": {
+                    "type": "integer"
+                },
+                "serial_name": {
+                    "type": "string"
                 },
                 "sku": {
                     "type": "string"
@@ -3489,6 +4489,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "default_theme": {
+                    "type": "string"
+                },
+                "edition": {
                     "type": "string"
                 },
                 "instance_name": {
@@ -3537,6 +4540,23 @@ const docTemplate = `{
                 },
                 "to": {
                     "$ref": "#/definitions/dto.LocationDTO"
+                }
+            }
+        },
+        "dto.UpdateAgentRequest": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
                 }
             }
         },
@@ -3638,11 +4658,27 @@ const docTemplate = `{
                 "login": {
                     "type": "string"
                 },
+                "must_change_password": {
+                    "type": "boolean"
+                },
                 "name": {
                     "type": "string"
                 },
                 "password": {
                     "type": "string"
+                }
+            }
+        },
+        "dto.UpdateUserSettingsRequest": {
+            "type": "object",
+            "properties": {
+                "document_printer_id": {
+                    "description": "Обычный принтер (A4); null — значение по умолчанию",
+                    "type": "integer"
+                },
+                "thermal_printer_id": {
+                    "description": "Термопринтер (этикетки); null — значение по умолчанию",
+                    "type": "integer"
                 }
             }
         },
@@ -3666,8 +4702,26 @@ const docTemplate = `{
                 "login": {
                     "type": "string"
                 },
+                "must_change_password": {
+                    "type": "boolean"
+                },
                 "name": {
                     "type": "string"
+                }
+            }
+        },
+        "dto.UserSettings": {
+            "type": "object",
+            "properties": {
+                "document_printer_id": {
+                    "description": "Обычный принтер (A4)",
+                    "type": "integer",
+                    "example": 2
+                },
+                "thermal_printer_id": {
+                    "description": "Термопринтер (этикетки)",
+                    "type": "integer",
+                    "example": 1
                 }
             }
         },
@@ -3775,59 +4829,6 @@ const docTemplate = `{
             "properties": {
                 "error": {
                     "$ref": "#/definitions/errors.Response"
-                }
-            }
-        },
-        "github_com_mlplabs_lynway-wms_pkg_dto.LoginRequest": {
-            "type": "object",
-            "properties": {
-                "login": {
-                    "description": "Логин",
-                    "type": "string",
-                    "example": "picker_04"
-                },
-                "password": {
-                    "description": "Пароль",
-                    "type": "string",
-                    "example": "secret123"
-                }
-            }
-        },
-        "github_com_mlplabs_lynway-wms_pkg_dto.LoginResponse": {
-            "type": "object",
-            "properties": {
-                "token": {
-                    "description": "Токен",
-                    "type": "string",
-                    "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                },
-                "user": {
-                    "description": "Данные пользователя",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/dto.LoginUserDTO"
-                        }
-                    ]
-                }
-            }
-        },
-        "github_com_mlplabs_lynway-wms_pkg_dto.MeResponse": {
-            "type": "object",
-            "properties": {
-                "id": {
-                    "description": "ID пользователя",
-                    "type": "integer"
-                },
-                "is_active": {
-                    "type": "boolean"
-                },
-                "login": {
-                    "description": "Логин",
-                    "type": "string"
-                },
-                "name": {
-                    "description": "Имя пользователя",
-                    "type": "string"
                 }
             }
         },

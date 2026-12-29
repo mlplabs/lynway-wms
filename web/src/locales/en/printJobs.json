@@ -1,0 +1,25 @@
+{
+  "printJobs": {
+    "title": "Print Queue",
+    "colId": "ID",
+    "colPrinter": "Printer",
+    "colPrinterType": "Printer type",
+    "colStatus": "Status",
+    "detailsTitle": "Print job",
+    "fieldId": "ID",
+    "fieldPrinter": "Printer",
+    "fieldPrinterType": "Printer type",
+    "fieldStatus": "Status",
+    "fieldCreatedBy": "Created by",
+    "fieldCreatedAt": "Created at",
+    "fieldErrorText": "Error text",
+    "typeDocument": "Document printer (A4)",
+    "typeThermal": "Thermal printer (labels)",
+    "statusPending": "Pending",
+    "statusProcessing": "Processing",
+    "statusSuccess": "Completed",
+    "statusError": "Failed",
+    "system": "System",
+    "close": "Close"
+  }
+}

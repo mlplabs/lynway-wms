@@ -102,7 +102,9 @@ type ItemStockLocation struct {
 	ContainerID   *int
 	ContainerName *string
 	LotID         *int
+	LotName       *string
 	SerialID      *int
+	SerialName    *string
 	Quantity      int
 }
 

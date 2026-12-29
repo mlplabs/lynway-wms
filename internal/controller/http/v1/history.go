@@ -11,7 +11,7 @@ import (
 // @Summary журнал движений (проводки регистра storage)
 // @Description Возвращает записи регистра движений storage «как есть» с поддержкой отборов по ячейке, товару, контейнеру, зоне, исполнителю и row_id (связь со строкой документа).
 // @Router /api/v1/history [get]
-// @Param q query string false "Поиск по товару, SKU, ячейке, таре или row_id"
+// @Param q query string false "Поиск по товару, SKU, ячейке, таре, партии, серии или row_id"
 // @Param direction query string false "Направление движения: in (приход, > 0) или out (расход, < 0)"
 // @Param row_id query string false "Точный фильтр по UUID операции / строки документа"
 // @Param warehouse_id query int false "Фильтр по ID склада"

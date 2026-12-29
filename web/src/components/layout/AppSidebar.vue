@@ -55,6 +55,7 @@ import {
   GridOutline,
   PrintOutline,
   PeopleOutline,
+  HardwareChipOutline,
   BookmarkOutline,
   CloseOutline,
   EllipsisHorizontal
@@ -69,7 +70,7 @@ const { t } = useI18n()
 
 const collapsed = ref(false)
 const expandedGroups = ref({})
-const GROUP_LIMIT = 2
+const GROUP_LIMIT = 3
 
 const icon = (c) => () => h(NIcon, null, { default: () => h(c) })
 
@@ -124,14 +125,17 @@ const rawGroups = computed(() => {
       key: 'g-setup',
       label: t.value.nav.groupSetup,
       items: [
-        { label: t.value.nav.topology, key: '/topology', icon: icon(GridOutline) },
-        { label: t.value.nav.printJobs, key: '/print-jobs', icon: icon(PrintOutline) }
+        { label: t.value.nav.topology, key: '/topology', icon: icon(GridOutline) }
       ]
     },
     {
       key: 'g-admin',
       label: t.value.nav.groupAdmin,
-      items: [{ label: t.value.nav.users, key: '/users', icon: icon(PeopleOutline) }]
+      items: [
+        { label: t.value.nav.users, key: '/users', icon: icon(PeopleOutline) },
+        { label: t.value.nav.agents, key: '/agents', icon: icon(HardwareChipOutline) },
+        { label: t.value.nav.printJobs, key: '/print-jobs', icon: icon(PrintOutline) }
+      ]
     }
   ]
 })

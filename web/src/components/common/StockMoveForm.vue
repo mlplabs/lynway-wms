@@ -245,7 +245,13 @@ const submitMove = async () => {
       whs_id: props.target.from.whs_id,
       zone_id: form.value.zone_id,
       ...(form.value.cell_id ? { cell_id: form.value.cell_id } : {}),
-      ...(form.value.container_id ? { container_id: form.value.container_id } : {})
+      ...(form.value.container_id ? { container_id: form.value.container_id } : {}),
+      ...(props.target.entityType === 'item' && props.target.from.lot_id != null
+          ? { lot_id: props.target.from.lot_id }
+          : {}),
+      ...(props.target.entityType === 'item' && props.target.from.serial_id != null
+          ? { serial_id: props.target.from.serial_id }
+          : {})
     }
 
     if (props.target.entityType === 'item') {

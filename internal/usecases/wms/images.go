@@ -54,12 +54,18 @@ func (s *Service) UploadItemImage(ctx context.Context, itemID int, r io.Reader) 
 	}, nil
 }
 
-func (s *Service) GetItemImageFile(ctx context.Context, itemID, imageID int) (fullPath string, mimeType string, err error) {
+func (s *Service) GetItemImageFile(ctx context.Context, itemID, imageID int) (rc io.ReadCloser, mimeType string, size int64, err error) {
 	img, err := s.whs.GetItemImage(ctx, itemID, imageID)
 	if err != nil {
-		return "", "", err
+		return nil, "", 0, err
 	}
-	return s.images.FullPath(img.FilePath), img.MimeType, nil
+
+	rc, size, err = s.images.Open(ctx, img.FilePath)
+	if err != nil {
+		return nil, "", 0, err
+	}
+
+	return rc, img.MimeType, size, nil
 }
 
 func (s *Service) DeleteItemImage(ctx context.Context, itemID, imageID int) error {

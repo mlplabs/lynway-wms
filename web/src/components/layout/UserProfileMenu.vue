@@ -1,5 +1,5 @@
 <template>
-  <n-popover trigger="click" placement="bottom-end" :show-arrow="false" style="width: 300px; padding: 14px">
+  <n-popover v-model:show="showPopover" trigger="click" placement="bottom-end" :show-arrow="false" style="width: 300px; padding: 14px">
     <template #trigger>
       <div class="chip-btn" style="background: transparent; border-color: transparent; padding: 4px">
         <div class="user-avatar mono">{{ initials }}</div>
@@ -25,8 +25,9 @@
             :value="store.workstation.thermalPrinterId"
             :options="options('thermal')"
             :placeholder="t.workstation.notSelected"
+            :disabled="saving"
             clearable
-            @update:value="(v) => store.saveWorkstation(v, store.workstation.docPrinterId)"
+            @update:value="(v) => savePrinters(v, store.workstation.docPrinterId)"
         />
       </div>
 
@@ -39,8 +40,9 @@
             :value="store.workstation.docPrinterId"
             :options="options('document')"
             :placeholder="t.workstation.notSelected"
+            :disabled="saving"
             clearable
-            @update:value="(v) => store.saveWorkstation(store.workstation.thermalPrinterId, v)"
+            @update:value="(v) => savePrinters(store.workstation.thermalPrinterId, v)"
         />
       </div>
 
@@ -63,7 +65,11 @@
       </div>
 
 
-      <div v-if="store.systemInfo.auth_enabled" style="border-top: 1px solid var(--border-subtle); padding-top: 8px">
+      <div v-if="store.systemInfo.auth_enabled" style="border-top: 1px solid var(--border-subtle); padding-top: 8px; display: flex; flex-direction: column; gap: 4px">
+        <n-button quaternary size="small" block style="justify-content: flex-start" @click="openChangePassword">
+          <template #icon><n-icon><KeyOutline /></n-icon></template>
+          {{ t.auth.changePassword }}
+        </n-button>
         <n-button quaternary size="small" block style="justify-content: flex-start" @click="handleLogout">
           <template #icon><n-icon><LogOutOutline /></n-icon></template>
           {{ t.profile.logout }}
@@ -74,16 +80,19 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { NPopover, NSelect, NButton, NIcon, NQrCode } from 'naive-ui'
-import { ChevronDownOutline, LogOutOutline } from '@vicons/ionicons5'
+import { NPopover, NSelect, NButton, NIcon, NQrCode, useMessage } from 'naive-ui'
+import { ChevronDownOutline, LogOutOutline, KeyOutline } from '@vicons/ionicons5'
 import { useAppStore } from '@/stores/app'
 import { useI18n } from '@/composables/useI18n'
 
 const router = useRouter()
 const store = useAppStore()
+const message = useMessage()
 const { t } = useI18n()
+const showPopover = ref(false)
+const saving = ref(false)
 
 const displayName = computed(() => store.user?.name || store.user?.login || 'Operator')
 
@@ -102,11 +111,27 @@ const initials = computed(() =>
 
 const options = (type) =>
     store.printers
-        .filter((p) => p.type === type)
+        .filter((p) => p.type === type || !p.type)
         .map((p) => ({
           label: `${p.name} (${p.is_online ? t.value.workstation.online : t.value.workstation.offline})`,
           value: p.id
         }))
+
+const savePrinters = async (thermalId, docId) => {
+  saving.value = true
+  try {
+    await store.saveWorkstation(thermalId, docId)
+  } catch (err) {
+    message.error(err.message || String(err))
+  } finally {
+    saving.value = false
+  }
+}
+
+const openChangePassword = () => {
+  showPopover.value = false
+  store.passwordPanelOpen = true
+}
 
 const handleLogout = () => {
   store.logout()

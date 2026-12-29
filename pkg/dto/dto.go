@@ -37,8 +37,8 @@ type GetPrintTaskResponse struct {
 	EntityId     int               `json:"entity_id"`      // ID данных
 	EntityTypeId EntityTypeId      `json:"entity_type_id"` // ID типа данных
 	Data         string            `json:"data"`           // RAW (base64) данные для печати
-	Labels       map[string]string `json:"labels"`		   // Типовые метки
-	ToFile       bool              `json:"to_file"` 	   // Печать в файл (в разработке)
+	Labels       map[string]string `json:"labels"`         // Типовые метки
+	ToFile       bool              `json:"to_file"`        // Печать в файл (в разработке)
 }
 
 // AgentInfoRequest информация об агенте
@@ -50,7 +50,8 @@ type AgentInfoRequest struct {
 
 // PrinterInfo информация о принтере
 type PrinterInfo struct {
-	PrinterName string `json:"printer_name"` // Название принтера
+	PrinterName string `json:"printer_name"`   // Название принтера
+	Type        string `json:"type,omitempty"` // Тип принтера: thermal | document
 }
 
 // UpdatePrintTaskStatusRequest - запрос на обновление задачи на печать

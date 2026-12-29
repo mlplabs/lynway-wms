@@ -15,7 +15,7 @@
           size="small"
           clearable
           style="width: 280px"
-          :placeholder="t.history?.searchPlaceholder || 'Товар, SKU, ячейка, тара или row_id...'"
+          :placeholder="t.history?.searchPlaceholder || 'Товар, SKU, ячейка, тара, партия, серия или row_id...'"
           @clear="filters.q = ''"
       />
       <!-- Задел под отборы: cell_id, item_id, container_id, direction ('in' | 'out'), row_id -->
@@ -130,6 +130,24 @@ const columns = computed(() => [
       }
       return h(NTag, { size: 'small', bordered: false, type: 'info' }, () => row.container_name)
     }
+  },
+  {
+    title: t.value.history?.colLot || 'Партия',
+    key: 'lot_name',
+    width: 150,
+    ellipsis: { tooltip: true },
+    render: (row) => row.lot_name
+        ? h('span', { class: 'mono' }, row.lot_name)
+        : h('span', { style: 'color: var(--text-muted)' }, '—')
+  },
+  {
+    title: t.value.history?.colSerial || 'Серия',
+    key: 'serial_name',
+    width: 150,
+    ellipsis: { tooltip: true },
+    render: (row) => row.serial_name
+        ? h('span', { class: 'mono' }, row.serial_name)
+        : h('span', { style: 'color: var(--text-muted)' }, '—')
   },
   {
     title: t.value.history?.colQty || 'Движение',

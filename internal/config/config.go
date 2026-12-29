@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/caarlos0/env/v6"
-	"github.com/mlplabs/lynway-wms/internal/cellname"
+	"github.com/mlplabs/lynway-wms/internal/usecases/wms/cells"
 )
 
 const (
@@ -34,9 +34,10 @@ type (
 		PgDb    `envPrefix:"DB_"`
 		Auth    `envPrefix:"AUTH_"`
 		Storage struct {
-			Mode       string `env:"MODE" envDefault:"local"`
-			BaseDir    string `env:"BASE_DIR" envDefault:"./.data"`
-			ImagesPath string `env:"IMAGES_PATH" envDefault:"/images"`
+			Mode       string   `env:"MODE" envDefault:"local"`
+			BaseDir    string   `env:"BASE_DIR" envDefault:"./.data"`
+			ImagesPath string   `env:"IMAGES_PATH" envDefault:"/images"`
+			S3         S3Config `envPrefix:"S3_"`
 		} `envPrefix:"STORAGE_"`
 		Whs `envPrefix:"WHS_"`
 	}
@@ -44,7 +45,14 @@ type (
 		CellNameTemplate string `env:"CELL_NAME_TEMPLATE" envDefault:"{zone:02}-{section:1}-{passage:02}-{rack:03}-{floor:02}-{number:02}"`
 		MaxItemImages    int    `env:"MAX_ITEM_IMAGES" envDefault:"6"`
 	}
-
+	S3Config struct {
+		Endpoint        string `env:"ENDPOINT"`
+		Region          string `env:"REGION" envDefault:"us-east-1"`
+		Bucket          string `env:"BUCKET"`
+		AccessKeyID     string `env:"ACCESS_KEY_ID"`
+		SecretAccessKey string `env:"SECRET_ACCESS_KEY"`
+		UseSSL          bool   `env:"USE_SSL" envDefault:"true"`
+	}
 	HTTP struct {
 		Host string `env:"HOST" envDefault:"127.0.0.1"`
 		Port string `env:"PORT" envDefault:"8128"`
@@ -83,7 +91,7 @@ func NewConfig() (*Config, error) {
 		return nil, fmt.Errorf("unsupported auth mode %q (allowed: none, local, external)", cfg.Auth.Mode)
 	}
 
-	if err := cellname.Validate(cfg.CellNameTemplate); err != nil {
+	if err := cells.Validate(cfg.CellNameTemplate); err != nil {
 		return nil, fmt.Errorf("config error: WHS_CELL_NAME_TEMPLATE: %w", err)
 	}
 
