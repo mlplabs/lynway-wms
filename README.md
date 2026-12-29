@@ -33,30 +33,42 @@ This repository contains the **Community Edition (CE)** — the open-source back
 
 ## Quick Start (Development)
 
-**Prerequisites:** Go 1.22+, Docker, Node.js 18+ (for building the embedded Web UI).
+**Prerequisites:** Go 1.25+, Docker and Docker Compose, Node.js 22+ (for building the Web UI locally).
 
-1. Clone the repository and start the database in Docker:
+### Everything in Docker
+
+Build the frontend and service and start the whole stack (database, migrations, application):
+
+```bash
+docker compose --profile ce up -d --build
+```
+
+*(If Docker requires root privileges, use `sudo docker compose --profile ce up -d --build`.)*
+
+On first startup the service creates tables and initial seed data automatically. Default administrator credentials: `admin` / `admin`.
+
+### Running Separately (for Development)
+
+1. Start the database and migrations in Docker:
    ```bash
    docker compose up -d
    ```
-   *(If Docker requires root privileges, use `sudo docker compose up -d`.)*
+   *(Without a profile, only the database and migrations are started.)*
 
 2. Create a `.env` file in the repository root:
    ```env
    DB_HOST=localhost
-   DB_PORT=5432
+   DB_PORT=5001
    DB_USERNAME=wms_user
    DB_PASSWORD=wms_pass
    DB_NAME=wms_db
    ```
 
-3. Build the Web UI and run the service (tables and initial seed data are created automatically on first startup):
+3. Build the Web UI and run the service:
    ```bash
    make run
    ```
    *(This automatically runs `npm ci && npm run build` for the frontend and starts the Go backend.)*
-
-   Default administrator credentials: `admin` / `admin`.
 
 **Endpoints after startup:**
 * **Web UI:** http://localhost:8128/
