@@ -3,6 +3,9 @@
     "searchPlaceholder": "Поиск по товару, ячейке, таре, партии, серии или штрихкоду...",
     "warehouse": "Склад",
     "renameWarehouse": "Переименовать склад",
-    "warehouseName": "Название склада"
+    "warehouseName": "Название склада",
+    "serverOnline": "Сервер доступен",
+    "serverOffline": "Сервер недоступен",
+    "serverChecking": "Проверка связи с сервером..."
   }
 }

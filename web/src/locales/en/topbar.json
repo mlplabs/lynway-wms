@@ -3,6 +3,9 @@
     "searchPlaceholder": "Search item, cell, container, lot, serial or barcode...",
     "warehouse": "Warehouse",
     "renameWarehouse": "Rename warehouse",
-    "warehouseName": "Warehouse name"
+    "warehouseName": "Warehouse name",
+    "serverOnline": "Server is available",
+    "serverOffline": "Server is unavailable",
+    "serverChecking": "Checking server connection..."
   }
 }

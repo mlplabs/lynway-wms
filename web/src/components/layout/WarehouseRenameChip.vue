@@ -2,7 +2,12 @@
   <n-popover v-model:show="open" trigger="click" placement="bottom-start" :show-arrow="false">
     <template #trigger>
       <div class="chip-btn" @click="draft = store.warehouse.name">
-        <span class="dot success"></span>
+        <n-tooltip trigger="hover">
+          <template #trigger>
+            <span class="dot" :class="serverDotClass" :aria-label="serverStatusText"></span>
+          </template>
+          {{ serverStatusText }}
+        </n-tooltip>
         <span class="desktop-only">{{ store.warehouse.name }}</span>
         <n-icon size="14" style="color: var(--text-muted)"><CreateOutline /></n-icon>
       </div>
@@ -16,8 +21,8 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { NPopover, NInput, NButton, NIcon } from 'naive-ui'
+import { ref, computed } from 'vue'
+import { NPopover, NInput, NButton, NIcon, NTooltip } from 'naive-ui'
 import { CreateOutline } from '@vicons/ionicons5'
 import { useAppStore } from '@/stores/app'
 import { useI18n } from '@/composables/useI18n'
@@ -26,6 +31,18 @@ const store = useAppStore()
 const { t } = useI18n()
 const open = ref(false)
 const draft = ref('')
+
+const serverDotClass = computed(() => {
+  if (store.serverOnline === true) return 'success'
+  if (store.serverOnline === false) return 'danger'
+  return 'neutral'
+})
+
+const serverStatusText = computed(() => {
+  if (store.serverOnline === true) return t.value.topbar.serverOnline
+  if (store.serverOnline === false) return t.value.topbar.serverOffline
+  return t.value.topbar.serverChecking
+})
 import { useMessage } from 'naive-ui'
 const message = useMessage()
 
