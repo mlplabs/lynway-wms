@@ -34,7 +34,7 @@ type (
 		PgDb    `envPrefix:"DB_"`
 		Auth    `envPrefix:"AUTH_"`
 		Storage struct {
-			Mode       string   `env:"MODE" envDefault:"local"`
+			Mode       string   `env:"MODE" envDefault:"local"` // local | s3
 			BaseDir    string   `env:"BASE_DIR" envDefault:"./.data"`
 			ImagesPath string   `env:"IMAGES_PATH" envDefault:"/images"`
 			S3         S3Config `envPrefix:"S3_"`

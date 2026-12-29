@@ -10,7 +10,7 @@ import (
 	"github.com/mlplabs/lynway-wms/internal/config"
 	"github.com/mlplabs/lynway-wms/internal/model"
 	"github.com/mlplabs/lynway-wms/internal/repository"
-	"github.com/mlplabs/lynway-wms/internal/storage/imagestore"
+	"github.com/mlplabs/lynway-wms/internal/usecases/imagestore"
 )
 
 type Service struct {
