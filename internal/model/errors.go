@@ -13,6 +13,7 @@ var (
 	ErrMaxItemImagesReached = errors.New("maximum number of images reached")
 	ErrItemImageNotFound    = errors.New("item image not found")
 	ErrInvalidImageType     = errors.New("unsupported image format (allowed: jpeg, png, webp)")
+	ErrImageTooLarge        = errors.New("image file too large")
 )
 
 // Массовая генерация ячеек

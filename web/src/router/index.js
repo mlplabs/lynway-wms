@@ -13,6 +13,7 @@ import HistoryView from "@/views/history/HistoryView.vue";
 import UsersView from "@/views/users/UsersView.vue";
 import AgentsView from "@/views/agents/AgentsView.vue";
 import PrintJobsView from "@/views/printJobs/PrintJobsView.vue";
+import PrintTemplatesView from "@/views/printTemplates/PrintTemplatesView.vue";
 import AdminDesktopView from "@/views/desktops/AdminDesktopView.vue";
 import HomeView from "@/views/HomeView.vue";
 import StorageDesktopView from "@/views/desktops/StorageDesktopView.vue";
@@ -39,6 +40,7 @@ const router = createRouter({
                 { path: 'topology', component: TopologyView },
                 { path: 'admin', component: AdminDesktopView },
                 { path: 'print-jobs', component: PrintJobsView },
+                { path: 'print-templates', component: PrintTemplatesView },
                 { path: 'users', component: UsersView },
                 { path: 'agents', component: AgentsView }
             ]

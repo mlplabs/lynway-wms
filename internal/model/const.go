@@ -1,5 +1,8 @@
 package model
 
+// Максимальный размер загружаемого изображения товара
+const MaxItemImageSize = 10 << 20 // 10 МБ
+
 const (
 	ActionFound   ResolveAction = "FOUND"
 	ActionUpdated ResolveAction = "UPDATED"

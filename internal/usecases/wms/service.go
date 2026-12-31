@@ -11,14 +11,16 @@ import (
 	"github.com/mlplabs/lynway-wms/internal/model"
 	"github.com/mlplabs/lynway-wms/internal/repository"
 	"github.com/mlplabs/lynway-wms/internal/usecases/imagestore"
+	"github.com/mlplabs/lynway-wms/internal/usecases/printcfg"
 )
 
 type Service struct {
-	cfg          *config.Config
-	print        PrintRepository
-	whs          repository.PgRepository
-	images       imagestore.Store
-	carryEnabled bool
+	cfg               *config.Config
+	print             PrintRepository
+	whs               repository.PgRepository
+	images            imagestore.Store
+	carryEnabled      bool
+	printSetupService *printcfg.Service
 }
 
 type ServiceOption func(service *Service)
@@ -26,6 +28,13 @@ type ServiceOption func(service *Service)
 func WithCarryEnabled(enabled bool) ServiceOption {
 	return func(s *Service) {
 		s.carryEnabled = enabled
+	}
+}
+
+// WithPrintSetupService подключает сервис настроек и подбора параметров печати.
+func WithPrintSetupService(printSetupService *printcfg.Service) ServiceOption {
+	return func(s *Service) {
+		s.printSetupService = printSetupService
 	}
 }
 

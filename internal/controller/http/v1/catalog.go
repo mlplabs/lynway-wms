@@ -14,8 +14,6 @@ import (
 	"github.com/mlplabs/lynway-wms/pkg/dto"
 )
 
-const maxUploadImageSize = 10 << 20 // 10 МБ
-
 // listItems
 // @Tags Catalog (Web)
 // @Summary список номенклатуры (бесконечный скролл)
@@ -440,8 +438,8 @@ func (h *ServiceHandler) uploadItemImage(w http.ResponseWriter, r *http.Request)
 		return nil, err
 	}
 
-	r.Body = http.MaxBytesReader(w, r.Body, maxUploadImageSize)
-	if err := r.ParseMultipartForm(maxUploadImageSize); err != nil {
+	r.Body = http.MaxBytesReader(w, r.Body, model.MaxItemImageSize)
+	if err := r.ParseMultipartForm(model.MaxItemImageSize); err != nil {
 		return nil, pkgErr.NewBadRequest(errors.New("file too large or invalid multipart form"))
 	}
 
@@ -454,7 +452,8 @@ func (h *ServiceHandler) uploadItemImage(w http.ResponseWriter, r *http.Request)
 	res, err := h.service.UploadItemImage(r.Context(), itemID, file)
 	if err != nil {
 		switch {
-		case errors.Is(err, model.ErrMaxItemImagesReached), errors.Is(err, model.ErrInvalidImageType):
+		case errors.Is(err, model.ErrMaxItemImagesReached), errors.Is(err, model.ErrInvalidImageType),
+			errors.Is(err, model.ErrImageTooLarge):
 			return nil, pkgErr.NewBadRequest(err)
 		default:
 			return nil, err

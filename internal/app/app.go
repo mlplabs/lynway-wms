@@ -18,8 +18,12 @@ import (
 	"github.com/mlplabs/lynway-wms/internal/repository"
 	"github.com/mlplabs/lynway-wms/internal/repository/bootstrap"
 	"github.com/mlplabs/lynway-wms/internal/repository/print"
+	printtemplaterepo "github.com/mlplabs/lynway-wms/internal/repository/printtemplate"
+	workconfigrepo "github.com/mlplabs/lynway-wms/internal/repository/workconfig"
 	"github.com/mlplabs/lynway-wms/internal/usecases/imagestore"
+	printtemplateuc "github.com/mlplabs/lynway-wms/internal/usecases/printtemplate"
 	"github.com/mlplabs/lynway-wms/internal/usecases/wms"
+	"github.com/mlplabs/lynway-wms/internal/usecases/workconfig"
 	"github.com/mlplabs/lynway-wms/internal/webui"
 )
 
@@ -76,12 +80,19 @@ func Run(cfg *config.Config) {
 		return
 	}
 
+	printRepo := print.NewPrintRepository(pgConnection)
+	workConfigService := workconfig.NewService(workconfigrepo.NewStore(pgConnection))
+	printTemplateService := printtemplateuc.NewService(printtemplaterepo.NewStore(pgConnection))
+	templateCatalog := printtemplateuc.NewCatalog(printTemplateService)
 	var opts []wms.ServiceOption
+	opts = append(opts, wms.WithPrintSetupService(
+		wms.NewPrintSetupService(workConfigService, templateCatalog, printRepo),
+	))
 
 	service := wms.NewService(
 		cfg,
 		repository.NewWhsRepository(pgConnection),
-		print.NewPrintRepository(pgConnection),
+		printRepo,
 		imageStore,
 		opts...,
 	)
@@ -89,7 +100,7 @@ func Run(cfg *config.Config) {
 	router := controller.NewRouter()
 	apiRouter := chi.NewRouter()
 
-	v1.NewServiceHandler(apiRouter, cfg, service, service)
+	v1.NewServiceHandler(apiRouter, cfg, service, service, printTemplateService)
 	registerEeRoutes(apiRouter, cfg, service)
 
 	router.Mount("/api", apiRouter)

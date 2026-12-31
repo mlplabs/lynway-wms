@@ -27,6 +27,14 @@ const (
 	defaultLimitSuggest = 10
 )
 
+// decodeJSONBody декодирует JSON-тело запроса и возвращает ошибку 400 при неверном формате.
+func decodeJSONBody(r *http.Request, dst any) error {
+	if err := json.NewDecoder(r.Body).Decode(dst); err != nil {
+		return pkgErr.NewBadRequest(fmt.Errorf("invalid request body: %w", err))
+	}
+	return nil
+}
+
 func getQueryParam(r *http.Request, required bool) (string, error) {
 	res := r.URL.Query().Get(dto.QueryParam)
 	if required && strings.TrimSpace(res) == "" {

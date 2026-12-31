@@ -81,10 +81,6 @@ type Printer struct {
 	Type    string // Тип принтера: thermal | document
 }
 
-type UserSettings struct {
-	ThermalPrinterID  *int
-	DocumentPrinterID *int
-}
 type CreateAgentInfoParams struct {
 	Token     string
 	Printers  []Printer

@@ -49,13 +49,18 @@ func NewS3Store(ctx context.Context, cfg config.S3Config) (*S3Store, error) {
 	}, nil
 }
 
-func (s *S3Store) SaveItemImage(ctx context.Context, itemID int, ext string, r io.Reader) (string, error) {
+func (s *S3Store) SaveItemImage(ctx context.Context, itemID int, ext string, r io.Reader, size int64) (string, error) {
+	if size < 0 {
+		return "", fmt.Errorf("invalid image size: %d", size)
+	}
+
 	fileName := uuid.NewString() + ext
 	// Используем path.Join, так как в S3 разделитель всегда прямой слэш '/'
 	relPath := path.Join(fmt.Sprintf("items/%d", itemID), fileName)
 
-	// Size = -1 заставляет minio-go использовать multipart upload для потоков неизвестного размера
-	_, err := s.client.PutObject(ctx, s.bucket, relPath, r, -1, minio.PutObjectOptions{
+	// Передаём точный размер: при size < 0 minio-go выделяет буфер под часть
+	// исходя из максимального размера объекта (~528 МиБ) и уходит в multipart.
+	_, err := s.client.PutObject(ctx, s.bucket, relPath, r, size, minio.PutObjectOptions{
 		ContentType: contentTypeByExt(ext),
 	})
 	if err != nil {
@@ -68,6 +73,9 @@ func (s *S3Store) SaveItemImage(ctx context.Context, itemID int, ext string, r i
 func (s *S3Store) Open(ctx context.Context, relPath string) (io.ReadCloser, int64, error) {
 	obj, err := s.client.GetObject(ctx, s.bucket, relPath, minio.GetObjectOptions{})
 	if err != nil {
+		if isS3NotFound(err) {
+			return nil, 0, fmt.Errorf("%w: %w", ErrNotFound, err)
+		}
 		return nil, 0, fmt.Errorf("get s3 object: %w", err)
 	}
 
@@ -75,6 +83,9 @@ func (s *S3Store) Open(ctx context.Context, relPath string) (io.ReadCloser, int6
 	info, err := obj.Stat()
 	if err != nil {
 		_ = obj.Close()
+		if isS3NotFound(err) {
+			return nil, 0, fmt.Errorf("%w: %w", ErrNotFound, err)
+		}
 		return nil, 0, fmt.Errorf("stat s3 object: %w", err)
 	}
 
@@ -82,15 +93,36 @@ func (s *S3Store) Open(ctx context.Context, relPath string) (io.ReadCloser, int6
 }
 
 func (s *S3Store) Delete(ctx context.Context, relPath string) error {
-	err := s.client.RemoveObject(ctx, s.bucket, relPath, minio.RemoveObjectOptions{})
-	if err != nil {
-		var errResp minio.ErrorResponse
-		if errors.As(err, &errResp) && errResp.StatusCode == http.StatusNotFound {
-			return nil
-		}
+	// S3 DeleteObject идемпотентен: для отсутствующего объекта возвращается 204,
+	// поэтому отдельная обработка 404 не требуется.
+	if err := s.client.RemoveObject(ctx, s.bucket, relPath, minio.RemoveObjectOptions{}); err != nil {
 		return fmt.Errorf("remove s3 object: %w", err)
 	}
 	return nil
+}
+
+func isS3NotFound(err error) bool {
+	var errResp minio.ErrorResponse
+	if errors.As(err, &errResp) && isS3NotFoundResponse(errResp) {
+		return true
+	}
+	var errRespPtr *minio.ErrorResponse
+	if errors.As(err, &errRespPtr) && errRespPtr != nil && isS3NotFoundResponse(*errRespPtr) {
+		return true
+	}
+	return false
+}
+
+func isS3NotFoundResponse(resp minio.ErrorResponse) bool {
+	if resp.StatusCode == http.StatusNotFound {
+		return true
+	}
+	switch resp.Code {
+	case "NoSuchKey", "NoSuchObject", "NotFound":
+		return true
+	default:
+		return false
+	}
 }
 
 func contentTypeByExt(ext string) string {

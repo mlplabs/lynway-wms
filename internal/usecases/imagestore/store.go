@@ -2,6 +2,7 @@ package imagestore
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"path/filepath"
@@ -14,8 +15,11 @@ const (
 	StorageModeS3    = "s3"
 )
 
+// ErrNotFound возвращается хранилищем, если объект изображения отсутствует.
+var ErrNotFound = errors.New("image object not found")
+
 type Store interface {
-	SaveItemImage(ctx context.Context, itemID int, ext string, r io.Reader) (relPath string, err error)
+	SaveItemImage(ctx context.Context, itemID int, ext string, r io.Reader, size int64) (relPath string, err error)
 	Open(ctx context.Context, relPath string) (rc io.ReadCloser, size int64, err error)
 	Delete(ctx context.Context, relPath string) error
 }
