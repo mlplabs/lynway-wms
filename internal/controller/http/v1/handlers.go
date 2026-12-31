@@ -6,6 +6,7 @@ import (
 	_ "github.com/mlplabs/lynway-wms/docs/swagger"
 	"github.com/mlplabs/lynway-wms/internal/config"
 	httpInternal "github.com/mlplabs/lynway-wms/internal/controller/http"
+	"github.com/mlplabs/lynway-wms/internal/usecases/printtemplate"
 	"github.com/mlplabs/lynway-wms/internal/usecases/wms"
 	"github.com/mlplabs/lynway-wms/internal/webui"
 	_ "github.com/mlplabs/lynway-wms/pkg/dto"
@@ -13,16 +14,19 @@ import (
 )
 
 type ServiceHandler struct {
-	service *wms.Service
+	service   *wms.Service
+	templates *printtemplate.Service
 }
 
 func NewServiceHandler(router *chi.Mux,
 	cfg *config.Config,
 	service *wms.Service,
 	tokenVerifier httpInternal.TokenVerifier,
+	templates *printtemplate.Service,
 ) {
 	h := &ServiceHandler{
-		service: service,
+		service:   service,
+		templates: templates,
 	}
 
 	wrap := wrapper.NewWrapper()
@@ -118,6 +122,14 @@ func NewServiceHandler(router *chi.Mux,
 			})
 			r.Route("/print-jobs", func(r chi.Router) {
 				r.Get("/", wrap.Data(h.listPrintJobs))
+			})
+			r.Route("/print-templates", func(r chi.Router) {
+				r.Get("/", wrap.Data(h.listPrintTemplates))
+				r.Post("/", wrap.Data(h.createPrintTemplate))
+				r.Post("/preview", wrap.Data(h.previewPrintTemplate))
+				r.Get("/{id}", wrap.Data(h.getPrintTemplate))
+				r.Patch("/{id}", wrap.Data(h.updatePrintTemplate))
+				r.Delete("/{id}", wrap.Empty(h.deletePrintTemplate))
 			})
 			r.Route("/storage", func(r chi.Router) {
 				r.Get("/search", wrap.Data(h.storageSearch))

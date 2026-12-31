@@ -199,6 +199,7 @@ func (s *Service) ResolveItem(ctx context.Context, in *model.ResolveItemRequest)
 
 	sku := normalizeNullStr(in.SKU)
 	barcode := normalizeNullStr(in.Barcode)
+	desc := normalizeNullStr(in.Description)
 
 	// 1. Если выбран базовый товар из списка
 	var orig *model.Item
@@ -210,17 +211,23 @@ func (s *Service) ResolveItem(ctx context.Context, in *model.ResolveItemRequest)
 		}
 
 		orig = loaded
+		descEnrich := orig.Description == nil && desc != nil
 
-		// 1a. Ключевые поля полностью совпадают -> FOUND
-		if isSameKeyFields(orig, name, in.ManufacturerID, sku, barcode) {
+		// 1a. Ключевые поля полностью совпадают и дозаполнять нечего -> FOUND
+		if isSameKeyFields(orig, name, in.ManufacturerID, sku, barcode) && !descEnrich {
 			return &model.ResolveItemResponse{Item: orig, Action: model.ActionFound}, nil
 		}
 
 		// 1b. Изменились только ранее пустые (NULL) поля -> дозаполняем базовый товар (UPDATED)
-		if canEnrichBaseItem(orig, name, in.ManufacturerID, sku, barcode) {
+		if canEnrichBaseItem(orig, name, in.ManufacturerID, sku, barcode, desc) {
 			finalTags := orig.Tags
 			if in.Tags != nil {
 				finalTags = mergeTags(nil, in.Tags)
+			}
+
+			finalDesc := orig.Description
+			if finalDesc == nil && desc != nil {
+				finalDesc = desc
 			}
 
 			finalAttrs, err := mergeAttributes(orig, in.Attributes)
@@ -234,6 +241,7 @@ func (s *Service) ResolveItem(ctx context.Context, in *model.ResolveItemRequest)
 				ManufacturerID: in.ManufacturerID,
 				SKU:            sku,
 				Barcode:        barcode,
+				Description:    finalDesc,
 				Tags:           finalTags,
 				Attributes:     finalAttrs,
 				UpdatedBy:      model.UserIdPtrFromContext(ctx),
@@ -276,6 +284,11 @@ func (s *Service) ResolveItem(ctx context.Context, in *model.ResolveItemRequest)
 		return nil, err
 	}
 
+	finalDesc := desc
+	if orig != nil && finalDesc == nil {
+		finalDesc = orig.Description
+	}
+
 	// 4. Создание нового или клонирование
 	var created *model.Item
 
@@ -286,7 +299,7 @@ func (s *Service) ResolveItem(ctx context.Context, in *model.ResolveItemRequest)
 			SKU:            sku,
 			Barcode:        barcode,
 			Tags:           finalTags,
-			Description:    in.Description,
+			Description:    finalDesc,
 			Attributes:     finalAttrs,
 			CreatedBy:      model.UserIdPtrFromContext(ctx),
 		})
@@ -441,8 +454,8 @@ func isSameKeyFields(orig *model.Item, name string, mfgID *int, sku, barcode *st
 }
 
 // canEnrichBaseItem проверяет, что name не изменилось, уже заполненные поля не перезаписаны,
-// а одно или несколько ранее пустых полей (manufacturer_id, sku, barcode) заполнены.
-func canEnrichBaseItem(orig *model.Item, name string, mfgID *int, sku, barcode *string) bool {
+// а одно или несколько ранее пустых полей (manufacturer_id, sku, barcode, description) заполнены.
+func canEnrichBaseItem(orig *model.Item, name string, mfgID *int, sku, barcode, desc *string) bool {
 	if !strings.EqualFold(strings.TrimSpace(orig.Name), name) {
 		return false
 	}
@@ -460,8 +473,9 @@ func canEnrichBaseItem(orig *model.Item, name string, mfgID *int, sku, barcode *
 	enrichedMfg := orig.ManufacturerID == nil && mfgID != nil
 	enrichedSKU := orig.SKU == nil && sku != nil
 	enrichedBarcode := orig.Barcode == nil && barcode != nil
+	enrichedDesc := orig.Description == nil && desc != nil
 
-	return enrichedMfg || enrichedSKU || enrichedBarcode
+	return enrichedMfg || enrichedSKU || enrichedBarcode || enrichedDesc
 }
 
 func mergeTags(orig *model.Item, incoming []string) []string {

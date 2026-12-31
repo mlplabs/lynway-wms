@@ -13,6 +13,10 @@
       "printJobs": {
         "title": "Print queue",
         "description": "Print jobs, their statuses, and error messages."
+      },
+      "printTemplates": {
+        "title": "Print templates",
+        "description": "Label and document layouts: JSON, validation, and preview."
       }
     }
   }

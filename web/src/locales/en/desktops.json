@@ -17,7 +17,7 @@
       },
       "admin": {
         "title": "Administration",
-        "description": "Users, agents, and print queue."
+        "description": "Users, agents, print templates, and print queue."
       }
     }
   },

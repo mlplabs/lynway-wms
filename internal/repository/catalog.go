@@ -403,7 +403,7 @@ func (r *pgRepository) ItemsSuggest(ctx context.Context, query string, limit int
 
 	if query == "" {
 		rows, err = r.conn.QueryContext(ctx, `
-			SELECT i.id, i.name, i.manufacturer_id, m.name, i.sku, i.barcode, i.tags, i.attributes, i.created_at, i.updated_at
+			SELECT i.id, i.name, i.manufacturer_id, m.name, i.sku, i.barcode, i.description, i.tags, i.attributes, i.created_at, i.updated_at
 			FROM public.items i
 			LEFT JOIN public.manufacturers m ON m.id = i.manufacturer_id
 			ORDER BY i.updated_at DESC LIMIT $1`, limit)

@@ -9,6 +9,7 @@ import errors from './errors.json'
 import users from './users.json'
 import agents from './agents.json'
 import printJobs from './printJobs.json'
+import printTemplates from './printTemplates.json'
 import adminDesktop from './adminDesktop.json'
 import desktop from './desktop.json'
 import desktops from './desktops.json'
@@ -25,6 +26,7 @@ export default {
     ...users,
     ...agents,
     ...printJobs,
+    ...printTemplates,
     ...adminDesktop,
     ...desktop,
     ...desktops

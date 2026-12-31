@@ -24,6 +24,6 @@ func (s *Service) ListCellsFiltered(ctx context.Context, f model.ListCellsFilter
 	if err != nil {
 		return nil, err
 	}
-	
+
 	return rows, nil
 }

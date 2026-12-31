@@ -54,6 +54,7 @@ import {
   BusinessOutline,
   GridOutline,
   PrintOutline,
+  DocumentTextOutline,
   PeopleOutline,
   HardwareChipOutline,
   BookmarkOutline,
@@ -161,6 +162,7 @@ const rawGroups = computed(() => {
       items: [
         { label: t.value.nav.users, key: '/users', icon: icon(PeopleOutline) },
         { label: t.value.nav.agents, key: '/agents', icon: icon(HardwareChipOutline) },
+        { label: t.value.nav.printTemplates, key: '/print-templates', icon: icon(DocumentTextOutline) },
         { label: t.value.nav.printJobs, key: '/print-jobs', icon: icon(PrintOutline) }
       ]
     }
