@@ -13,22 +13,36 @@ import (
 // Settings — часть workconfig.Service, необходимая сервису печати.
 type Settings interface {
 	Resolve(ctx context.Context, subject workconfig.Subject) (workconfig.Snapshot, error)
+	OwnValues(ctx context.Context, subject workconfig.Subject) (workconfig.Values, error)
 	SetDefault(ctx context.Context, userID int, patch workconfig.Patch) error
 	ResetDefault(ctx context.Context, userID int, keys ...workconfig.Key) error
-	SetHere(ctx context.Context, subject workconfig.Subject, patch workconfig.Patch) error
-	ResetHere(ctx context.Context, subject workconfig.Subject, keys ...workconfig.Key) error
+}
+
+// BaseSettings — часть workconfig.Common для чтения и изменения базового слоя.
+type BaseSettings interface {
+	GetBase(ctx context.Context) (workconfig.Values, error)
+	SetBase(ctx context.Context, patch workconfig.Patch) error
+	ResetBase(ctx context.Context, keys ...workconfig.Key) error
 }
 
 type Service struct {
 	settings  Settings
+	base      BaseSettings
 	templates TemplateCatalog
 	printers  PrinterCatalog
 }
 
-// NewService создаёт сервис печати поверх настроек, каталога шаблонов и каталога принтеров.
-func NewService(settings Settings, templates TemplateCatalog, printers PrinterCatalog) *Service {
+// NewService создаёт сервис печати поверх настроек базы и пользователей,
+// каталога шаблонов и каталога принтеров.
+func NewService(
+	settings Settings,
+	base BaseSettings,
+	templates TemplateCatalog,
+	printers PrinterCatalog,
+) *Service {
 	return &Service{
 		settings:  settings,
+		base:      base,
 		templates: templates,
 		printers:  printers,
 	}
@@ -161,8 +175,8 @@ func (p *Service) getTemplate(ctx context.Context, id int, printType PrintType) 
 	}
 	if template.PrintType != "" && template.PrintType != printType {
 		return nil, fmt.Errorf(
-			"template %d is for %s, not %s",
-			template.ID, template.PrintType, printType,
+			"%w: template %d is for %s, not %s",
+			ErrTemplateIncompatible, template.ID, template.PrintType, printType,
 		)
 	}
 	return template, nil

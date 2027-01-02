@@ -13,6 +13,7 @@ import printTemplates from './printTemplates.json'
 import adminDesktop from './adminDesktop.json'
 import desktop from './desktop.json'
 import desktops from './desktops.json'
+import settings from './settings.json'
 
 export default {
     ...common,
@@ -29,5 +30,6 @@ export default {
     ...printTemplates,
     ...adminDesktop,
     ...desktop,
-    ...desktops
+    ...desktops,
+    ...settings
 }

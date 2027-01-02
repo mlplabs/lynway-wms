@@ -135,12 +135,13 @@ type TemplateCatalog interface {
 type Status string
 
 const (
-	StatusReady              Status = "ready"
-	StatusNeedTemplate       Status = "need_template"
-	StatusNeedPrinter        Status = "need_printer"
-	StatusNeedMedia          Status = "need_media"
-	StatusMismatch           Status = "mismatch"
-	StatusPrinterUnavailable Status = "printer_unavailable"
+	StatusReady               Status = "ready"
+	StatusNeedTemplate        Status = "need_template"
+	StatusTemplateUnavailable Status = "template_unavailable"
+	StatusNeedPrinter         Status = "need_printer"
+	StatusNeedMedia           Status = "need_media"
+	StatusMismatch            Status = "mismatch"
+	StatusPrinterUnavailable  Status = "printer_unavailable"
 )
 
 type PrinterOption struct {
@@ -162,12 +163,20 @@ type PrintSetup struct {
 	Reason         string
 }
 
+// AllPrintTypes возвращает поддерживаемые типы печати в порядке отображения.
+func AllPrintTypes() []PrintType {
+	return []PrintType{TypeCellLabel, TypeItemLabel, TypeContainerLabel, TypeBadge, TypeDocument}
+}
+
 var (
-	ErrInvalidPrintType    = errors.New("invalid print type")
-	ErrInvalidPrinterKind  = errors.New("invalid printer kind")
-	ErrTemplateNotFound    = errors.New("template not found")
-	ErrPrinterNotFound     = errors.New("printer not found")
-	ErrPrinterIncompatible = errors.New("printer incompatible with print type")
+	ErrInvalidPrintType     = errors.New("invalid print type")
+	ErrInvalidPrinterKind   = errors.New("invalid printer kind")
+	ErrInvalidSetting       = errors.New("invalid print setting")
+	ErrUserScopeUnavailable = errors.New("user print settings are unavailable")
+	ErrTemplateNotFound     = errors.New("template not found")
+	ErrTemplateIncompatible = errors.New("template incompatible with print type")
+	ErrPrinterNotFound      = errors.New("printer not found")
+	ErrPrinterIncompatible  = errors.New("printer incompatible with print type")
 )
 
 // expectedMedia возвращает ожидаемый носитель шаблона, подставляя вид по типу печати при его отсутствии.

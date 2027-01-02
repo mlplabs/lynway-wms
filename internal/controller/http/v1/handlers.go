@@ -50,11 +50,16 @@ func NewServiceHandler(router *chi.Mux,
 
 		r.Group(func(r chi.Router) {
 			r.Use(httpInternal.Auth(cfg, tokenVerifier))
-			r.Get("/auth/me", wrap.Data(h.getMe)) // Информация пользователя по токену
 			r.Post("/auth/change-password", wrap.Empty(h.changePassword))
 			r.Get("/me", wrap.Data(h.getMe)) // Профиль и настройки текущего пользователя
 			r.Get("/me/settings", wrap.Data(h.getMySettings))
 			r.Patch("/me/settings", wrap.Data(h.updateMySettings))
+			r.Route("/settings", func(r chi.Router) {
+				r.Get("/base/print", wrap.Data(h.getBasePrintSettings))
+				r.Patch("/base/print", wrap.Data(h.updateBasePrintSettings))
+				r.Get("/users/{id}/print", wrap.Data(h.getUserPrintSettings))
+				r.Patch("/users/{id}/print", wrap.Data(h.updateUserPrintSettings))
+			})
 			r.Get("/scan", wrap.Data(h.scan))
 			r.Route("/warehouses", func(r chi.Router) {
 				r.Get("/", wrap.Data(h.listWarehouses))

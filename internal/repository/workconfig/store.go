@@ -7,16 +7,17 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/lib/pq"
 	ucworkconfig "github.com/mlplabs/lynway-wms/internal/usecases/workconfig"
 )
 
-const workplaceColumns = `id, user_id, zone_id, preset_id, values`
+const userSetColumns = `id, user_id, name, values`
 
 type pgStore struct {
 	conn *sql.DB
 }
 
-// NewStore создаёт PostgreSQL-хранилище настроек workconfig.
+// NewStore создаёт PostgreSQL-хранилище настроек ucworkconfig.
 func NewStore(conn *sql.DB) *pgStore {
 	return &pgStore{conn: conn}
 }
@@ -136,95 +137,118 @@ func (s *pgStore) DeletePreset(ctx context.Context, id int) error {
 	return nil
 }
 
-// GetWorkplace возвращает рабочее место по идентификатору или ErrNotFound.
-func (s *pgStore) GetWorkplace(ctx context.Context, id int) (*ucworkconfig.Workplace, error) {
-	row := s.conn.QueryRowContext(ctx, `SELECT `+workplaceColumns+` FROM workconfig_workplaces WHERE id = $1`, id)
-	wp, err := scanWorkplace(row)
+// GetUserSet возвращает пользовательский набор по идентификатору или ErrNotFound.
+func (s *pgStore) GetUserSet(ctx context.Context, id int) (*ucworkconfig.UserSet, error) {
+	row := s.conn.QueryRowContext(ctx, `SELECT `+userSetColumns+` FROM workconfig_user_sets WHERE id = $1`, id)
+	set, err := scanUserSet(row)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ucworkconfig.ErrNotFound
 		}
-		return nil, fmt.Errorf("get workconfig workplace %d: %w", id, err)
+		return nil, fmt.Errorf("get workconfig user set %d: %w", id, err)
 	}
-	return wp, nil
+	return set, nil
 }
 
-// FindUserDefaultWorkplace ищет неявное рабочее место пользователя; при отсутствии возвращает nil, nil.
-func (s *pgStore) FindUserDefaultWorkplace(ctx context.Context, userID int) (*ucworkconfig.Workplace, error) {
+// ListUserSets возвращает пользовательские наборы пользователя в порядке идентификаторов.
+func (s *pgStore) ListUserSets(ctx context.Context, userID int) ([]ucworkconfig.UserSet, error) {
+	rows, err := s.conn.QueryContext(ctx, `
+		SELECT `+userSetColumns+`
+		FROM workconfig_user_sets
+		WHERE user_id = $1
+		ORDER BY id`, userID)
+	if err != nil {
+		return nil, fmt.Errorf("list workconfig user sets %d: %w", userID, err)
+	}
+	defer rows.Close()
+
+	res := make([]ucworkconfig.UserSet, 0)
+	for rows.Next() {
+		set, err := scanUserSet(rows)
+		if err != nil {
+			return nil, fmt.Errorf("scan workconfig user set: %w", err)
+		}
+		res = append(res, *set)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate workconfig user sets: %w", err)
+	}
+	return res, nil
+}
+
+// FindUserDefaultSet ищет default-набор пользователя; при отсутствии возвращает nil, nil.
+func (s *pgStore) FindUserDefaultSet(ctx context.Context, userID int) (*ucworkconfig.UserSet, error) {
 	row := s.conn.QueryRowContext(ctx, `
-		SELECT `+workplaceColumns+`
-		FROM workconfig_workplaces
-		WHERE user_id = $1 AND zone_id IS NULL`, userID)
-	wp, err := scanWorkplace(row)
+		SELECT `+userSetColumns+`
+		FROM workconfig_user_sets
+		WHERE user_id = $1 AND name = $2`, userID, ucworkconfig.DefaultUserSetName)
+	set, err := scanUserSet(row)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, nil
 		}
-		return nil, fmt.Errorf("find user workconfig workplace %d: %w", userID, err)
+		return nil, fmt.Errorf("find default workconfig user set %d: %w", userID, err)
 	}
-	return wp, nil
+	return set, nil
 }
 
-// FindZoneWorkplace ищет рабочее место зоны; при отсутствии возвращает nil, nil.
-func (s *pgStore) FindZoneWorkplace(ctx context.Context, zoneID int) (*ucworkconfig.Workplace, error) {
-	row := s.conn.QueryRowContext(ctx, `
-		SELECT `+workplaceColumns+`
-		FROM workconfig_workplaces
-		WHERE zone_id = $1`, zoneID)
-	wp, err := scanWorkplace(row)
+// CreateUserSet создаёт пользовательский набор и возвращает его с идентификатором.
+func (s *pgStore) CreateUserSet(
+	ctx context.Context,
+	userID int,
+	name string,
+	values ucworkconfig.Values,
+) (*ucworkconfig.UserSet, error) {
+	raw, err := encodeValues(values)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, nil
+		return nil, err
+	}
+	row := s.conn.QueryRowContext(ctx, `
+		INSERT INTO workconfig_user_sets (user_id, name, values)
+		VALUES ($1, $2, $3::jsonb)
+		RETURNING `+userSetColumns, userID, name, raw)
+	set, err := scanUserSet(row)
+	if err != nil {
+		if isUniqueViolation(err) {
+			return nil, ucworkconfig.ErrUserSetExists
 		}
-		return nil, fmt.Errorf("find zone workconfig workplace %d: %w", zoneID, err)
+		return nil, fmt.Errorf("create workconfig user set: %w", err)
 	}
-	return wp, nil
+	return set, nil
 }
 
-// EnsureUserDefaultWorkplace возвращает или создаёт неявное рабочее место пользователя атомарно.
-func (s *pgStore) EnsureUserDefaultWorkplace(ctx context.Context, userID int) (*ucworkconfig.Workplace, error) {
+// EnsureUserDefaultSet возвращает или создаёт default-набор пользователя атомарно.
+func (s *pgStore) EnsureUserDefaultSet(ctx context.Context, userID int) (*ucworkconfig.UserSet, error) {
 	row := s.conn.QueryRowContext(ctx, `
-		INSERT INTO workconfig_workplaces (user_id)
-		VALUES ($1)
-		ON CONFLICT (user_id) WHERE user_id IS NOT NULL
-		DO UPDATE SET updated_at = workconfig_workplaces.updated_at
-		RETURNING `+workplaceColumns, userID)
-	wp, err := scanWorkplace(row)
+		INSERT INTO workconfig_user_sets (user_id, name)
+		VALUES ($1, $2)
+		ON CONFLICT (user_id, name)
+		DO UPDATE SET updated_at = workconfig_user_sets.updated_at
+		RETURNING `+userSetColumns, userID, ucworkconfig.DefaultUserSetName)
+	set, err := scanUserSet(row)
 	if err != nil {
-		return nil, fmt.Errorf("ensure user workconfig workplace %d: %w", userID, err)
+		return nil, fmt.Errorf("ensure default workconfig user set %d: %w", userID, err)
 	}
-	return wp, nil
+	return set, nil
 }
 
-// EnsureZoneWorkplace возвращает или создаёт рабочее место зоны атомарно.
-func (s *pgStore) EnsureZoneWorkplace(ctx context.Context, zoneID int) (*ucworkconfig.Workplace, error) {
-	row := s.conn.QueryRowContext(ctx, `
-		INSERT INTO workconfig_workplaces (zone_id)
-		VALUES ($1)
-		ON CONFLICT (zone_id) WHERE zone_id IS NOT NULL
-		DO UPDATE SET updated_at = workconfig_workplaces.updated_at
-		RETURNING `+workplaceColumns, zoneID)
-	wp, err := scanWorkplace(row)
-	if err != nil {
-		return nil, fmt.Errorf("ensure zone workconfig workplace %d: %w", zoneID, err)
-	}
-	return wp, nil
-}
-
-// UpdateWorkplace обновляет привязку к пресету и значения рабочего места.
-func (s *pgStore) UpdateWorkplace(ctx context.Context, workplace ucworkconfig.Workplace) error {
-	raw, err := encodeValues(workplace.Values)
+// UpdateUserSet сохраняет имя и значения пользовательского набора.
+func (s *pgStore) UpdateUserSet(ctx context.Context, set ucworkconfig.UserSet) error {
+	raw, err := encodeValues(set.Values)
 	if err != nil {
 		return err
 	}
 	res, err := s.conn.ExecContext(ctx, `
-		UPDATE workconfig_workplaces
-		SET preset_id = $1,
+		UPDATE workconfig_user_sets
+		SET name = $1,
 		    values = $2::jsonb,
 		    updated_at = NOW()
-		WHERE id = $3`, workplace.PresetID, raw, workplace.ID)
+		WHERE id = $3 AND user_id = $4`, set.Name, raw, set.ID, set.UserID)
 	if err != nil {
-		return fmt.Errorf("update workconfig workplace %d: %w", workplace.ID, err)
+		if isUniqueViolation(err) {
+			return ucworkconfig.ErrUserSetExists
+		}
+		return fmt.Errorf("update workconfig user set %d: %w", set.ID, err)
 	}
 	if affected, err := res.RowsAffected(); err == nil && affected == 0 {
 		return ucworkconfig.ErrNotFound
@@ -232,11 +256,11 @@ func (s *pgStore) UpdateWorkplace(ctx context.Context, workplace ucworkconfig.Wo
 	return nil
 }
 
-// DeleteWorkplace удаляет рабочее место по идентификатору.
-func (s *pgStore) DeleteWorkplace(ctx context.Context, id int) error {
-	res, err := s.conn.ExecContext(ctx, `DELETE FROM workconfig_workplaces WHERE id = $1`, id)
+// DeleteUserSet удаляет пользовательский набор по идентификатору.
+func (s *pgStore) DeleteUserSet(ctx context.Context, id int) error {
+	res, err := s.conn.ExecContext(ctx, `DELETE FROM workconfig_user_sets WHERE id = $1`, id)
 	if err != nil {
-		return fmt.Errorf("delete workconfig workplace %d: %w", id, err)
+		return fmt.Errorf("delete workconfig user set %d: %w", id, err)
 	}
 	if affected, err := res.RowsAffected(); err == nil && affected == 0 {
 		return ucworkconfig.ErrNotFound
@@ -261,34 +285,27 @@ func scanPreset(scanner interface{ Scan(...any) error }) (*ucworkconfig.Preset, 
 	return &preset, nil
 }
 
-// scanWorkplace читает строку рабочего места с nullable-полями и декодирует значения.
-func scanWorkplace(scanner interface{ Scan(...any) error }) (*ucworkconfig.Workplace, error) {
+// scanUserSet читает строку пользовательского набора и декодирует значения.
+func scanUserSet(scanner interface{ Scan(...any) error }) (*ucworkconfig.UserSet, error) {
 	var (
-		wp                     ucworkconfig.Workplace
-		userID, zoneID, preset sql.NullInt64
-		raw                    []byte
+		set ucworkconfig.UserSet
+		raw []byte
 	)
-	if err := scanner.Scan(&wp.ID, &userID, &zoneID, &preset, &raw); err != nil {
+	if err := scanner.Scan(&set.ID, &set.UserID, &set.Name, &raw); err != nil {
 		return nil, err
-	}
-	if userID.Valid {
-		v := int(userID.Int64)
-		wp.UserID = &v
-	}
-	if zoneID.Valid {
-		v := int(zoneID.Int64)
-		wp.ZoneID = &v
-	}
-	if preset.Valid {
-		v := int(preset.Int64)
-		wp.PresetID = &v
 	}
 	values, err := decodeValues(raw)
 	if err != nil {
 		return nil, err
 	}
-	wp.Values = values
-	return &wp, nil
+	set.Values = values
+	return &set, nil
+}
+
+// isUniqueViolation сообщает, что ошибка PostgreSQL вызвана нарушением уникальности.
+func isUniqueViolation(err error) bool {
+	var pqErr *pq.Error
+	return errors.As(err, &pqErr) && pqErr.Code == "23505"
 }
 
 // encodeValues кодирует разреженный набор значений в JSON для записи в JSONB.

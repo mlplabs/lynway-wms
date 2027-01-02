@@ -81,12 +81,14 @@ func Run(cfg *config.Config) {
 	}
 
 	printRepo := print.NewPrintRepository(pgConnection)
-	workConfigService := workconfig.NewService(workconfigrepo.NewStore(pgConnection))
+	workConfigStore := workconfigrepo.NewStore(pgConnection)
+	workConfigService := workconfig.NewService(workConfigStore)
+	workConfigCommon := workconfig.NewCommon(workConfigStore)
 	printTemplateService := printtemplateuc.NewService(printtemplaterepo.NewStore(pgConnection))
 	templateCatalog := printtemplateuc.NewCatalog(printTemplateService)
 	var opts []wms.ServiceOption
 	opts = append(opts, wms.WithPrintSetupService(
-		wms.NewPrintSetupService(workConfigService, templateCatalog, printRepo),
+		wms.NewPrintSetupService(workConfigService, workConfigCommon, templateCatalog, printRepo),
 	))
 
 	service := wms.NewService(

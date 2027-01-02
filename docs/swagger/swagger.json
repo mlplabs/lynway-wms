@@ -296,34 +296,6 @@
                 }
             }
         },
-        "/api/v1/auth/me": {
-            "get": {
-                "tags": [
-                    "auth"
-                ],
-                "summary": "возвращает профиль текущего пользователя",
-                "responses": {
-                    "200": {
-                        "description": "профиль пользователя",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/wrapper.Data"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.MeResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    }
-                }
-            }
-        },
         "/api/v1/balances": {
             "get": {
                 "description": "Возвращает агрегированные положительные остатки по локациям, контейнерам и номенклатуре с курсорной пагинацией. Поддерживает 3 случая хранения: штучный товар, товар в таре и пустой контейнер.",
@@ -1880,6 +1852,214 @@
                 }
             }
         },
+        "/api/v1/print-templates": {
+            "get": {
+                "tags": [
+                    "Printing"
+                ],
+                "summary": "список шаблонов печати",
+                "responses": {
+                    "200": {
+                        "description": "каталог шаблонов",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.PrintTemplate"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Printing"
+                ],
+                "summary": "создание шаблона печати",
+                "parameters": [
+                    {
+                        "description": "данные шаблона",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreatePrintTemplateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "созданный шаблон",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PrintTemplate"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/print-templates/preview": {
+            "post": {
+                "tags": [
+                    "Printing"
+                ],
+                "summary": "проверка и SVG-предпросмотр JSON-шаблона",
+                "parameters": [
+                    {
+                        "description": "JSON-шаблон",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.PreviewPrintTemplateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "результат предпросмотра",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PrintTemplatePreviewResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/print-templates/{id}": {
+            "get": {
+                "tags": [
+                    "Printing"
+                ],
+                "summary": "шаблон печати по идентификатору",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "идентификатор шаблона",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "шаблон печати",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PrintTemplate"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Printing"
+                ],
+                "summary": "удаление шаблона печати",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "идентификатор шаблона",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "patch": {
+                "tags": [
+                    "Printing"
+                ],
+                "summary": "перезапись текущего шаблона печати",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "идентификатор шаблона",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "данные шаблона",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UpdatePrintTemplateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "обновлённый шаблон",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PrintTemplate"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/print/agents/sync": {
             "post": {
                 "description": "агент обновляет данные о себе на сервере и обновляет список принтеров",
@@ -1988,6 +2168,152 @@
                                     "properties": {
                                         "data": {
                                             "$ref": "#/definitions/dto.ScanResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/settings/base/print": {
+            "get": {
+                "tags": [
+                    "Printing"
+                ],
+                "summary": "общие настройки печати из базового слоя",
+                "responses": {
+                    "200": {
+                        "description": "настройки печати",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PrintSettings"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "tags": [
+                    "Printing"
+                ],
+                "summary": "точечное изменение общих настроек печати",
+                "parameters": [
+                    {
+                        "description": "изменения настроек печати",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.PrintSettingsPatch"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "обновлённые настройки печати",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PrintSettings"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/settings/users/{id}/print": {
+            "get": {
+                "tags": [
+                    "Printing"
+                ],
+                "summary": "настройки печати пользователя",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "идентификатор пользователя",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "настройки печати пользователя",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PrintSettings"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "tags": [
+                    "Printing"
+                ],
+                "summary": "точечное изменение настроек печати пользователя",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "идентификатор пользователя",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "изменения настроек печати",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.PrintSettingsPatch"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "обновлённые настройки печати пользователя",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/wrapper.Data"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PrintSettings"
                                         }
                                     }
                                 }
@@ -3387,6 +3713,20 @@
                 }
             }
         },
+        "dto.CreatePrintTemplateRequest": {
+            "type": "object",
+            "properties": {
+                "body": {
+                    "type": "object"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "print_type": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.CreateUserRequest": {
             "type": "object",
             "properties": {
@@ -4178,6 +4518,17 @@
                 }
             }
         },
+        "dto.PreviewPrintTemplateRequest": {
+            "type": "object",
+            "properties": {
+                "body": {
+                    "type": "object"
+                },
+                "print_type": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.PrintJobItem": {
             "type": "object",
             "properties": {
@@ -4223,6 +4574,127 @@
                 }
             }
         },
+        "dto.PrintKindSettings": {
+            "type": "object",
+            "properties": {
+                "document": {
+                    "$ref": "#/definitions/dto.PrintPrinterSetting"
+                },
+                "thermal": {
+                    "$ref": "#/definitions/dto.PrintPrinterSetting"
+                }
+            }
+        },
+        "dto.PrintKindSettingsPatch": {
+            "type": "object",
+            "properties": {
+                "document": {
+                    "$ref": "#/definitions/dto.PrintPrinterPatch"
+                },
+                "thermal": {
+                    "$ref": "#/definitions/dto.PrintPrinterPatch"
+                }
+            }
+        },
+        "dto.PrintPrinterEffective": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "printer_id": {
+                    "type": "integer"
+                },
+                "source": {
+                    "description": "base | user | auto | none",
+                    "type": "string"
+                },
+                "state": {
+                    "description": "set | auto | invalid",
+                    "type": "string"
+                }
+            }
+        },
+        "dto.PrintPrinterOwn": {
+            "type": "object",
+            "properties": {
+                "printer_id": {
+                    "type": "integer"
+                },
+                "state": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.PrintPrinterPatch": {
+            "type": "object",
+            "properties": {
+                "printer_id": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "state": {
+                    "description": "unset | auto | set",
+                    "type": "string",
+                    "example": "set"
+                }
+            }
+        },
+        "dto.PrintPrinterSetting": {
+            "type": "object",
+            "properties": {
+                "effective": {
+                    "$ref": "#/definitions/dto.PrintPrinterEffective"
+                },
+                "own": {
+                    "$ref": "#/definitions/dto.PrintPrinterOwn"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "status": {
+                    "description": "ok | need_printer | not_found | incompatible | unavailable | need_media | mismatch | invalid",
+                    "type": "string"
+                }
+            }
+        },
+        "dto.PrintSettings": {
+            "type": "object",
+            "properties": {
+                "print_types": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PrintTypeSettings"
+                    }
+                },
+                "printers": {
+                    "$ref": "#/definitions/dto.PrintKindSettings"
+                },
+                "scope": {
+                    "description": "base | user",
+                    "type": "string",
+                    "example": "base"
+                },
+                "user_id": {
+                    "type": "integer",
+                    "example": 1
+                }
+            }
+        },
+        "dto.PrintSettingsPatch": {
+            "type": "object",
+            "properties": {
+                "print_types": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/dto.PrintTypePatch"
+                    }
+                },
+                "printers": {
+                    "$ref": "#/definitions/dto.PrintKindSettingsPatch"
+                }
+            }
+        },
         "dto.PrintTaskType": {
             "type": "integer",
             "enum": [
@@ -4237,6 +4709,151 @@
             "x-enum-varnames": [
                 "PrintTaskTypeLabel"
             ]
+        },
+        "dto.PrintTemplate": {
+            "type": "object",
+            "properties": {
+                "body": {
+                    "type": "object"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "created_by": {
+                    "type": "integer"
+                },
+                "height_mm": {
+                    "type": "number"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "media_kind": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "print_type": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "updated_by": {
+                    "type": "integer"
+                },
+                "width_mm": {
+                    "type": "number"
+                }
+            }
+        },
+        "dto.PrintTemplateEffective": {
+            "type": "object",
+            "properties": {
+                "source": {
+                    "description": "base | user | none",
+                    "type": "string"
+                },
+                "state": {
+                    "description": "set | disabled | unset | invalid",
+                    "type": "string"
+                },
+                "template_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "dto.PrintTemplateOwn": {
+            "type": "object",
+            "properties": {
+                "state": {
+                    "type": "string"
+                },
+                "template_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "dto.PrintTemplatePatch": {
+            "type": "object",
+            "properties": {
+                "state": {
+                    "description": "unset | disabled | set",
+                    "type": "string",
+                    "example": "set"
+                },
+                "template_id": {
+                    "type": "integer",
+                    "example": 2
+                }
+            }
+        },
+        "dto.PrintTemplatePreviewResponse": {
+            "type": "object",
+            "properties": {
+                "height_mm": {
+                    "type": "number"
+                },
+                "media_kind": {
+                    "type": "string"
+                },
+                "svg": {
+                    "type": "string"
+                },
+                "width_mm": {
+                    "type": "number"
+                }
+            }
+        },
+        "dto.PrintTemplateSetting": {
+            "type": "object",
+            "properties": {
+                "effective": {
+                    "$ref": "#/definitions/dto.PrintTemplateEffective"
+                },
+                "own": {
+                    "$ref": "#/definitions/dto.PrintTemplateOwn"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "status": {
+                    "description": "ok | need_template | disabled | not_found | type_mismatch | invalid",
+                    "type": "string"
+                }
+            }
+        },
+        "dto.PrintTypePatch": {
+            "type": "object",
+            "properties": {
+                "printer": {
+                    "$ref": "#/definitions/dto.PrintPrinterPatch"
+                },
+                "template": {
+                    "$ref": "#/definitions/dto.PrintTemplatePatch"
+                }
+            }
+        },
+        "dto.PrintTypeSettings": {
+            "type": "object",
+            "properties": {
+                "print_type": {
+                    "type": "string"
+                },
+                "printer": {
+                    "$ref": "#/definitions/dto.PrintPrinterSetting"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "template": {
+                    "$ref": "#/definitions/dto.PrintTemplateSetting"
+                }
+            }
         },
         "dto.PrinterInfo": {
             "type": "object",
@@ -4294,6 +4911,9 @@
                 },
                 "base_id": {
                     "type": "integer"
+                },
+                "description": {
+                    "type": "string"
                 },
                 "manufacturer_id": {
                     "type": "integer"
@@ -4637,6 +5257,20 @@
                 },
                 "status": {
                     "$ref": "#/definitions/dto.TaskStatus"
+                }
+            }
+        },
+        "dto.UpdatePrintTemplateRequest": {
+            "type": "object",
+            "properties": {
+                "body": {
+                    "type": "object"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "print_type": {
+                    "type": "string"
                 }
             }
         },

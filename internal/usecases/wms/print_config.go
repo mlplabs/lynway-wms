@@ -31,11 +31,12 @@ func (c printPrinterCatalog) ListPrinters(ctx context.Context) ([]printcfg.Print
 }
 
 // NewPrintSetupService создаёт сервис настроек и подбора параметров печати поверх
-// workconfig и существующего репозитория принтеров.
+// workconfig (пользовательский слой и база) и существующего репозитория принтеров.
 func NewPrintSetupService(
 	settings printcfg.Settings,
+	base printcfg.BaseSettings,
 	templates printcfg.TemplateCatalog,
 	printRepo PrintRepository,
 ) *printcfg.Service {
-	return printcfg.NewService(settings, templates, printPrinterCatalog{repo: printRepo})
+	return printcfg.NewService(settings, base, templates, printPrinterCatalog{repo: printRepo})
 }

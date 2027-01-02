@@ -53,14 +53,13 @@ import {
   PricetagsOutline,
   BusinessOutline,
   GridOutline,
-  PrintOutline,
   DocumentTextOutline,
   PeopleOutline,
-  HardwareChipOutline,
   BookmarkOutline,
   CloseOutline,
   EllipsisHorizontal,
-  HomeOutline
+  HomeOutline,
+  SettingsOutline
 } from '@vicons/ionicons5'
 import { useI18n } from '@/composables/useI18n'
 import { useAppStore } from '@/stores/app'
@@ -161,9 +160,8 @@ const rawGroups = computed(() => {
       desktop: '/admin',
       items: [
         { label: t.value.nav.users, key: '/users', icon: icon(PeopleOutline) },
-        { label: t.value.nav.agents, key: '/agents', icon: icon(HardwareChipOutline) },
         { label: t.value.nav.printTemplates, key: '/print-templates', icon: icon(DocumentTextOutline) },
-        { label: t.value.nav.printJobs, key: '/print-jobs', icon: icon(PrintOutline) }
+        { label: t.value.nav.settings, key: '/settings', icon: icon(SettingsOutline) }
       ]
     }
   ]

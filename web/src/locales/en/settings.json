@@ -1,0 +1,77 @@
+{
+  "settings": {
+    "title": "Settings",
+    "subtitle": "General system parameters.",
+    "groups": {
+      "print": {
+        "title": "Printing",
+        "description": "Default printers, templates, and printers for print types."
+      }
+    },
+    "sections": {
+      "defaultPrinters": "Default printers",
+      "printTypes": "Print type settings"
+    },
+    "defaultPrinters": {
+      "thermal": {
+        "title": "Label printer",
+        "description": "Shared printer for cell labels, item labels, container labels, and badges."
+      },
+      "document": {
+        "title": "Document printer",
+        "description": "Shared printer for A4 documents."
+      }
+    },
+    "printType": {
+      "template": {
+        "title": "Template",
+        "description": "Layout used to print this type."
+      },
+      "printer": {
+        "title": "Printer",
+        "description": "If no dedicated printer is selected, the shared label or document printer is used."
+      }
+    },
+    "options": {
+      "autoPrinter": "Choose automatically",
+      "autoTypePrinter": "Select automatically",
+      "sameAsLabelPrinter": "Same as all labels",
+      "sameAsDocumentPrinter": "Same as A4 documents",
+      "noTemplate": "Do not use a template",
+      "invalid": "Invalid value",
+      "missingPrinter": "#{id} · unavailable",
+      "missingTemplate": "#{id} · unavailable",
+      "offlineSuffix": " (offline)"
+    },
+    "statuses": {
+      "printer": {
+        "not_found": "Printer not found",
+        "incompatible": "Printer does not support this print kind",
+        "unavailable": "Printer is offline",
+        "invalid": "Invalid setting value"
+      },
+      "template": {
+        "need_template": "No template selected",
+        "not_found": "Template not found",
+        "type_mismatch": "Template is for a different print type",
+        "invalid": "Invalid setting value"
+      }
+    },
+    "actions": {
+      "save": "Save",
+      "reset": "Reset",
+      "retry": "Retry",
+      "collapse": "Collapse",
+      "expand": "Expand"
+    },
+    "saved": "Print settings saved",
+    "loadError": "Failed to load print settings",
+    "saveError": "Failed to save print settings",
+    "confirm": {
+      "collapseTitle": "Save changes?",
+      "collapseText": "Changes in the Printing section will be saved before collapsing.",
+      "collapseStay": "Stay"
+    },
+    "settingsEntry": "Settings"
+  }
+}

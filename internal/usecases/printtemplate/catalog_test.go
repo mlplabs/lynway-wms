@@ -52,7 +52,7 @@ func TestCatalogAdapterAndResolvePrint(t *testing.T) {
 		Capabilities: printcfg.Capabilities{Kinds: []printcfg.PrinterKind{printcfg.Thermal}},
 		LoadedMedia:  &printcfg.Media{Kind: printcfg.MediaLabel, WidthMM: 58, HeightMM: 40},
 	}}}
-	pc := printcfg.NewService(settings, catalog, printers)
+	pc := printcfg.NewService(settings, common, catalog, printers)
 	subject := workconfig.Subject{UserID: 1}
 
 	// Без настройки print.template.<тип> печать требует выбрать шаблон.

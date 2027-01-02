@@ -17,6 +17,10 @@
       "printTemplates": {
         "title": "Print templates",
         "description": "Label and document layouts: JSON, validation, and preview."
+      },
+      "settings": {
+        "title": "Settings",
+        "description": "General print and workstation settings."
       }
     }
   }

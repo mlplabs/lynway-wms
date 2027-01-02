@@ -12,6 +12,9 @@ import (
 // мог держать свои константы рядом с ней.
 type Key string
 
+// DefaultUserSetName — имя пользовательского набора, используемого по умолчанию.
+const DefaultUserSetName = "default"
+
 // Patch содержит только изменяемые настройки.
 // Отсутствие ключа означает «оставить унаследованное / удалить переопределение».
 // Явный nil сохраняется как JSON null и означает «авто / нет».
@@ -22,29 +25,26 @@ type Patch map[Key]any
 // от отсутствующего ключа.
 type Values map[Key]json.RawMessage
 
-// Subject — всё, что известно вызывающему коду о текущем контексте.
-// Он намеренно не содержит идентификаторов пресетов и рабочих мест.
+// Subject — всё, что известно вызывающему коду о текущем пользователе.
+// Выбор конкретного набора из нескольких — задача внешнего механизма.
 type Subject struct {
 	UserID int
-	ZoneID *int
 }
 
 // Layer определяет, из какого слоя пришло эффективное значение.
 type Layer string
 
 const (
-	LayerBase      Layer = "base"
-	LayerPreset    Layer = "preset"
-	LayerWorkplace Layer = "workplace"
-	LayerUnknown   Layer = ""
+	LayerBase    Layer = "base"
+	LayerUser    Layer = "user"
+	LayerUnknown Layer = ""
 )
 
 // Source предназначен только для интерфейса управления общей конфигурацией.
 // Обычный код должен использовать эффективное значение, не интересуясь его источником.
 type Source struct {
-	Layer       Layer
-	PresetID    *int
-	WorkplaceID *int
+	Layer     Layer
+	UserSetID *int
 }
 
 // Snapshot — уже разрешённая цепочка наследования настроек.
@@ -126,29 +126,28 @@ func (s Snapshot) Values() Values {
 	return res
 }
 
-// Preset — переиспользуемый разреженный слой настроек. У пресетов нет родителя:
-// поддерживается только цепочка база -> пресет -> рабочее место.
+// Preset — именованный шаблон настроек для копирования в пользовательские наборы.
+// В разрешении настроек не участвует.
 type Preset struct {
 	ID     int
 	Name   string
 	Values Values
 }
 
-// Workplace — неявное рабочее место пользователя по умолчанию или явный контекст зоны.
-// Может быть задан только один из UserID и ZoneID.
-type Workplace struct {
-	ID       int
-	UserID   *int
-	ZoneID   *int
-	PresetID *int
-	Values   Values
+// UserSet — именованный набор настроек пользователя, наследующий базовые настройки.
+type UserSet struct {
+	ID     int
+	UserID int
+	Name   string
+	Values Values
 }
 
 var (
-	ErrNotFound         = errors.New("workconfig: not found")
-	ErrUserRequired     = errors.New("workconfig: user id is required")
-	ErrInvalidWorkplace = errors.New("workconfig: invalid workplace scope")
-	ErrInvalidPreset    = errors.New("workconfig: preset name is required")
+	ErrNotFound       = errors.New("workconfig: not found")
+	ErrUserRequired   = errors.New("workconfig: user id is required")
+	ErrInvalidPreset  = errors.New("workconfig: preset name is required")
+	ErrInvalidUserSet = errors.New("workconfig: user set name is required")
+	ErrUserSetExists  = errors.New("workconfig: user set already exists")
 )
 
 // cloneRaw создаёт независимую копию сырого JSON-значения.
@@ -186,13 +185,6 @@ func encodePatch(patch Patch) (Values, error) {
 	return res, nil
 }
 
-// mergeValues накладывает значения src на dst поверх существующих ключей.
-func mergeValues(dst, src Values) {
-	for key, raw := range src {
-		dst[key] = cloneRaw(raw)
-	}
-}
-
 // equalJSON сравнивает JSON-значения семантически, независимо от форматирования и типа чисел.
 func equalJSON(a, b json.RawMessage) bool {
 	va, errA := decodeJSONValue(a)
@@ -212,9 +204,4 @@ func decodeJSONValue(raw json.RawMessage) (any, error) {
 		return nil, err
 	}
 	return value, nil
-}
-
-// intPtr возвращает указатель на переданное целое число.
-func intPtr(v int) *int {
-	return &v
 }

@@ -392,6 +392,15 @@ definitions:
         example: 0
         type: integer
     type: object
+  dto.CreatePrintTemplateRequest:
+    properties:
+      body:
+        type: object
+      name:
+        type: string
+      print_type:
+        type: string
+    type: object
   dto.CreateUserRequest:
     properties:
       is_active:
@@ -924,6 +933,13 @@ definitions:
       to:
         $ref: '#/definitions/dto.LocationDTO'
     type: object
+  dto.PreviewPrintTemplateRequest:
+    properties:
+      body:
+        type: object
+      print_type:
+        type: string
+    type: object
   dto.PrintJobItem:
     properties:
       created_at:
@@ -957,6 +973,88 @@ definitions:
         example: 0
         type: integer
     type: object
+  dto.PrintKindSettings:
+    properties:
+      document:
+        $ref: '#/definitions/dto.PrintPrinterSetting'
+      thermal:
+        $ref: '#/definitions/dto.PrintPrinterSetting'
+    type: object
+  dto.PrintKindSettingsPatch:
+    properties:
+      document:
+        $ref: '#/definitions/dto.PrintPrinterPatch'
+      thermal:
+        $ref: '#/definitions/dto.PrintPrinterPatch'
+    type: object
+  dto.PrintPrinterEffective:
+    properties:
+      name:
+        type: string
+      printer_id:
+        type: integer
+      source:
+        description: base | user | auto | none
+        type: string
+      state:
+        description: set | auto | invalid
+        type: string
+    type: object
+  dto.PrintPrinterOwn:
+    properties:
+      printer_id:
+        type: integer
+      state:
+        type: string
+    type: object
+  dto.PrintPrinterPatch:
+    properties:
+      printer_id:
+        example: 3
+        type: integer
+      state:
+        description: unset | auto | set
+        example: set
+        type: string
+    type: object
+  dto.PrintPrinterSetting:
+    properties:
+      effective:
+        $ref: '#/definitions/dto.PrintPrinterEffective'
+      own:
+        $ref: '#/definitions/dto.PrintPrinterOwn'
+      reason:
+        type: string
+      status:
+        description: ok | need_printer | not_found | incompatible | unavailable |
+          need_media | mismatch | invalid
+        type: string
+    type: object
+  dto.PrintSettings:
+    properties:
+      print_types:
+        items:
+          $ref: '#/definitions/dto.PrintTypeSettings'
+        type: array
+      printers:
+        $ref: '#/definitions/dto.PrintKindSettings'
+      scope:
+        description: base | user
+        example: base
+        type: string
+      user_id:
+        example: 1
+        type: integer
+    type: object
+  dto.PrintSettingsPatch:
+    properties:
+      print_types:
+        additionalProperties:
+          $ref: '#/definitions/dto.PrintTypePatch'
+        type: object
+      printers:
+        $ref: '#/definitions/dto.PrintKindSettingsPatch'
+    type: object
   dto.PrintTaskType:
     enum:
     - 1
@@ -967,6 +1065,102 @@ definitions:
     - Стандартная этикетка
     x-enum-varnames:
     - PrintTaskTypeLabel
+  dto.PrintTemplate:
+    properties:
+      body:
+        type: object
+      created_at:
+        type: string
+      created_by:
+        type: integer
+      height_mm:
+        type: number
+      id:
+        type: integer
+      media_kind:
+        type: string
+      name:
+        type: string
+      print_type:
+        type: string
+      updated_at:
+        type: string
+      updated_by:
+        type: integer
+      width_mm:
+        type: number
+    type: object
+  dto.PrintTemplateEffective:
+    properties:
+      source:
+        description: base | user | none
+        type: string
+      state:
+        description: set | disabled | unset | invalid
+        type: string
+      template_id:
+        type: integer
+    type: object
+  dto.PrintTemplateOwn:
+    properties:
+      state:
+        type: string
+      template_id:
+        type: integer
+    type: object
+  dto.PrintTemplatePatch:
+    properties:
+      state:
+        description: unset | disabled | set
+        example: set
+        type: string
+      template_id:
+        example: 2
+        type: integer
+    type: object
+  dto.PrintTemplatePreviewResponse:
+    properties:
+      height_mm:
+        type: number
+      media_kind:
+        type: string
+      svg:
+        type: string
+      width_mm:
+        type: number
+    type: object
+  dto.PrintTemplateSetting:
+    properties:
+      effective:
+        $ref: '#/definitions/dto.PrintTemplateEffective'
+      own:
+        $ref: '#/definitions/dto.PrintTemplateOwn'
+      reason:
+        type: string
+      status:
+        description: ok | need_template | disabled | not_found | type_mismatch | invalid
+        type: string
+    type: object
+  dto.PrintTypePatch:
+    properties:
+      printer:
+        $ref: '#/definitions/dto.PrintPrinterPatch'
+      template:
+        $ref: '#/definitions/dto.PrintTemplatePatch'
+    type: object
+  dto.PrintTypeSettings:
+    properties:
+      print_type:
+        type: string
+      printer:
+        $ref: '#/definitions/dto.PrintPrinterSetting'
+      reason:
+        type: string
+      status:
+        type: string
+      template:
+        $ref: '#/definitions/dto.PrintTemplateSetting'
+    type: object
   dto.PrinterInfo:
     properties:
       printer_name:
@@ -1007,6 +1201,8 @@ definitions:
         type: string
       base_id:
         type: integer
+      description:
+        type: string
       manufacturer_id:
         type: integer
       name:
@@ -1236,6 +1432,15 @@ definitions:
         type: integer
       status:
         $ref: '#/definitions/dto.TaskStatus'
+    type: object
+  dto.UpdatePrintTemplateRequest:
+    properties:
+      body:
+        type: object
+      name:
+        type: string
+      print_type:
+        type: string
     type: object
   dto.UpdateUserRequest:
     properties:
@@ -1540,21 +1745,6 @@ paths:
                 type: object
             type: object
       summary: Авторизация пользователя
-      tags:
-      - auth
-  /api/v1/auth/me:
-    get:
-      responses:
-        "200":
-          description: профиль пользователя
-          schema:
-            allOf:
-            - $ref: '#/definitions/wrapper.Data'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.MeResponse'
-              type: object
-      summary: возвращает профиль текущего пользователя
       tags:
       - auth
   /api/v1/balances:
@@ -2495,6 +2685,126 @@ paths:
       summary: список заданий печати
       tags:
       - Printing
+  /api/v1/print-templates:
+    get:
+      responses:
+        "200":
+          description: каталог шаблонов
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.PrintTemplate'
+                  type: array
+              type: object
+      summary: список шаблонов печати
+      tags:
+      - Printing
+    post:
+      parameters:
+      - description: данные шаблона
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreatePrintTemplateRequest'
+      responses:
+        "200":
+          description: созданный шаблон
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PrintTemplate'
+              type: object
+      summary: создание шаблона печати
+      tags:
+      - Printing
+  /api/v1/print-templates/{id}:
+    delete:
+      parameters:
+      - description: идентификатор шаблона
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+      summary: удаление шаблона печати
+      tags:
+      - Printing
+    get:
+      parameters:
+      - description: идентификатор шаблона
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: шаблон печати
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PrintTemplate'
+              type: object
+      summary: шаблон печати по идентификатору
+      tags:
+      - Printing
+    patch:
+      parameters:
+      - description: идентификатор шаблона
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: данные шаблона
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdatePrintTemplateRequest'
+      responses:
+        "200":
+          description: обновлённый шаблон
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PrintTemplate'
+              type: object
+      summary: перезапись текущего шаблона печати
+      tags:
+      - Printing
+  /api/v1/print-templates/preview:
+    post:
+      parameters:
+      - description: JSON-шаблон
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.PreviewPrintTemplateRequest'
+      responses:
+        "200":
+          description: результат предпросмотра
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PrintTemplatePreviewResponse'
+              type: object
+      summary: проверка и SVG-предпросмотр JSON-шаблона
+      tags:
+      - Printing
   /api/v1/print/agents/sync:
     post:
       description: агент обновляет данные о себе на сервере и обновляет список принтеров
@@ -2566,6 +2876,89 @@ paths:
       summary: универсальный резолв скана (QR ячейки, QR контейнера, ШК/SKU товара)
       tags:
       - Scan
+  /api/v1/settings/base/print:
+    get:
+      responses:
+        "200":
+          description: настройки печати
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PrintSettings'
+              type: object
+      summary: общие настройки печати из базового слоя
+      tags:
+      - Printing
+    patch:
+      parameters:
+      - description: изменения настроек печати
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.PrintSettingsPatch'
+      responses:
+        "200":
+          description: обновлённые настройки печати
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PrintSettings'
+              type: object
+      summary: точечное изменение общих настроек печати
+      tags:
+      - Printing
+  /api/v1/settings/users/{id}/print:
+    get:
+      parameters:
+      - description: идентификатор пользователя
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: настройки печати пользователя
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PrintSettings'
+              type: object
+      summary: настройки печати пользователя
+      tags:
+      - Printing
+    patch:
+      parameters:
+      - description: идентификатор пользователя
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: изменения настроек печати
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.PrintSettingsPatch'
+      responses:
+        "200":
+          description: обновлённые настройки печати пользователя
+          schema:
+            allOf:
+            - $ref: '#/definitions/wrapper.Data'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PrintSettings'
+              type: object
+      summary: точечное изменение настроек печати пользователя
+      tags:
+      - Printing
   /api/v1/storage/containers/dispatch:
     post:
       parameters:

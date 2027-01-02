@@ -55,7 +55,6 @@ func (h *ServiceHandler) login(w http.ResponseWriter, r *http.Request) (any, err
 // getMe
 // @Tags auth
 // @Summary возвращает профиль текущего пользователя
-// @Router /api/v1/auth/me [get]
 // @Router /api/v1/me [get]
 // @Success 200 {object} wrapper.Data{data=dto.MeResponse} "профиль пользователя"
 func (h *ServiceHandler) getMe(w http.ResponseWriter, r *http.Request) (any, error) {

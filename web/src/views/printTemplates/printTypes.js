@@ -1,10 +1,15 @@
 export const PRINT_TYPES = [
-    { value: 'cell.label', labelKey: 'cellLabel' },
-    { value: 'item.label', labelKey: 'itemLabel' },
-    { value: 'container.label', labelKey: 'containerLabel' },
-    { value: 'employee.badge', labelKey: 'employeeBadge' },
-    { value: 'document.a4', labelKey: 'documentA4' }
+    { value: 'cell.label', labelKey: 'cellLabel', kind: 'thermal' },
+    { value: 'item.label', labelKey: 'itemLabel', kind: 'thermal' },
+    { value: 'container.label', labelKey: 'containerLabel', kind: 'thermal' },
+    { value: 'employee.badge', labelKey: 'employeeBadge', kind: 'thermal' },
+    { value: 'document.a4', labelKey: 'documentA4', kind: 'document' }
 ]
+
+export function printTypePrinterKind(value) {
+    const item = PRINT_TYPES.find((type) => type.value === value)
+    return item?.kind || (value === 'document.a4' ? 'document' : 'thermal')
+}
 
 export const PRINT_TYPE_LABEL_KEYS = Object.fromEntries(
     PRINT_TYPES.map((type) => [type.value, type.labelKey])

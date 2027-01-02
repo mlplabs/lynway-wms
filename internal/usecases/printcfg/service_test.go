@@ -79,7 +79,7 @@ func newTestService(printers ...Printer) (*Service, *workconfig.Service, *workco
 			4: {ID: 4, PrintType: TypeDocument, Media: Media{Kind: MediaDocument, WidthMM: 210, HeightMM: 297}},
 		},
 	}
-	svc := NewService(settings, templates, &fakePrinters{printers: printers})
+	svc := NewService(settings, common, templates, &fakePrinters{printers: printers})
 	return svc, settings, common, templates
 }
 
@@ -219,39 +219,6 @@ func TestResolvePrintTypePrinterOverridesKindPrinterAndExplicitAutoStopsFallback
 	}
 	if setup.Status != StatusReady || setup.PrinterID == nil || *setup.PrinterID != 1 {
 		t.Fatalf("reset setup = %+v", setup)
-	}
-}
-
-func TestRememberPrinterUsesZoneContext(t *testing.T) {
-	ctx := context.Background()
-	svc, _, _, _ := newTestService(
-		thermalPrinter(1, true, labelMedia(58, 40)),
-		thermalPrinter(2, true, labelMedia(58, 40)),
-	)
-	zoneID := 7
-	zoneSubject := workconfig.Subject{UserID: 1, ZoneID: &zoneID}
-
-	if err := svc.RememberPrinter(ctx, zoneSubject, TypeCellLabel, 2); err != nil {
-		t.Fatalf("remember printer in zone: %v", err)
-	}
-
-	zoneSetup, err := svc.ResolvePrint(ctx, Request{Subject: zoneSubject, Type: TypeCellLabel})
-	if err != nil {
-		t.Fatalf("zone setup: %v", err)
-	}
-	if zoneSetup.Status != StatusReady || zoneSetup.PrinterID == nil || *zoneSetup.PrinterID != 2 {
-		t.Fatalf("unexpected zone setup: %+v", zoneSetup)
-	}
-
-	userSetup, err := svc.ResolvePrint(ctx, Request{
-		Subject: workconfig.Subject{UserID: 1},
-		Type:    TypeCellLabel,
-	})
-	if err != nil {
-		t.Fatalf("user setup: %v", err)
-	}
-	if userSetup.Status != StatusNeedPrinter {
-		t.Fatalf("user context must stay ambiguous, got %+v", userSetup)
 	}
 }
 

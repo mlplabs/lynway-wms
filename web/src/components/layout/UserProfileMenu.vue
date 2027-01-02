@@ -46,6 +46,13 @@
         />
       </div>
 
+      <div style="border-top: 1px solid var(--border-subtle); padding-top: 8px">
+        <n-button quaternary size="small" block style="justify-content: flex-start" @click="openSettings">
+          <template #icon><n-icon><SettingsOutline /></n-icon></template>
+          {{ t.settings.settingsEntry }}
+        </n-button>
+      </div>
+
       <div
           v-if="connectUri"
           style="border-top: 1px solid var(--border-subtle); padding-top: 10px; display: flex; flex-direction: column; align-items: center; gap: 6px"
@@ -83,7 +90,7 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { NPopover, NSelect, NButton, NIcon, NQrCode, useMessage } from 'naive-ui'
-import { ChevronDownOutline, LogOutOutline, KeyOutline } from '@vicons/ionicons5'
+import { ChevronDownOutline, LogOutOutline, KeyOutline, SettingsOutline } from '@vicons/ionicons5'
 import { useAppStore } from '@/stores/app'
 import { useI18n } from '@/composables/useI18n'
 
@@ -126,6 +133,11 @@ const savePrinters = async (thermalId, docId) => {
   } finally {
     saving.value = false
   }
+}
+
+const openSettings = () => {
+  showPopover.value = false
+  router.push('/settings')
 }
 
 const openChangePassword = () => {

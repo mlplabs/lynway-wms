@@ -14,7 +14,7 @@ type UserSettings struct {
 	DocumentPrinterID *int
 }
 
-// SetUserPrinter сохраняет принтер для вида устройства в неявном рабочем месте пользователя; nil означает явный автоматический выбор.
+// SetUserPrinter сохраняет принтер для вида устройства в пользовательском наборе по умолчанию; nil означает явный автоматический выбор.
 func (p *Service) SetUserPrinter(
 	ctx context.Context,
 	userID int,
@@ -69,7 +69,7 @@ func (p *Service) ResetUserPrinter(ctx context.Context, userID int, kind Printer
 	return p.settings.ResetDefault(ctx, userID, KeyPrinterForKind(kind))
 }
 
-// SetPrintTypePrinter назначает принтер для типа печати в текущем контексте; nil означает явный автоматический выбор.
+// SetPrintTypePrinter назначает принтер для типа печати в пользовательском наборе; nil означает явный автоматический выбор.
 func (p *Service) SetPrintTypePrinter(
 	ctx context.Context,
 	subject workconfig.Subject,
@@ -102,12 +102,12 @@ func (p *Service) SetPrintTypePrinter(
 	if p.settings == nil {
 		return fmt.Errorf("printcfg: settings service is not configured")
 	}
-	return p.settings.SetHere(ctx, subject, workconfig.Patch{
+	return p.settings.SetDefault(ctx, subject.UserID, workconfig.Patch{
 		KeyPrinterForType(printType): nullablePatchValue(printerID),
 	})
 }
 
-// RememberPrinter запоминает выбранный пользователем принтер для типа печати в текущем контексте.
+// RememberPrinter запоминает выбранный пользователем принтер для типа печати в пользовательском наборе.
 func (p *Service) RememberPrinter(
 	ctx context.Context,
 	subject workconfig.Subject,
@@ -120,7 +120,7 @@ func (p *Service) RememberPrinter(
 	return p.SetPrintTypePrinter(ctx, subject, printType, &printerID)
 }
 
-// ResetPrintTypePrinter удаляет назначение принтера для типа печати в текущем контексте.
+// ResetPrintTypePrinter удаляет назначение принтера для типа печати в пользовательском наборе.
 func (p *Service) ResetPrintTypePrinter(
 	ctx context.Context,
 	subject workconfig.Subject,
@@ -132,10 +132,10 @@ func (p *Service) ResetPrintTypePrinter(
 	if p.settings == nil {
 		return fmt.Errorf("printcfg: settings service is not configured")
 	}
-	return p.settings.ResetHere(ctx, subject, KeyPrinterForType(printType))
+	return p.settings.ResetDefault(ctx, subject.UserID, KeyPrinterForType(printType))
 }
 
-// SetPrintTypeTemplate задаёт шаблон для типа печати в текущем контексте; nil означает явное отключение шаблона.
+// SetPrintTypeTemplate задаёт шаблон для типа печати в пользовательском наборе; nil означает явное отключение шаблона.
 func (p *Service) SetPrintTypeTemplate(
 	ctx context.Context,
 	subject workconfig.Subject,
@@ -159,12 +159,12 @@ func (p *Service) SetPrintTypeTemplate(
 	if p.settings == nil {
 		return fmt.Errorf("printcfg: settings service is not configured")
 	}
-	return p.settings.SetHere(ctx, subject, workconfig.Patch{
+	return p.settings.SetDefault(ctx, subject.UserID, workconfig.Patch{
 		KeyTemplateForType(printType): nullablePatchValue(templateID),
 	})
 }
 
-// ResetPrintTypeTemplate удаляет переопределение шаблона для типа печати в текущем контексте.
+// ResetPrintTypeTemplate удаляет переопределение шаблона для типа печати в пользовательском наборе.
 func (p *Service) ResetPrintTypeTemplate(
 	ctx context.Context,
 	subject workconfig.Subject,
@@ -176,7 +176,7 @@ func (p *Service) ResetPrintTypeTemplate(
 	if p.settings == nil {
 		return fmt.Errorf("printcfg: settings service is not configured")
 	}
-	return p.settings.ResetHere(ctx, subject, KeyTemplateForType(printType))
+	return p.settings.ResetDefault(ctx, subject.UserID, KeyTemplateForType(printType))
 }
 
 // GetUserSettings возвращает эффективные пользовательские настройки принтеров для обычного интерфейса.

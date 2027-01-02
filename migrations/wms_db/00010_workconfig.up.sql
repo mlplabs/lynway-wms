@@ -1,4 +1,4 @@
--- Настройки с наследованием: база -> пресет -> рабочее место.
+-- Настройки с наследованием: база -> пользовательский набор.
 -- Слои хранятся разреженно: ключи в JSONB-объекте являются маской
 -- переопределённых полей. Явный null отличается от отсутствующего ключа.
 CREATE TABLE public.workconfig_base (
@@ -20,40 +20,21 @@ CREATE TABLE public.workconfig_presets (
     CHECK (btrim(name) <> '')
 );
 
-CREATE TABLE public.workconfig_workplaces (
+CREATE TABLE public.workconfig_user_sets (
     id         serial      PRIMARY KEY,
-    user_id    integer     NULL REFERENCES public.users (id) ON DELETE CASCADE,
-    zone_id    integer     NULL REFERENCES public.zones (id) ON DELETE CASCADE,
-    preset_id  integer     NULL REFERENCES public.workconfig_presets (id) ON DELETE SET NULL,
+    user_id    integer     NOT NULL REFERENCES public.users (id) ON DELETE CASCADE,
+    name       text        NOT NULL DEFAULT 'default',
     values     jsonb       NOT NULL DEFAULT '{}'::jsonb,
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now(),
-    CHECK ((user_id IS NOT NULL) <> (zone_id IS NOT NULL))
+    CHECK (btrim(name) <> ''),
+    UNIQUE (user_id, name)
 );
 
-CREATE UNIQUE INDEX uq_workconfig_workplaces_user
-    ON public.workconfig_workplaces (user_id)
-    WHERE user_id IS NOT NULL;
-
-CREATE UNIQUE INDEX uq_workconfig_workplaces_zone
-    ON public.workconfig_workplaces (zone_id)
-    WHERE zone_id IS NOT NULL;
-
-COMMENT ON TABLE public.workconfig_presets IS 'Общие профили настроек (верхний слой после базовых настроек)';
-COMMENT ON TABLE public.workconfig_workplaces IS 'Явные переопределения неявного рабочего места пользователя или контекста зоны';
+COMMENT ON TABLE public.workconfig_presets IS 'Именованные шаблоны настроек для копирования в пользовательские наборы';
+COMMENT ON TABLE public.workconfig_user_sets IS 'Пользовательские наборы настроек, наследующие базовые';
 COMMENT ON COLUMN public.workconfig_base.values IS 'Разреженные значения: наличие ключа — маска переопределения';
 COMMENT ON COLUMN public.workconfig_presets.values IS 'Разреженные значения: наличие ключа — маска переопределения';
-COMMENT ON COLUMN public.workconfig_workplaces.values IS 'Разреженные значения: наличие ключа — маска переопределения';
+COMMENT ON COLUMN public.workconfig_user_sets.values IS 'Разреженные значения: наличие ключа — маска переопределения';
 
--- Переносим старые пользовательские настройки принтеров в единую модель.
-INSERT INTO public.workconfig_workplaces (user_id, values)
-SELECT us.user_id,
-       jsonb_strip_nulls(jsonb_build_object(
-           'print.printer.thermal', to_jsonb(us.thermal_printer_id),
-           'print.printer.document', to_jsonb(us.document_printer_id)
-       ))
-FROM public.user_settings us
-WHERE us.thermal_printer_id IS NOT NULL
-   OR us.document_printer_id IS NOT NULL;
-
-DROP TABLE public.user_settings;
+DROP TABLE IF EXISTS public.user_settings;

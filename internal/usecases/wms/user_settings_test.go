@@ -21,6 +21,7 @@ func (r settingsPrintRepo) ListPrinters(context.Context) ([]model.Printer, error
 func newSettingsTestService() *Service {
 	store := workconfig.NewMemoryStore()
 	settings := workconfig.NewService(store)
+	common := workconfig.NewCommon(store)
 	repo := settingsPrintRepo{
 		printers: []model.Printer{
 			{Id: 1, Type: model.PrinterTypeDocument, IsOnline: false},
@@ -29,7 +30,7 @@ func newSettingsTestService() *Service {
 			{Id: 4, Type: model.PrinterTypeThermal, IsOnline: true},
 		},
 	}
-	return &Service{printSetupService: NewPrintSetupService(settings, nil, repo)}
+	return &Service{printSetupService: NewPrintSetupService(settings, common, nil, repo)}
 }
 
 func TestUserSettingsDefaults(t *testing.T) {

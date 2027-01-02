@@ -3,6 +3,7 @@ package workconfig
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"testing"
 )
 
@@ -20,8 +21,8 @@ func TestResolveBaseWithoutCreatingRecords(t *testing.T) {
 	if err != nil {
 		t.Fatalf("resolve: %v", err)
 	}
-	if store.workplaceCount() != 0 {
-		t.Fatalf("resolve must not create workplaces, got %d", store.workplaceCount())
+	if store.userSetCount() != 0 {
+		t.Fatalf("resolve must not create user sets, got %d", store.userSetCount())
 	}
 
 	var theme string
@@ -38,7 +39,7 @@ func TestResolveBaseWithoutCreatingRecords(t *testing.T) {
 	}
 }
 
-func TestSetDefaultCreatesImplicitWorkplaceAndDropsRedundantOverride(t *testing.T) {
+func TestSetDefaultCreatesImplicitUserSetAndDropsRedundantOverride(t *testing.T) {
 	ctx := context.Background()
 	store := NewMemoryStore()
 	common := NewCommon(store)
@@ -51,8 +52,8 @@ func TestSetDefaultCreatesImplicitWorkplaceAndDropsRedundantOverride(t *testing.
 	if err := service.SetDefault(ctx, 7, Patch{"a": "user", "c": 42}); err != nil {
 		t.Fatalf("set default: %v", err)
 	}
-	if store.workplaceCount() != 1 {
-		t.Fatalf("expected one implicit workplace, got %d", store.workplaceCount())
+	if store.userSetCount() != 1 {
+		t.Fatalf("expected one implicit user set, got %d", store.userSetCount())
 	}
 
 	snapshot, err := service.Resolve(ctx, Subject{UserID: 7})
@@ -71,22 +72,22 @@ func TestSetDefaultCreatesImplicitWorkplaceAndDropsRedundantOverride(t *testing.
 	if source := snapshot.Source("b"); source.Layer != LayerBase {
 		t.Fatalf("b source = %+v, want base", source)
 	}
-	if source := snapshot.Source("a"); source.Layer != LayerWorkplace || source.WorkplaceID == nil {
-		t.Fatalf("a source = %+v, want workplace", source)
+	if source := snapshot.Source("a"); source.Layer != LayerUser || source.UserSetID == nil {
+		t.Fatalf("a source = %+v, want user", source)
 	}
 
 	// Setting the inherited value must remove the override from the mask.
 	if err := service.SetDefault(ctx, 7, Patch{"a": "base"}); err != nil {
 		t.Fatalf("set inherited value: %v", err)
 	}
-	wp, err := store.FindUserDefaultWorkplace(ctx, 7)
-	if err != nil || wp == nil {
-		t.Fatalf("find workplace: %v, %+v", err, wp)
+	set, err := store.FindUserDefaultSet(ctx, 7)
+	if err != nil || set == nil {
+		t.Fatalf("find user set: %v, %+v", err, set)
 	}
-	if _, exists := wp.Values["a"]; exists {
+	if _, exists := set.Values["a"]; exists {
 		t.Fatal("redundant override a must be removed")
 	}
-	if _, exists := wp.Values["c"]; !exists {
+	if _, exists := set.Values["c"]; !exists {
 		t.Fatal("unrelated override c must remain")
 	}
 
@@ -100,7 +101,7 @@ func TestSetDefaultCreatesImplicitWorkplaceAndDropsRedundantOverride(t *testing.
 	}
 }
 
-func TestResetRemovesWorkplaceWhenEmpty(t *testing.T) {
+func TestResetRemovesUserSetWhenEmpty(t *testing.T) {
 	ctx := context.Background()
 	store := NewMemoryStore()
 	service := NewService(store)
@@ -111,12 +112,12 @@ func TestResetRemovesWorkplaceWhenEmpty(t *testing.T) {
 	if err := service.ResetDefault(ctx, 1, "a"); err != nil {
 		t.Fatalf("reset: %v", err)
 	}
-	if store.workplaceCount() != 0 {
-		t.Fatalf("empty implicit workplace must be deleted, got %d", store.workplaceCount())
+	if store.userSetCount() != 0 {
+		t.Fatalf("empty implicit user set must be deleted, got %d", store.userSetCount())
 	}
 }
 
-func TestZoneWorkplacePrecedenceAndFallback(t *testing.T) {
+func TestResolveSetResolvesExplicitUserSet(t *testing.T) {
 	ctx := context.Background()
 	store := NewMemoryStore()
 	common := NewCommon(store)
@@ -125,92 +126,42 @@ func TestZoneWorkplacePrecedenceAndFallback(t *testing.T) {
 	if err := common.SetBase(ctx, Patch{"base": "yes"}); err != nil {
 		t.Fatalf("set base: %v", err)
 	}
-	if err := service.SetDefault(ctx, 5, Patch{"printer": "user", "userOnly": true}); err != nil {
+	if err := service.SetDefault(ctx, 5, Patch{"printer": "default"}); err != nil {
 		t.Fatalf("set default: %v", err)
 	}
-
-	zoneID := 11
-	zoneSubject := Subject{UserID: 5, ZoneID: &zoneID}
-
-	// A zone without its own workplace inherits the user's implicit workplace.
-	snapshot, err := service.Resolve(ctx, zoneSubject)
+	second, err := store.CreateUserSet(ctx, 5, "second", Values{"printer": json.RawMessage(`"second"`)})
 	if err != nil {
-		t.Fatalf("resolve zone fallback: %v", err)
-	}
-	var printer string
-	if ok, _ := snapshot.Get("printer", &printer); !ok || printer != "user" {
-		t.Fatalf("zone fallback printer = %q, ok=%v", printer, ok)
+		t.Fatalf("create second set: %v", err)
 	}
 
-	// Once the zone has a workplace, the chain is base -> preset -> zone.
-	if err := service.SetHere(ctx, zoneSubject, Patch{"printer": "zone", "extra": 1}); err != nil {
-		t.Fatalf("set here: %v", err)
-	}
-	snapshot, err = service.Resolve(ctx, zoneSubject)
-	if err != nil {
-		t.Fatalf("resolve zone: %v", err)
-	}
-	if ok, _ := snapshot.Get("printer", &printer); !ok || printer != "zone" {
-		t.Fatalf("zone printer = %q, ok=%v", printer, ok)
-	}
-	if snapshot.Has("userOnly") {
-		t.Fatal("zone workplace must not merge the user's personal workplace")
-	}
-
-	// The user's default context is unchanged.
 	personal, err := service.Resolve(ctx, Subject{UserID: 5})
 	if err != nil {
-		t.Fatalf("resolve personal: %v", err)
+		t.Fatalf("resolve default: %v", err)
 	}
-	if ok, _ := personal.Get("printer", &printer); !ok || printer != "user" {
-		t.Fatalf("personal printer = %q, ok=%v", printer, ok)
+	var printer string
+	if ok, _ := personal.Get("printer", &printer); !ok || printer != "default" {
+		t.Fatalf("default set printer = %q, ok=%v", printer, ok)
 	}
-
-	// Resetting the zone override falls back to the user's workplace again? No:
-	// the zone workplace still exists because "extra" remains, so printer is inherited
-	// from base (absent), not from the personal workplace.
-	if err := service.ResetHere(ctx, zoneSubject, "printer"); err != nil {
-		t.Fatalf("reset here: %v", err)
-	}
-	snapshot, err = service.Resolve(ctx, zoneSubject)
-	if err != nil {
-		t.Fatalf("resolve zone after reset: %v", err)
-	}
-	if snapshot.Has("printer") {
-		t.Fatal("printer must not leak from personal workplace into zone chain")
+	if source := personal.Source("printer"); source.Layer != LayerUser || source.UserSetID == nil {
+		t.Fatalf("default set source = %+v", source)
 	}
 
-	// Removing the last zone override deletes the workplace, and fallback returns.
-	if err := service.ResetHere(ctx, zoneSubject, "extra"); err != nil {
-		t.Fatalf("reset here last: %v", err)
-	}
-	snapshot, err = service.Resolve(ctx, zoneSubject)
+	explicit, err := service.ResolveSet(ctx, second.ID)
 	if err != nil {
-		t.Fatalf("resolve zone after delete: %v", err)
+		t.Fatalf("resolve second set: %v", err)
 	}
-	if ok, _ := snapshot.Get("printer", &printer); !ok || printer != "user" {
-		t.Fatalf("fallback printer = %q, ok=%v", printer, ok)
+	if ok, _ := explicit.Get("printer", &printer); !ok || printer != "second" {
+		t.Fatalf("second set printer = %q, ok=%v", printer, ok)
+	}
+	if source := explicit.Source("base"); source.Layer != LayerBase {
+		t.Fatalf("second set base source = %+v", source)
+	}
+	if source := explicit.Source("printer"); source.UserSetID == nil || *source.UserSetID != second.ID {
+		t.Fatalf("second set source = %+v", source)
 	}
 }
 
-func TestSetHereWithoutZoneWritesDefaultWorkplace(t *testing.T) {
-	ctx := context.Background()
-	store := NewMemoryStore()
-	service := NewService(store)
-
-	if err := service.SetHere(ctx, Subject{UserID: 3}, Patch{"x": "y"}); err != nil {
-		t.Fatalf("set here: %v", err)
-	}
-	wp, err := store.FindUserDefaultWorkplace(ctx, 3)
-	if err != nil || wp == nil {
-		t.Fatalf("expected user workplace, got %v, %+v", err, wp)
-	}
-	if _, ok := wp.Values["x"]; !ok {
-		t.Fatal("expected x override on user workplace")
-	}
-}
-
-func TestPresetInheritanceAndCopy(t *testing.T) {
+func TestPresetApplicationCopiesValuesIndependently(t *testing.T) {
 	ctx := context.Background()
 	store := NewMemoryStore()
 	common := NewCommon(store)
@@ -219,12 +170,15 @@ func TestPresetInheritanceAndCopy(t *testing.T) {
 	if err := common.SetBase(ctx, Patch{"a": "base", "b": "base"}); err != nil {
 		t.Fatalf("set base: %v", err)
 	}
-	preset, err := common.CreatePreset(ctx, "default", Patch{"a": "preset", "b": "preset", "p": 1})
+	if err := service.SetDefault(ctx, 10, Patch{"a": "old", "b": "old", "x": 1}); err != nil {
+		t.Fatalf("set default: %v", err)
+	}
+	preset, err := common.CreatePreset(ctx, "default", Patch{"a": "preset", "p": 1})
 	if err != nil {
 		t.Fatalf("create preset: %v", err)
 	}
-	if err := common.LinkPresetToDefault(ctx, 10, &preset.ID); err != nil {
-		t.Fatalf("link preset: %v", err)
+	if err := common.ApplyPresetToDefault(ctx, 10, preset.ID); err != nil {
+		t.Fatalf("apply preset to default: %v", err)
 	}
 
 	snapshot, err := service.Resolve(ctx, Subject{UserID: 10})
@@ -235,72 +189,102 @@ func TestPresetInheritanceAndCopy(t *testing.T) {
 	if ok, _ := snapshot.Get("a", &a); !ok || a != "preset" {
 		t.Fatalf("a = %q, ok=%v", a, ok)
 	}
-	if source := snapshot.Source("a"); source.Layer != LayerPreset || source.PresetID == nil || *source.PresetID != preset.ID {
-		t.Fatalf("a source = %+v", source)
+	if snapshot.Has("x") {
+		t.Fatal("preset must replace the whole set, not merge with old overrides")
+	}
+	if ok, _ := snapshot.Get("b", &a); !ok || a != "base" {
+		t.Fatalf("b = %q, ok=%v, want inherited base", a, ok)
+	}
+	if source := snapshot.Source("a"); source.Layer != LayerUser {
+		t.Fatalf("a source = %+v, want user", source)
 	}
 
-	// Workplace overrides only the selected key.
-	if err := service.SetDefault(ctx, 10, Patch{"b": "user"}); err != nil {
-		t.Fatalf("set default: %v", err)
-	}
-	snapshot, err = service.Resolve(ctx, Subject{UserID: 10})
-	if err != nil {
-		t.Fatalf("resolve: %v", err)
-	}
-	var b string
-	if ok, _ := snapshot.Get("b", &b); !ok || b != "user" {
-		t.Fatalf("b = %q", b)
-	}
-	if source := snapshot.Source("b"); source.Layer != LayerWorkplace {
-		t.Fatalf("b source = %+v", source)
-	}
-	if source := snapshot.Source("a"); source.Layer != LayerPreset {
-		t.Fatalf("a source = %+v", source)
-	}
-
-	// Editing the linked preset changes inherited keys but not workplace overrides.
-	if _, err := common.ReplacePreset(ctx, preset.ID, "default", Patch{"a": "preset2", "b": "preset2", "p": 2}); err != nil {
+	// Editing the preset does not affect already copied user values.
+	if _, err := common.ReplacePreset(ctx, preset.ID, "default", Patch{"a": "preset2", "p": 2}); err != nil {
 		t.Fatalf("replace preset: %v", err)
 	}
 	snapshot, err = service.Resolve(ctx, Subject{UserID: 10})
 	if err != nil {
-		t.Fatalf("resolve: %v", err)
+		t.Fatalf("resolve after preset edit: %v", err)
 	}
-	if ok, _ := snapshot.Get("a", &a); !ok || a != "preset2" {
-		t.Fatalf("a after preset edit = %q", a)
-	}
-	if ok, _ := snapshot.Get("b", &b); !ok || b != "user" {
-		t.Fatalf("b after preset edit = %q", b)
+	if ok, _ := snapshot.Get("a", &a); !ok || a != "preset" {
+		t.Fatalf("a after preset edit = %q, want preset", a)
 	}
 
-	// Copy creates independent values.
-	if err := common.CopyPresetToDefault(ctx, 20, preset.ID); err != nil {
-		t.Fatalf("copy preset: %v", err)
-	}
-	if _, err := common.ReplacePreset(ctx, preset.ID, "default", Patch{"a": "preset3"}); err != nil {
-		t.Fatalf("replace preset again: %v", err)
-	}
-	copied, err := service.Resolve(ctx, Subject{UserID: 20})
+	// Creating a new user set from the preset copies the current preset values.
+	second, err := common.CreateUserSetFromPreset(ctx, 10, "work", preset.ID)
 	if err != nil {
-		t.Fatalf("resolve copy: %v", err)
+		t.Fatalf("create user set from preset: %v", err)
 	}
-	if ok, _ := copied.Get("a", &a); !ok || a != "preset2" {
-		t.Fatalf("copy a = %q, want preset2", a)
+	if second.Name != "work" || second.UserID != 10 {
+		t.Fatalf("new user set = %+v", second)
 	}
-	if source := copied.Source("a"); source.Layer != LayerWorkplace {
-		t.Fatalf("copy source = %+v, want workplace", source)
+	explicit, err := service.ResolveSet(ctx, second.ID)
+	if err != nil {
+		t.Fatalf("resolve new set: %v", err)
+	}
+	if ok, _ := explicit.Get("a", &a); !ok || a != "preset2" {
+		t.Fatalf("new set a = %q, ok=%v", a, ok)
+	}
+	defaultSet, err := service.Resolve(ctx, Subject{UserID: 10})
+	if err != nil {
+		t.Fatalf("resolve default set: %v", err)
+	}
+	var defaultA string
+	if ok, _ := defaultSet.Get("a", &defaultA); !ok || defaultA != "preset" {
+		t.Fatalf("default set a = %q, want preset", defaultA)
 	}
 
-	// Unlinking/removing preset resets inherited value to base.
+	// Applying a preset to an existing set replaces its values completely.
+	if err := common.ApplyPresetToSet(ctx, preset.ID, second.ID); err != nil {
+		t.Fatalf("apply preset to set: %v", err)
+	}
+	updated, err := service.ResolveSet(ctx, second.ID)
+	if err != nil {
+		t.Fatalf("resolve updated set: %v", err)
+	}
+	if ok, _ := updated.Get("a", &a); !ok || a != "preset2" {
+		t.Fatalf("updated set a = %q", a)
+	}
+
+	// Deleting the preset does not affect existing user sets.
 	if err := common.DeletePreset(ctx, preset.ID); err != nil {
 		t.Fatalf("delete preset: %v", err)
 	}
-	snapshot, err = service.Resolve(ctx, Subject{UserID: 10})
+	copied, err := service.Resolve(ctx, Subject{UserID: 10})
 	if err != nil {
-		t.Fatalf("resolve after delete: %v", err)
+		t.Fatalf("resolve after preset delete: %v", err)
 	}
-	if ok, _ := snapshot.Get("a", &a); !ok || a != "base" {
+	if ok, _ := copied.Get("a", &a); !ok || a != "preset" {
 		t.Fatalf("a after preset delete = %q, ok=%v", a, ok)
+	}
+
+	if _, err := common.CreateUserSetFromPreset(ctx, 10, "work", preset.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("expected not found for deleted preset, got %v", err)
+	}
+	if _, err := common.CreateUserSetFromPreset(ctx, 10, "work", 999); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("expected not found for missing preset, got %v", err)
+	}
+}
+
+func TestApplyEmptyPresetToDefaultRemovesSet(t *testing.T) {
+	ctx := context.Background()
+	store := NewMemoryStore()
+	common := NewCommon(store)
+	service := NewService(store)
+
+	if err := service.SetDefault(ctx, 2, Patch{"a": 1}); err != nil {
+		t.Fatalf("set default: %v", err)
+	}
+	preset, err := common.CreatePreset(ctx, "empty", Patch{})
+	if err != nil {
+		t.Fatalf("create preset: %v", err)
+	}
+	if err := common.ApplyPresetToDefault(ctx, 2, preset.ID); err != nil {
+		t.Fatalf("apply empty preset: %v", err)
+	}
+	if store.userSetCount() != 0 {
+		t.Fatalf("empty default set must be removed, got %d", store.userSetCount())
 	}
 }
 
@@ -328,8 +312,8 @@ func TestExplicitNullIsDistinctFromAbsent(t *testing.T) {
 	if string(raw) != "null" {
 		t.Fatalf("raw = %q, want null", raw)
 	}
-	if source := snapshot.Source("printer"); source.Layer != LayerWorkplace {
-		t.Fatalf("source = %+v, want workplace", source)
+	if source := snapshot.Source("printer"); source.Layer != LayerUser {
+		t.Fatalf("source = %+v, want user", source)
 	}
 
 	if err := service.ResetDefault(ctx, 1, "printer"); err != nil {
@@ -364,8 +348,17 @@ func TestPresetCRUDValidation(t *testing.T) {
 	if _, err := common.GetPreset(ctx, 999); err == nil {
 		t.Fatal("expected not found for missing preset")
 	}
-	if err := common.LinkPresetToDefault(ctx, 0, &preset.ID); err == nil {
-		t.Fatal("expected user required error")
+	if err := common.ApplyPresetToDefault(ctx, 0, preset.ID); !errors.Is(err, ErrUserRequired) {
+		t.Fatalf("expected user required error, got %v", err)
+	}
+	if _, err := common.CreateUserSetFromPreset(ctx, 1, "", preset.ID); !errors.Is(err, ErrInvalidUserSet) {
+		t.Fatalf("expected invalid user set error, got %v", err)
+	}
+	if _, err := common.CreateUserSetFromPreset(ctx, 1, "work", preset.ID); err != nil {
+		t.Fatalf("create user set from preset: %v", err)
+	}
+	if _, err := common.CreateUserSetFromPreset(ctx, 1, "work", preset.ID); !errors.Is(err, ErrUserSetExists) {
+		t.Fatalf("expected duplicate user set error, got %v", err)
 	}
 }
 

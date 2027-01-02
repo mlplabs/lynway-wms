@@ -11,9 +11,9 @@ type MemoryStore struct {
 	mu         sync.RWMutex
 	base       Values
 	presets    map[int]Preset
-	workplaces map[int]Workplace
+	userSets   map[int]UserSet
 	nextPreset int
-	nextWp     int
+	nextSet    int
 }
 
 // NewMemoryStore создаёт пустое хранилище настроек в памяти.
@@ -21,9 +21,9 @@ func NewMemoryStore() *MemoryStore {
 	return &MemoryStore{
 		base:       Values{},
 		presets:    make(map[int]Preset),
-		workplaces: make(map[int]Workplace),
+		userSets:   make(map[int]UserSet),
 		nextPreset: 1,
-		nextWp:     1,
+		nextSet:    1,
 	}
 }
 
@@ -95,7 +95,7 @@ func (m *MemoryStore) UpdatePreset(_ context.Context, id int, name string, value
 	return nil
 }
 
-// DeletePreset удаляет пресет и снимает его привязку с рабочих мест.
+// DeletePreset удаляет пресет. Пользовательские наборы от него не зависят.
 func (m *MemoryStore) DeletePreset(_ context.Context, id int) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -103,125 +103,126 @@ func (m *MemoryStore) DeletePreset(_ context.Context, id int) error {
 		return ErrNotFound
 	}
 	delete(m.presets, id)
-	for wpID, wp := range m.workplaces {
-		if wp.PresetID != nil && *wp.PresetID == id {
-			wp.PresetID = nil
-			if len(wp.Values) == 0 {
-				delete(m.workplaces, wpID)
-				continue
-			}
-			m.workplaces[wpID] = wp
-		}
-	}
 	return nil
 }
 
-// GetWorkplace возвращает копию рабочего места по идентификатору или ErrNotFound.
-func (m *MemoryStore) GetWorkplace(_ context.Context, id int) (*Workplace, error) {
+// GetUserSet возвращает копию пользовательского набора по идентификатору или ErrNotFound.
+func (m *MemoryStore) GetUserSet(_ context.Context, id int) (*UserSet, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	wp, ok := m.workplaces[id]
+	set, ok := m.userSets[id]
 	if !ok {
 		return nil, ErrNotFound
 	}
-	return cloneWorkplace(wp), nil
+	return cloneUserSet(set), nil
 }
 
-// FindUserDefaultWorkplace ищет неявное рабочее место пользователя по UserID.
-func (m *MemoryStore) FindUserDefaultWorkplace(_ context.Context, userID int) (*Workplace, error) {
+// ListUserSets возвращает наборы пользователя в порядке возрастания идентификаторов.
+func (m *MemoryStore) ListUserSets(_ context.Context, userID int) ([]UserSet, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	for _, wp := range m.workplaces {
-		if wp.UserID != nil && *wp.UserID == userID && wp.ZoneID == nil {
-			return cloneWorkplace(wp), nil
+	res := make([]UserSet, 0)
+	for id := 1; id < m.nextSet; id++ {
+		if set, ok := m.userSets[id]; ok && set.UserID == userID {
+			res = append(res, *cloneUserSet(set))
+		}
+	}
+	return res, nil
+}
+
+// FindUserDefaultSet ищет default-набор пользователя; при отсутствии возвращает nil, nil.
+func (m *MemoryStore) FindUserDefaultSet(_ context.Context, userID int) (*UserSet, error) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	for _, set := range m.userSets {
+		if set.UserID == userID && set.Name == DefaultUserSetName {
+			return cloneUserSet(set), nil
 		}
 	}
 	return nil, nil
 }
 
-// FindZoneWorkplace ищет рабочее место контекста зоны по ZoneID.
-func (m *MemoryStore) FindZoneWorkplace(_ context.Context, zoneID int) (*Workplace, error) {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
-	for _, wp := range m.workplaces {
-		if wp.ZoneID != nil && *wp.ZoneID == zoneID {
-			return cloneWorkplace(wp), nil
-		}
-	}
-	return nil, nil
-}
-
-// EnsureUserDefaultWorkplace возвращает неявное рабочее место пользователя, создавая его при отсутствии.
-func (m *MemoryStore) EnsureUserDefaultWorkplace(_ context.Context, userID int) (*Workplace, error) {
+// CreateUserSet создаёт набор пользователя с уникальным для пользователя именем.
+func (m *MemoryStore) CreateUserSet(_ context.Context, userID int, name string, values Values) (*UserSet, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	for _, wp := range m.workplaces {
-		if wp.UserID != nil && *wp.UserID == userID && wp.ZoneID == nil {
-			return cloneWorkplace(wp), nil
+	for _, set := range m.userSets {
+		if set.UserID == userID && set.Name == name {
+			return nil, ErrUserSetExists
 		}
 	}
-	wp := Workplace{ID: m.nextWp, UserID: intPtr(userID), Values: Values{}}
-	m.nextWp++
-	m.workplaces[wp.ID] = wp
-	return cloneWorkplace(wp), nil
+	set := UserSet{
+		ID:     m.nextSet,
+		UserID: userID,
+		Name:   name,
+		Values: cloneValues(values),
+	}
+	m.nextSet++
+	m.userSets[set.ID] = set
+	return cloneUserSet(set), nil
 }
 
-// EnsureZoneWorkplace возвращает рабочее место зоны, создавая его при отсутствии.
-func (m *MemoryStore) EnsureZoneWorkplace(_ context.Context, zoneID int) (*Workplace, error) {
+// EnsureUserDefaultSet возвращает default-набор пользователя, создавая его при отсутствии.
+func (m *MemoryStore) EnsureUserDefaultSet(_ context.Context, userID int) (*UserSet, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	for _, wp := range m.workplaces {
-		if wp.ZoneID != nil && *wp.ZoneID == zoneID {
-			return cloneWorkplace(wp), nil
+	for _, set := range m.userSets {
+		if set.UserID == userID && set.Name == DefaultUserSetName {
+			return cloneUserSet(set), nil
 		}
 	}
-	wp := Workplace{ID: m.nextWp, ZoneID: intPtr(zoneID), Values: Values{}}
-	m.nextWp++
-	m.workplaces[wp.ID] = wp
-	return cloneWorkplace(wp), nil
+	set := UserSet{
+		ID:     m.nextSet,
+		UserID: userID,
+		Name:   DefaultUserSetName,
+		Values: Values{},
+	}
+	m.nextSet++
+	m.userSets[set.ID] = set
+	return cloneUserSet(set), nil
 }
 
-// UpdateWorkplace сохраняет изменённое рабочее место по идентификатору.
-func (m *MemoryStore) UpdateWorkplace(_ context.Context, workplace Workplace) error {
+// UpdateUserSet сохраняет изменённый пользовательский набор по идентификатору.
+func (m *MemoryStore) UpdateUserSet(_ context.Context, set UserSet) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if _, ok := m.workplaces[workplace.ID]; !ok {
+	existing, ok := m.userSets[set.ID]
+	if !ok {
 		return ErrNotFound
 	}
-	m.workplaces[workplace.ID] = *cloneWorkplace(workplace)
+	for id, other := range m.userSets {
+		if id != set.ID && other.UserID == set.UserID && other.Name == set.Name {
+			return ErrUserSetExists
+		}
+	}
+	if existing.UserID != set.UserID {
+		return ErrNotFound
+	}
+	m.userSets[set.ID] = *cloneUserSet(set)
 	return nil
 }
 
-// DeleteWorkplace удаляет рабочее место по идентификатору.
-func (m *MemoryStore) DeleteWorkplace(_ context.Context, id int) error {
+// DeleteUserSet удаляет пользовательский набор по идентификатору.
+func (m *MemoryStore) DeleteUserSet(_ context.Context, id int) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if _, ok := m.workplaces[id]; !ok {
+	if _, ok := m.userSets[id]; !ok {
 		return ErrNotFound
 	}
-	delete(m.workplaces, id)
+	delete(m.userSets, id)
 	return nil
 }
 
-// workplaceCount возвращает текущее количество рабочих мест (для тестов).
-func (m *MemoryStore) workplaceCount() int {
+// userSetCount возвращает текущее количество пользовательских наборов (для тестов).
+func (m *MemoryStore) userSetCount() int {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	return len(m.workplaces)
+	return len(m.userSets)
 }
 
-// cloneWorkplace создаёт глубокую копию рабочего места.
-func cloneWorkplace(wp Workplace) *Workplace {
-	res := wp
-	if wp.UserID != nil {
-		res.UserID = intPtr(*wp.UserID)
-	}
-	if wp.ZoneID != nil {
-		res.ZoneID = intPtr(*wp.ZoneID)
-	}
-	if wp.PresetID != nil {
-		res.PresetID = intPtr(*wp.PresetID)
-	}
-	res.Values = cloneValues(wp.Values)
+// cloneUserSet создаёт глубокую копию пользовательского набора.
+func cloneUserSet(set UserSet) *UserSet {
+	res := set
+	res.Values = cloneValues(set.Values)
 	return &res
 }

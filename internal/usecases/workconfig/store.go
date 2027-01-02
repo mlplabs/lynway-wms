@@ -3,7 +3,7 @@ package workconfig
 import "context"
 
 // Store — контракт хранения для workconfig. Методы Find* возвращают
-// (nil, nil), если рабочее место не найдено.
+// (nil, nil), если запись не найдена.
 type Store interface {
 	GetBase(ctx context.Context) (Values, error)
 	SetBase(ctx context.Context, values Values) error
@@ -14,11 +14,11 @@ type Store interface {
 	UpdatePreset(ctx context.Context, id int, name string, values Values) error
 	DeletePreset(ctx context.Context, id int) error
 
-	GetWorkplace(ctx context.Context, id int) (*Workplace, error)
-	FindUserDefaultWorkplace(ctx context.Context, userID int) (*Workplace, error)
-	FindZoneWorkplace(ctx context.Context, zoneID int) (*Workplace, error)
-	EnsureUserDefaultWorkplace(ctx context.Context, userID int) (*Workplace, error)
-	EnsureZoneWorkplace(ctx context.Context, zoneID int) (*Workplace, error)
-	UpdateWorkplace(ctx context.Context, workplace Workplace) error
-	DeleteWorkplace(ctx context.Context, id int) error
+	GetUserSet(ctx context.Context, id int) (*UserSet, error)
+	ListUserSets(ctx context.Context, userID int) ([]UserSet, error)
+	FindUserDefaultSet(ctx context.Context, userID int) (*UserSet, error)
+	CreateUserSet(ctx context.Context, userID int, name string, values Values) (*UserSet, error)
+	EnsureUserDefaultSet(ctx context.Context, userID int) (*UserSet, error)
+	UpdateUserSet(ctx context.Context, set UserSet) error
+	DeleteUserSet(ctx context.Context, id int) error
 }

@@ -8,7 +8,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { PeopleOutline, HardwareChipOutline, PrintOutline, DocumentTextOutline } from '@vicons/ionicons5'
+import { PeopleOutline, HardwareChipOutline, PrintOutline, DocumentTextOutline, SettingsOutline } from '@vicons/ionicons5'
 import { useI18n } from '@/composables/useI18n'
 import DesktopView from '@/components/common/DesktopView.vue'
 
@@ -42,6 +42,13 @@ const cards = computed(() => [
     icon: PrintOutline,
     title: t.value.adminDesktop.cards.printJobs.title,
     description: t.value.adminDesktop.cards.printJobs.description
+  },
+  {
+    key: 'settings',
+    to: '/settings',
+    icon: SettingsOutline,
+    title: t.value.adminDesktop.cards.settings.title,
+    description: t.value.adminDesktop.cards.settings.description
   }
 ])
 </script>
